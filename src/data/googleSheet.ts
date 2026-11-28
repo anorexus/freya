@@ -157,7 +157,7 @@ export async function createFreyaSheet(accessToken: string): Promise<SheetLink> 
         data: [
           { range: "Transactions!A1", values: [[...TRANSACTION_HEADERS]] },
           { range: "Config_Categories!A1", values: [[...CATEGORY_HEADERS], ...categoryRows()] },
-          { range: "Assets_Wallets!A1", values: [[...WALLET_HEADERS]] },
+          { range: "Assets_Wallets!A1", values: [[...WALLET_HEADERS], ...walletRows()] },
         ],
       }),
     });
@@ -267,6 +267,10 @@ function categoryRows(): string[][] {
     for (const sub of category.l2) rows.push([category.type, category.l1, sub, "", "", ""]);
   }
   return rows;
+}
+
+function walletRows(): string[][] {
+  return [["cash", "Main Cash", "Cash", "0", "", ""]];
 }
 
 function headerCells(row: string[] | undefined): string[] {
