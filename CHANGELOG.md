@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29 — Default wallet seed
+
+- Seed `Assets_Wallets` with a default `Main Cash` (`cash`) row when creating a new Freya sheet.
+
 ## 2026-11-29 — Account logos and sheet formatting
 
 - Add account/wallet SVG logos in `public/logos/` and `resolveAccountLogo` / `accountInitials` helpers in `src/data/accountLogos.ts`.
