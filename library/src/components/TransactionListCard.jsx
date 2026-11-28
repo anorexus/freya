@@ -22,8 +22,8 @@ function tintIcon(svg, color, id) {
     .replaceAll("paint1_linear_0_375", `${id}-p1`);
 }
 
-function categoryColor(name) {
-  return CATEGORIES.find((category) => category.l1 === name)?.color ?? "#EC407A";
+function categoryColor(name, categories) {
+  return categories.find((category) => category.l1 === name)?.color ?? "#9E9E9E";
 }
 
 function formatStamp(date) {
@@ -62,8 +62,8 @@ function groupsFor(rows) {
   return groups;
 }
 
-function TransactionRow({ row, iconId, showDate }) {
-  const color = categoryColor(row.category_l1);
+function TransactionRow({ row, iconId, showDate, categories }) {
+  const color = categoryColor(row.category_l1, categories);
   const credit = row.type === "INCOME";
   return (
     <button type="button" className="tx-row">
@@ -94,7 +94,7 @@ function TransactionRow({ row, iconId, showDate }) {
   );
 }
 
-export function TransactionListCard({ transactions, today = new Date(), onSeeMore, grouped = false }) {
+export function TransactionListCard({ transactions, categories = CATEGORIES, today = new Date(), onSeeMore, grouped = false }) {
   const baseId = useId().replace(/:/g, "");
   const rows = rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT);
 
@@ -110,7 +110,7 @@ export function TransactionListCard({ transactions, today = new Date(), onSeeMor
         </header>
         <div className="tx-list">
           {rows.map((row, index) => (
-            <TransactionRow key={`${dayKey(row.date)}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${index}`} showDate />
+            <TransactionRow key={`${dayKey(row.date)}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${index}`} showDate categories={categories} />
           ))}
         </div>
       </article>
@@ -137,7 +137,7 @@ export function TransactionListCard({ transactions, today = new Date(), onSeeMor
           </header>
           <div className="tx-list">
             {group.rows.map((row, index) => (
-              <TransactionRow key={`${group.key}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${group.key}-${index}`} />
+              <TransactionRow key={`${group.key}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${group.key}-${index}`} categories={categories} />
             ))}
           </div>
         </article>

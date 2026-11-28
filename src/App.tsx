@@ -17,6 +17,9 @@ const Sidebar = LibrarySidebar as (props: {
   onLogIn?: () => void;
   onSignOut?: () => void;
   loginDisabled?: boolean;
+  user?: { name: string; email: string; picture?: string } | null;
+  showCreateLedger?: boolean;
+  onCreateLedger?: () => void;
 }) => ReturnType<typeof LibrarySidebar>;
 import { LedgerProvider, useLedger } from "./state/LedgerContext";
 
@@ -67,7 +70,6 @@ function Frame() {
         primaryDisabled={ledger.busy || (ledger.gate === "opening" && !ledger.authError)}
         secondary={ledger.gate === "login" ? "Try simulation" : undefined}
         onSecondary={ledger.enterSimulation}
-        onSignOut={ledger.gate === "opening" ? ledger.signOut : undefined}
       />
     );
   }
@@ -95,13 +97,18 @@ function Frame() {
   if (ledger.gate === "create") {
     return (
       <AuthCard
-        title="Create your ledger"
+        layout="split"
+        mark="ledger"
+        google={false}
+        legal={false}
+        title="Create ledger"
         copy="Freya makes a Google Sheet with the transaction tabs. You can edit rows there, and Freya reads them back."
         error={ledger.authError}
-        primary={ledger.busy ? "Creating ledger…" : "Create ledger"}
+        primary={ledger.busy ? "Creating ledger…" : "Create Ledger"}
         onPrimary={ledger.createSheet}
         primaryDisabled={ledger.busy}
-        onSignOut={ledger.signOut}
+        secondary="Try simulation"
+        onSecondary={ledger.enterSimulation}
       />
     );
   }
@@ -125,8 +132,11 @@ function Frame() {
           setMenuOpen(false);
         }}
         onLogIn={ledger.session ? undefined : ledger.signIn}
-        onSignOut={ledger.session || ledger.gate === "simulation" ? ledger.signOut : undefined}
+        onSignOut={ledger.session ? ledger.signOut : undefined}
         loginDisabled={ledger.busy}
+        user={ledger.session ? { name: ledger.session.name, email: ledger.session.email, picture: ledger.session.picture } : null}
+        showCreateLedger={Boolean(ledger.session) && !ledger.sheet}
+        onCreateLedger={ledger.createSheet}
       />
       {ledger.view === "transactions" ? (
         <Transactions onMenu={() => setMenuOpen(true)} />

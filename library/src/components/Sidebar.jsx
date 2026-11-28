@@ -6,28 +6,29 @@ import searchIcon from "../assets/icons/search.svg?raw";
 import dashboardIcon from "../assets/icons/dashboard.svg?raw";
 import transactionsIcon from "../assets/icons/transactions.svg?raw";
 import walletIcon from "../assets/icons/wallet.svg?raw";
-import categoryIcon from "../assets/icons/category.svg?raw";
 import settingsIcon from "../assets/icons/settings.svg?raw";
-import systemIcon from "../assets/icons/system.svg?raw";
-import { Button } from "./Button.jsx";
+import ledgerIcon from "../assets/icons/ledger.svg?raw";
+import logoutIcon from "../assets/icons/logout.svg?raw";
+import plusIcon from "../assets/icons/plus-sm.svg?raw";
+import chevronDown from "../assets/icons/chevron-down.svg?raw";
+import googleMark from "../assets/login/google.png";
 import "./Sidebar.css";
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon, key: "D" },
-  { id: "transactions", label: "Transactions", icon: transactionsIcon, key: "T" },
-  { id: "accounts", label: "Accounts", icon: walletIcon, key: "A" },
-  { id: "categories", label: "Categories", icon: categoryIcon, key: "C" },
-  { id: "settings", label: "Settings", icon: settingsIcon, key: "S" },
-  { id: "system", label: "Design system", icon: systemIcon, key: "Y" },
+  { id: "transactions", label: "Transaction", icon: transactionsIcon, key: "T" },
+  { id: "accounts", label: "Wallets", icon: walletIcon, key: "W" },
 ];
 
 function Icon({ svg }) {
   return <span className="side-icon" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen = false, onClose = () => {}, onLogIn = null, onSignOut = null, loginDisabled = false }) {
+export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen = false, onClose = () => {}, onLogIn = null, onSignOut = null, loginDisabled = false, user = null, showCreateLedger = false, onCreateLedger = null }) {
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const accountRef = useRef(null);
   const searchRef = useRef(null);
   const items = NAV.filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()));
 
@@ -51,10 +52,26 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
     return () => window.removeEventListener("keydown", onKey);
   }, [onNavigate]);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    function onPointer(event) {
+      if (!accountRef.current?.contains(event.target)) setMenuOpen(false);
+    }
+    function onKey(event) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
   return (
     <>
     {mobileOpen ? <button type="button" className="side-backdrop" aria-label="Close menu" onClick={onClose} /> : null}
-    <aside className={`${collapsed ? "side is-collapsed" : "side"}${mobileOpen ? " is-drawer" : ""}`}>
+    <aside className={`${collapsed ? "side is-collapsed" : "side"}${mobileOpen ? " is-drawer" : ""}${menuOpen ? " is-account-open" : ""}`}>
       <div className="side-logo">
         <button
           type="button"
@@ -74,6 +91,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           <span className="side-word">
             <img src={wordmark} alt="" />
           </span>
+          <span className="side-hint">Expand</span>
         </button>
         <button
           type="button"
@@ -97,6 +115,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           onChange={(event) => setQuery(event.target.value)}
         />
         <span className="side-key" aria-hidden="true">/</span>
+        <span className="side-hint">Search</span>
       </label>
       <nav className="side-nav" aria-label="Primary">
         {items.map((item) => (
@@ -112,19 +131,79 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
             <Icon svg={item.icon} />
             <span className="side-label">{item.label}</span>
             <span className="side-key" aria-hidden="true">{item.key}</span>
+            <span className="side-hint">{item.label}</span>
           </button>
         ))}
         {items.length === 0 && <p className="side-empty">No matches</p>}
       </nav>
       <div className="side-spacer" />
-      {onSignOut ? (
-        <Button variant="nude" className="side-login" onClick={onSignOut} disabled={loginDisabled}>
-          Sign out
-        </Button>
+      {user ? (
+        <div className="side-account" ref={accountRef}>
+          {menuOpen ? (
+            <div className="side-menu" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigate("settings");
+                }}
+              >
+                <Icon svg={settingsIcon} />
+                <span>Settings</span>
+              </button>
+              {showCreateLedger ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onCreateLedger?.();
+                  }}
+                >
+                  <Icon svg={ledgerIcon} />
+                  <span>Create ledger</span>
+                  <Icon svg={plusIcon} />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                role="menuitem"
+                disabled={loginDisabled}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onSignOut?.();
+                }}
+              >
+                <Icon svg={logoutIcon} />
+                <span>Logout</span>
+              </button>
+            </div>
+          ) : null}
+          <button
+            type="button"
+            className={menuOpen ? "side-profile is-selected" : "side-profile"}
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {user.picture ? (
+              <img src={user.picture} alt="" referrerPolicy="no-referrer" />
+            ) : (
+              <span className="side-avatar" aria-hidden="true">{(user.name || user.email || "?").slice(0, 1)}</span>
+            )}
+            <span className="side-person">
+              <p>{user.name || "Google account"}</p>
+              <p>{user.email}</p>
+            </span>
+            <span className="side-key" aria-hidden="true"><Icon svg={chevronDown} /></span>
+          </button>
+        </div>
       ) : (
-        <Button variant="primary" className="side-login" onClick={onLogIn ?? undefined} disabled={loginDisabled}>
-          Login with Google
-        </Button>
+        <button type="button" className="side-login" onClick={onLogIn ?? undefined} disabled={loginDisabled}>
+          <span>Login with Google</span>
+          <span className="side-google"><img src={googleMark} alt="" width="17" height="18" /></span>
+        </button>
       )}
     </aside>
     </>

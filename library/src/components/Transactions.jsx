@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CATEGORIES } from "../../../src/data/categories.ts";
 import transactionsIcon from "../assets/icons/transactions.svg?raw";
 import searchIcon from "../assets/icons/search.svg?raw";
 import { sampleTransactions } from "../cashflow.js";
@@ -46,6 +47,7 @@ export function Transactions({
   addDisabled = false,
   loggedIn = false,
   onLogIn,
+  categories = CATEGORIES,
 }) {
   const [monthOffset, setMonthOffset] = useState(0);
   const [logOpen, setLogOpen] = useState(false);
@@ -115,9 +117,9 @@ export function Transactions({
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <TransactionListCard transactions={visible} today={today} grouped />
+        <TransactionListCard transactions={visible} categories={categories} today={today} grouped />
       </div>
-      <AddTransactionCardV2 open={logOpen} wallets={wallets} onClose={() => setLogOpen(false)} onSave={onSave} />
+      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} onClose={() => setLogOpen(false)} onSave={onSave} />
     </main>
   );
 }

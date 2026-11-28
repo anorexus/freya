@@ -134,6 +134,7 @@ export function Dashboard({
         <section className="dash-span" aria-label="Transactions">
           <TransactionListCard
             transactions={visible}
+            categories={categories}
             today={today}
             onSeeMore={onSeeMore ?? (() => { window.location.hash = "transactions"; })}
           />

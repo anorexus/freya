@@ -144,6 +144,20 @@ export async function listFreyaLedgers(accessToken: string): Promise<LedgerCandi
     }));
 }
 
+export async function ledgerFileOpen(accessToken: string, spreadsheetId: string): Promise<boolean> {
+  try {
+    const file = await googleJson<{ trashed?: boolean }>(
+      accessToken,
+      `https://www.googleapis.com/drive/v3/files/${spreadsheetId}?fields=trashed`,
+    );
+    return file.trashed !== true;
+  } catch (error: unknown) {
+    const status = (error as { status?: number }).status;
+    if (status === 403 || status === 404) return false;
+    throw error;
+  }
+}
+
 export async function stampFreyaLedger(accessToken: string, spreadsheetId: string) {
   await googleJson(accessToken, `https://www.googleapis.com/drive/v3/files/${spreadsheetId}`, {
     method: "PATCH",

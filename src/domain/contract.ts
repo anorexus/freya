@@ -58,10 +58,16 @@ export function validateSheet(input: { tabs: string[]; headers: string[]; catego
   const transactions = headerCheck(input.headers, TRANSACTION_HEADERS, "Transactions");
   if (transactions) return transactions;
 
-  const categories = headerCheck(input.categoryHeaders, CATEGORY_HEADERS, "Config_Categories");
+  const categories = headerCheck(input.categoryHeaders, categoryHeadersExpected(input.categoryHeaders), "Config_Categories");
   if (categories) return categories;
 
   return { ok: true, message: null };
+}
+
+/** Older sheets omit `icon`. Those rows use the placeholder icon when read. */
+function categoryHeadersExpected(actual: string[]): readonly string[] {
+  if (actual.includes("icon")) return CATEGORY_HEADERS;
+  return CATEGORY_HEADERS.filter((header) => header !== "icon");
 }
 
 function headerCheck(actual: string[], expected: readonly string[], tab: string): SchemaCheck | null {

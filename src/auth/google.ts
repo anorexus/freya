@@ -12,6 +12,7 @@ export type GoogleSession = {
   expiresAt: number;
   email: string;
   name: string;
+  picture: string;
 };
 
 export function readSession(): GoogleSession | null {
@@ -23,7 +24,7 @@ export function readSession(): GoogleSession | null {
       sessionStorage.removeItem(SESSION_KEY);
       return null;
     }
-    return session;
+    return { ...session, picture: session.picture || "" };
   } catch {
     return null;
   }
@@ -43,9 +44,17 @@ export async function signInWithGoogle(prompt: "select_account" | "consent" = "s
     expiresAt: token.expiresAt,
     email: profile.email,
     name: profile.name,
+    picture: profile.picture,
   };
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return session;
+}
+
+export async function refreshProfile(session: GoogleSession): Promise<GoogleSession> {
+  const profile = await fetchProfile(session.accessToken);
+  const next: GoogleSession = { ...session, email: profile.email, name: profile.name, picture: profile.picture };
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
+  return next;
 }
 
 export async function tokenIncludesDriveFile(accessToken: string): Promise<boolean> {
@@ -91,13 +100,17 @@ async function requestToken(clientId: string, prompt: "select_account" | "consen
   });
 }
 
-async function fetchProfile(accessToken: string): Promise<{ email: string; name: string }> {
+async function fetchProfile(accessToken: string): Promise<{ email: string; name: string; picture: string }> {
   const response = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  if (!response.ok) return { email: "Google account", name: "" };
-  const profile = (await response.json()) as { email?: string; name?: string };
-  return { email: profile.email || "Google account", name: profile.name || "" };
+  if (!response.ok) return { email: "Google account", name: "", picture: "" };
+  const profile = (await response.json()) as { email?: string; name?: string; picture?: string };
+  return {
+    email: profile.email || "Google account",
+    name: profile.name || "",
+    picture: profile.picture || "",
+  };
 }
 
 function loadGis(): Promise<void> {
