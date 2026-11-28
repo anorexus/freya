@@ -5,6 +5,7 @@ export type WalletOption = {
   currentValue: number;
   lastUpdated: string;
   notes: string;
+  logo: string;
 };
 
 /** Parses `Assets_Wallets` rows into wallet options, skipping rows without a name or id. */
@@ -16,6 +17,7 @@ export function walletsFromSheet(headers: string[], rows: string[][]): WalletOpt
   const valueIndex = index("current_value");
   const updatedIndex = index("last_updated");
   const notesIndex = index("notes");
+  const logoIndex = index("logo");
   if (nameIndex < 0 && idIndex < 0) return [];
 
   const wallets: WalletOption[] = [];
@@ -31,6 +33,7 @@ export function walletsFromSheet(headers: string[], rows: string[][]): WalletOpt
       currentValue: Number.isFinite(rawValue) ? rawValue : 0,
       lastUpdated: cell(row, updatedIndex),
       notes: cell(row, notesIndex),
+      logo: cell(row, logoIndex),
     });
   }
   return wallets;

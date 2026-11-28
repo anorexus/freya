@@ -82,34 +82,72 @@ export async function createFreyaSheet(accessToken: string): Promise<SheetLink> 
       `https://sheets.googleapis.com/v4/spreadsheets/${created.id}?fields=sheets.properties`,
     );
     const firstSheetId = meta.sheets?.[0]?.properties?.sheetId ?? 0;
-    await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${created.id}:batchUpdate`, {
-      method: "POST",
-      body: JSON.stringify({
-        requests: [
-          {
-            updateSheetProperties: {
-              properties: {
-                sheetId: firstSheetId,
-                title: SHEET_TABS[0],
-                gridProperties: { frozenRowCount: 1 },
-              },
-              fields: "title,gridProperties.frozenRowCount",
-            },
-          },
-          {
-            setBasicFilter: {
-              filter: {
-                range: {
+    const setup = await googleJson<{ replies?: { addSheet?: { properties?: { sheetId?: number } } }[] }>(
+      accessToken,
+      `https://sheets.googleapis.com/v4/spreadsheets/${created.id}:batchUpdate`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          requests: [
+            {
+              updateSheetProperties: {
+                properties: {
                   sheetId: firstSheetId,
-                  startRowIndex: 0,
-                  startColumnIndex: 0,
-                  endColumnIndex: TRANSACTION_HEADERS.length,
+                  title: SHEET_TABS[0],
+                  gridProperties: { frozenRowCount: 1 },
+                },
+                fields: "title,gridProperties.frozenRowCount",
+              },
+            },
+            {
+              setBasicFilter: {
+                filter: {
+                  range: {
+                    sheetId: firstSheetId,
+                    startRowIndex: 0,
+                    startColumnIndex: 0,
+                    endColumnIndex: TRANSACTION_HEADERS.length,
+                  },
                 },
               },
             },
+            ...SHEET_TABS.slice(1).map((title) => ({ addSheet: { properties: { title } } })),
+          ],
+        }),
+      },
+    );
+    const allSheetIds = [
+      firstSheetId,
+      ...(setup.replies ?? [])
+        .map((reply) => reply.addSheet?.properties?.sheetId)
+        .filter((id): id is number => typeof id === "number"),
+    ];
+    await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${created.id}:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({
+        requests: allSheetIds.flatMap((sheetId) => [
+          {
+            repeatCell: {
+              range: { sheetId },
+              cell: { userEnteredFormat: { textFormat: { fontFamily: "Roboto Mono", fontSize: 12 } } },
+              fields: "userEnteredFormat.textFormat(fontFamily,fontSize)",
+            },
           },
-          ...SHEET_TABS.slice(1).map((title) => ({ addSheet: { properties: { title } } })),
-        ],
+          {
+            updateDimensionProperties: {
+              range: { sheetId, dimension: "COLUMNS", startIndex: 0, endIndex: 10 },
+              properties: { pixelSize: 140 },
+              fields: "pixelSize",
+            },
+          },
+          {
+            updateDimensionProperties: {
+              range: { sheetId, dimension: "ROWS", startIndex: 0, endIndex: 1000 },
+              properties: { pixelSize: 28 },
+              fields: "pixelSize",
+            },
+          },
+        ]),
       }),
     });
     await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${created.id}/values:batchUpdate`, {
