@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { clearSession, readSession, signInWithGoogle, tokenIncludesDriveFile, type GoogleSession } from "../auth/google";
+import { clearSession, readSession, refreshProfile, signInWithGoogle, tokenIncludesDriveFile, type GoogleSession } from "../auth/google";
 import { buildSeed } from "../domain/seed";
 import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
-import { appendTransactions, clearSheetLink, createFreyaSheet, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, writeSheetLink, type LedgerCandidate, type SheetLink } from "../data/googleSheet";
+import { appendTransactions, clearSheetLink, createFreyaSheet, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, writeSheetLink, type LedgerCandidate, type SheetLink } from "../data/googleSheet";
 import { loadSnapshot, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, type LedgerSnapshot } from "../data/localLedger";
 
 export type AppView = "dashboard" | "transactions" | "categories" | "system";
@@ -82,16 +82,19 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   async function resumeLedger(accessToken: string) {
     const linked = readSheetLink();
     if (linked) {
-      try {
-        await pullSheet(accessToken, linked);
-        setView("dashboard");
-        setGate("app");
-        return;
-      } catch (error: unknown) {
-        if (!sheetGone(error)) throw error;
-        clearSheetLink();
-        setSheet(null);
+      const open = await ledgerFileOpen(accessToken, linked.id);
+      if (open) {
+        try {
+          await pullSheet(accessToken, linked);
+          setView("dashboard");
+          setGate("app");
+          return;
+        } catch (error: unknown) {
+          if (!sheetGone(error)) throw error;
+        }
       }
+      clearSheetLink();
+      setSheet(null);
     }
     await discoverLedgers(accessToken);
   }
@@ -102,6 +105,11 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     setBusy(true);
     setGate("opening");
+    refreshProfile(existing)
+      .then((next) => {
+        if (!cancelled) setSession(next);
+      })
+      .catch(() => {});
     resumeLedger(existing.accessToken)
       .catch((error: unknown) => {
         if (!cancelled) setAuthError(error instanceof Error ? error.message : "Could not read the sheet.");
@@ -140,7 +148,17 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           }
           setBusy(true);
           setAuthError(null);
-          pullSheet(session.accessToken, sheet)
+          const accessToken = session.accessToken;
+          const current = sheet;
+          ledgerFileOpen(accessToken, current.id)
+            .then((open) => {
+              if (!open) {
+                clearSheetLink();
+                setSheet(null);
+                return discoverLedgers(accessToken);
+              }
+              return pullSheet(accessToken, current);
+            })
             .catch((error: unknown) => setAuthError(error instanceof Error ? error.message : "Could not sync the sheet."))
             .finally(() => setBusy(false));
           return;

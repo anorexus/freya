@@ -1,6 +1,11 @@
 # Changelog
 
-# Changelog
+## 2026-11-29 — Account on the sidebar
+
+- Show the signed-in name, email, and photo in the sidebar, and offer Create ledger when no sheet is open.
+- Use the split layout for create-ledger, with Try simulation beside it.
+- Confirm a saved sheet still exists before opening or syncing it. A missing file is cleared and Freya searches again.
+- Older category tabs without an icon column still pass the header check and use a placeholder icon.
 
 ## 2026-11-28 — Choose an existing ledger
 

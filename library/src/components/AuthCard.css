@@ -191,6 +191,12 @@ html:has(.auth-split) #root {
   transform: rotate(-45deg);
 }
 
+.auth-mark-ledger {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
 .auth-split-body {
   display: flex;
   flex-direction: column;
@@ -261,6 +267,10 @@ html:has(.auth-split) #root {
   font-weight: 600;
   line-height: 18px;
   cursor: pointer;
+}
+
+.auth-google--plain {
+  padding: 8px;
 }
 
 .auth-google:disabled {

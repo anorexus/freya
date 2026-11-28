@@ -1,6 +1,8 @@
 import { Button } from "./Button.jsx";
 import hero from "../assets/login/hero.png";
+import ledgerHero from "../assets/login/ledger-hero.png";
 import logomark from "../assets/login/logomark.svg";
+import ledgerMark from "../assets/login/ledger.svg";
 import googleMark from "../assets/login/google.png";
 import googleCut from "../assets/login/google-cut.svg";
 import "./AuthCard.css";
@@ -8,6 +10,9 @@ import "./AuthCard.css";
 /**
  * @param {{
  *   layout?: "card" | "split",
+ *   mark?: "logo" | "ledger",
+ *   google?: boolean,
+ *   legal?: boolean,
  *   title: string,
  *   copy: string,
  *   error?: string | null,
@@ -23,6 +28,9 @@ import "./AuthCard.css";
  */
 export function AuthCard({
   layout = "card",
+  mark = "logo",
+  google = true,
+  legal = true,
   title,
   copy,
   error,
@@ -39,16 +47,20 @@ export function AuthCard({
     return (
       <div className="auth-split">
         <div className="auth-split-hero" aria-hidden="true">
-          <img className="auth-split-hero-img" src={hero} alt="" />
+          <img className="auth-split-hero-img" src={mark === "ledger" ? ledgerHero : hero} alt="" />
         </div>
         <div className="auth-split-pane">
           <section className="auth-split-card">
             <div className="auth-mark">
-              <span className="auth-mark-spin">
-                <span className="auth-mark-rot">
-                  <img src={logomark} alt="" />
+              {mark === "ledger" ? (
+                <img className="auth-mark-ledger" src={ledgerMark} alt="" width="48" height="48" />
+              ) : (
+                <span className="auth-mark-spin">
+                  <span className="auth-mark-rot">
+                    <img src={logomark} alt="" />
+                  </span>
                 </span>
-              </span>
+              )}
             </div>
             <div className="auth-split-body">
               <div className="auth-split-copy">
@@ -58,12 +70,14 @@ export function AuthCard({
               <div className="auth-split-actions">
                 {error ? <p className="auth-error">{error}</p> : null}
                 <div className="auth-split-buttons">
-                  <button type="button" className="auth-google" onClick={onPrimary} disabled={primaryDisabled}>
-                    <span className="auth-google-slot" aria-hidden="true" />
+                  <button type="button" className={google ? "auth-google" : "auth-google auth-google--plain"} onClick={onPrimary} disabled={primaryDisabled}>
+                    {google ? <span className="auth-google-slot" aria-hidden="true" /> : null}
                     <span>{primary}</span>
-                    <span className="auth-google-slot">
-                      <GoogleIcon />
-                    </span>
+                    {google ? (
+                      <span className="auth-google-slot">
+                        <GoogleIcon />
+                      </span>
+                    ) : null}
                   </button>
                   {secondary && onSecondary ? (
                     <button type="button" className="auth-sim" onClick={onSecondary} disabled={primaryDisabled}>
@@ -71,9 +85,11 @@ export function AuthCard({
                     </button>
                   ) : null}
                 </div>
-                <p className="auth-legal">
-                  By clicking “Continue with Google”, you acknowledge that you have read and understood, and agree to Freya’s Terms & Conditions and Privacy Policy.
-                </p>
+                {legal ? (
+                  <p className="auth-legal">
+                    By clicking “Continue with Google”, you acknowledge that you have read and understood, and agree to Freya’s Terms & Conditions and Privacy Policy.
+                  </p>
+                ) : null}
                 {onSignOut ? (
                   <button type="button" className="auth-quiet" onClick={onSignOut}>
                     Sign out
