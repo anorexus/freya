@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 — Account logos and sheet formatting
+
+- Add account/wallet SVG logos in `public/logos/` and `resolveAccountLogo` / `accountInitials` helpers in `src/data/accountLogos.ts`.
+- Read the `logo` column from `Assets_Wallets` in `walletsFromSheet`.
+- Format newly created Freya sheets with `Roboto Mono` (12pt), 140px column width, and 28px row height across all tabs.
+
 ## 2026-11-29 — Wallets sync and expanded categories
 
 - Read `Assets_Wallets` from the Freya sheet and parse wallet options into the ledger snapshot.
