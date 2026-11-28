@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 — Wallets sync and expanded categories
+
+- Read `Assets_Wallets` from the Freya sheet and parse wallet options into the ledger snapshot.
+- Expand default income and expense categories with new icons in `Icons.tsx`.
+- Freeze the header row and enable basic filtering on `Transactions` when creating a new Freya sheet.
+
 # Changelog
 
 ## 2026-11-28 — Choose an existing ledger

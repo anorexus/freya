@@ -63,7 +63,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const nextLink = { id: link.id, title: grid.title };
     writeSheetLink(nextLink);
     setSheet(nextLink);
-    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows));
+    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows));
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }
 

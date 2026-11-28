@@ -121,6 +121,83 @@ function pathsFor(name: string): ReactNode {
           <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
         </>
       );
+    case "gift":
+    case "Gift":
+      return (
+        <>
+          <rect x="3" y="8" width="18" height="4" rx="1" />
+          <path d="M12 8v13" />
+          <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+          <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
+        </>
+      );
+    case "percent":
+    case "Interest":
+    case "Cashback":
+      return (
+        <>
+          <line x1="19" x2="5" y1="5" y2="19" />
+          <circle cx="6.5" cy="6.5" r="2.5" />
+          <circle cx="17.5" cy="17.5" r="2.5" />
+        </>
+      );
+    case "tag":
+    case "Sales":
+      return (
+        <>
+          <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
+          <path d="M7 7h.01" />
+        </>
+      );
+    case "receipt":
+    case "Reimbursement":
+    case "Tax":
+      return (
+        <>
+          <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+          <path d="M8 7h8" />
+          <path d="M8 11h8" />
+          <path d="M8 15h5" />
+        </>
+      );
+    case "sparkles":
+    case "Lifestyle":
+      return (
+        <>
+          <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+        </>
+      );
+    case "graduation-cap":
+    case "Education":
+      return (
+        <>
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+          <path d="M6 12v5c3 3 9 3 12 0v-5" />
+        </>
+      );
+    case "banknote":
+    case "Withdrawal":
+      return (
+        <>
+          <rect width="20" height="12" x="2" y="6" rx="2" />
+          <circle cx="12" cy="12" r="2" />
+          <path d="M6 12h.01M18 12h.01" />
+        </>
+      );
+    case "landmark":
+    case "Debt":
+    case "Debt collection":
+    case "Loan":
+      return (
+        <>
+          <line x1="3" x2="21" y1="22" y2="22" />
+          <line x1="6" x2="6" y1="18" y2="11" />
+          <line x1="10" x2="10" y1="18" y2="11" />
+          <line x1="14" x2="14" y1="18" y2="11" />
+          <line x1="18" x2="18" y1="18" y2="11" />
+          <polygon points="12 2 20 7 4 7" />
+        </>
+      );
     case "bag":
     default:
       return (

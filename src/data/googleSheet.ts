@@ -23,6 +23,8 @@ export type SheetGrid = {
   dataRows: string[][];
   categoryHeaders: string[];
   categoryRows: string[][];
+  walletHeaders: string[];
+  walletRows: string[][];
 };
 
 export function readSheetLink(): SheetLink | null {
@@ -86,8 +88,24 @@ export async function createFreyaSheet(accessToken: string): Promise<SheetLink> 
         requests: [
           {
             updateSheetProperties: {
-              properties: { sheetId: firstSheetId, title: SHEET_TABS[0] },
-              fields: "title",
+              properties: {
+                sheetId: firstSheetId,
+                title: SHEET_TABS[0],
+                gridProperties: { frozenRowCount: 1 },
+              },
+              fields: "title,gridProperties.frozenRowCount",
+            },
+          },
+          {
+            setBasicFilter: {
+              filter: {
+                range: {
+                  sheetId: firstSheetId,
+                  startRowIndex: 0,
+                  startColumnIndex: 0,
+                  endColumnIndex: TRANSACTION_HEADERS.length,
+                },
+              },
             },
           },
           ...SHEET_TABS.slice(1).map((title) => ({ addSheet: { properties: { title } } })),
@@ -161,10 +179,11 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
   );
   const batch = await googleJson<{ valueRanges?: { values?: string[][] }[] }>(
     accessToken,
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?ranges=${encodeURIComponent("Transactions")}&ranges=${encodeURIComponent("Config_Categories")}&majorDimension=ROWS`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?ranges=${encodeURIComponent("Transactions")}&ranges=${encodeURIComponent("Config_Categories")}&ranges=${encodeURIComponent("Assets_Wallets")}&majorDimension=ROWS`,
   );
   const transactions = batch.valueRanges?.[0]?.values ?? [];
   const categories = batch.valueRanges?.[1]?.values ?? [];
+  const wallets = batch.valueRanges?.[2]?.values ?? [];
   return {
     title: meta.properties?.title || "Freya Ledger",
     tabs: (meta.sheets ?? []).map((sheet) => sheet.properties?.title || "").filter(Boolean),
@@ -172,6 +191,8 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     dataRows: bodyRows(transactions),
     categoryHeaders: headerCells(categories[0]),
     categoryRows: bodyRows(categories),
+    walletHeaders: headerCells(wallets[0]),
+    walletRows: bodyRows(wallets),
   };
 }
 
