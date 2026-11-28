@@ -70,6 +70,7 @@ function Frame() {
         primaryDisabled={ledger.busy || (ledger.gate === "opening" && !ledger.authError)}
         secondary={ledger.gate === "login" ? "Try simulation" : undefined}
         onSecondary={ledger.enterSimulation}
+        version={`v${__APP_VERSION__}`}
       />
     );
   }
@@ -109,6 +110,7 @@ function Frame() {
         primaryDisabled={ledger.busy}
         secondary="Try simulation"
         onSecondary={ledger.enterSimulation}
+        version={`v${__APP_VERSION__}`}
       />
     );
   }

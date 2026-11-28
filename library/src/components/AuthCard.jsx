@@ -24,6 +24,7 @@ import "./AuthCard.css";
  *   onSignOut?: () => void,
  *   choices?: { id: string, title: string, detail: string }[],
  *   onChoose?: (id: string) => void,
+ *   version?: string,
  * }} props
  */
 export function AuthCard({
@@ -42,6 +43,7 @@ export function AuthCard({
   onSignOut,
   choices,
   onChoose,
+  version,
 }) {
   if (layout === "split") {
     return (
@@ -95,6 +97,7 @@ export function AuthCard({
                     Sign out
                   </button>
                 ) : null}
+                {version ? <p className="auth-version">{version}</p> : null}
               </div>
             </div>
           </section>

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.1] - 2026-11-29 — Show app version on auth card
+
+- Inject `__APP_VERSION__` from `package.json` in `vite.config.ts` and display it on `AuthCard`.
+
 ## 2026-11-29 — Default wallet seed
 
 - Seed `Assets_Wallets` with a default `Main Cash` (`cash`) row when creating a new Freya sheet.
