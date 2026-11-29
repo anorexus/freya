@@ -49,13 +49,13 @@
 
 .auth-version {
   margin: 0;
+  text-align: center;
   color: var(--typography-body);
-  font-family: var(--type-body-s-family);
-  font-size: var(--type-body-s-size);
-  font-weight: var(--type-body-s-weight);
-  line-height: var(--type-body-s-line);
-  letter-spacing: var(--type-body-s-tracking);
-  opacity: 0.72;
+  font-family: var(--type-label-s-family);
+  font-size: var(--type-label-s-size);
+  font-weight: var(--type-label-s-weight);
+  line-height: var(--type-label-s-line);
+  letter-spacing: var(--type-label-s-tracking);
 }
 
 .auth-choices {

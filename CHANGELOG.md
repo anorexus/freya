@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-29 — Auth card copyright line
+
+- Center the version line and set it in label small type.
+- Show “© 2026 Anorexus. All rights reserved.” with the version number, without the leading v.
+
 ## [0.1.1] - 2026-11-29 — Show app version on auth card
 
 - Inject `__APP_VERSION__` from `package.json` in `vite.config.ts` and display it on `AuthCard`.
