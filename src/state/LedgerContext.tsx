@@ -62,7 +62,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const grid = await readFreyaSheet(accessToken, link.id);
     const nextLink = { id: link.id, title: grid.title };
     writeSheetLink(nextLink);
-    setSheet(nextLink);
+    setSheet((current) => (current?.id === nextLink.id && current.title === nextLink.title ? current : nextLink));
     setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows));
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }
@@ -143,7 +143,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", refresh);
-    const timer = window.setInterval(refresh, 20000);
+    refresh();
+    const timer = window.setInterval(refresh, 4000);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", refresh);

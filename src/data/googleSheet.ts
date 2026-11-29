@@ -231,7 +231,7 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
   );
   const batch = await googleJson<{ valueRanges?: { values?: string[][] }[] }>(
     accessToken,
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?ranges=${encodeURIComponent("Transactions")}&ranges=${encodeURIComponent("Config_Categories")}&ranges=${encodeURIComponent("Assets_Wallets")}&majorDimension=ROWS`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?ranges=${encodeURIComponent("Transactions")}&ranges=${encodeURIComponent("Config_Categories")}&ranges=${encodeURIComponent("Assets_Wallets")}&majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&_=${Date.now()}`,
   );
   const transactions = batch.valueRanges?.[0]?.values ?? [];
   const categories = batch.valueRanges?.[1]?.values ?? [];
@@ -287,6 +287,7 @@ function bodyRows(grid: string[][]): string[][] {
 async function googleJson<T>(accessToken: string, url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
+    cache: "no-store",
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",

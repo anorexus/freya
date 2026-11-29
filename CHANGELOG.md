@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Latest month and sheet amounts
+
+- Open the dashboard and transactions on the month of the latest transaction until a month is chosen.
+- Keep Indonesian sheet amounts such as 9.000.000, and bypass the browser cache when reading the ledger.
+- Refresh the open ledger immediately and every 4 seconds.
+
 ## 2026-11-30 — Refresh the open ledger
 
 - Re-read the linked sheet when the app regains focus and every 20 seconds while it stays open.
