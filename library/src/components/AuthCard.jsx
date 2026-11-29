@@ -97,7 +97,9 @@ export function AuthCard({
                     Sign out
                   </button>
                 ) : null}
-                {version ? <p className="auth-version">{version}</p> : null}
+                {version ? (
+                  <p className="auth-version">© 2026 Anorexus. All rights reserved. Version {version.replace(/^v/i, "")}</p>
+                ) : null}
               </div>
             </div>
           </section>
