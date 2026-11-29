@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import dashboardIcon from "../assets/icons/dashboard.svg?raw";
 import { sampleTransactions } from "../cashflow.js";
@@ -57,10 +57,16 @@ export function Dashboard({
   categories = CATEGORIES,
 }) {
   const [monthOffset, setMonthOffset] = useState(0);
+  const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [walletId, setWalletId] = useState("all");
   const now = new Date();
   const transactions = transactionsProp ?? sampleTransactions(now);
+  useEffect(() => {
+    if (monthChosen || transactionsProp === undefined) return;
+    const offset = monthOffsetFor(transactionsProp, now);
+    if (offset !== 0) setMonthOffset(offset);
+  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth()]);
   const wallets = walletsProp ?? WALLETS;
   const canFilter = transactions.some((row) => row.wallet_id);
   const visible = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
@@ -100,13 +106,13 @@ export function Dashboard({
         <div className="dash-period">
           <div className="dash-period-main">
             <span className="dash-prev">
-              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" onClick={() => setMonthOffset((offset) => offset - 1)} />
+              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" onClick={() => { setMonthChosen(true); setMonthOffset((offset) => offset - 1); }} />
             </span>
             <div className="dash-period-copy">
               <p className="dash-month">{formatMonth(view)}</p>
               <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
             </div>
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= 0} onClick={() => setMonthOffset((offset) => Math.min(0, offset + 1))} />
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= 0} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.min(0, offset + 1)); }} />
           </div>
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>
@@ -125,7 +131,7 @@ export function Dashboard({
           <TrendCardV3 transactions={visible} today={now} focus={today} />
         </section>
         <section className="dash-span" aria-label="Calendar">
-          <CalendarCard transactions={visible} today={now} focus={today} onToday={() => setMonthOffset(0)} />
+          <CalendarCard transactions={visible} today={now} focus={today} onToday={() => { setMonthChosen(true); setMonthOffset(0); }} />
         </section>
         <section className="dash-grid is-trends" aria-label="Trends">
           <CashflowCardV2 transactions={visible} today={now} focus={today} />
@@ -143,4 +149,15 @@ export function Dashboard({
       <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} onClose={() => setLogOpen(false)} onSave={onSave} />
     </main>
   );
+}
+
+export function monthOffsetFor(transactions, now) {
+  let latest = null;
+  for (const row of transactions) {
+    const date = row.date instanceof Date ? row.date : new Date(row.date);
+    if (Number.isNaN(date.getTime())) continue;
+    if (!latest || date > latest) latest = date;
+  }
+  if (!latest) return 0;
+  return (latest.getFullYear() - now.getFullYear()) * 12 + (latest.getMonth() - now.getMonth());
 }

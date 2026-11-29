@@ -14,7 +14,7 @@ export function parseLedger(rows: RawRow[]): { rows: ParsedRow[]; issues: RowIss
     if (!row.transaction_id.trim()) reasons.push("missing transaction id");
     if (!isISODate(row.date)) reasons.push("invalid date");
     if (!isTxType(row.type)) reasons.push("invalid type");
-    const amount = Number(row.amount);
+    const amount = parseAmount(row.amount);
     if (!Number.isFinite(amount) || amount <= 0) reasons.push("invalid amount");
     if (!row.category_l1.trim()) reasons.push("missing category");
 
@@ -27,7 +27,7 @@ export function parseLedger(rows: RawRow[]): { rows: ParsedRow[]; issues: RowIss
       rowNumber: row.rowNumber,
       transactionId: row.transaction_id,
       date: row.date,
-      type: row.type,
+      type: row.type.trim() as TxType,
       amount,
       categoryL1: row.category_l1,
       categoryL2: row.category_l2,
@@ -42,5 +42,27 @@ export function parseLedger(rows: RawRow[]): { rows: ParsedRow[]; issues: RowIss
 }
 
 function isTxType(value: string): value is TxType {
-  return (TX_TYPES as readonly string[]).includes(value);
+  return (TX_TYPES as readonly string[]).includes(value.trim());
+}
+
+/** Sheets in id-ID format numbers as 9.000.000. A plain Number() call drops those rows. */
+export function parseAmount(raw: string): number {
+  const text = raw.trim().replace(/\s/g, "");
+  if (!text) return Number.NaN;
+  const lastDot = text.lastIndexOf(".");
+  const lastComma = text.lastIndexOf(",");
+  let normalized = text;
+  if (lastDot >= 0 && lastComma >= 0) {
+    const decimal = lastDot > lastComma ? "." : ",";
+    const thousands = decimal === "." ? "," : ".";
+    normalized = text.split(thousands).join("");
+    if (decimal === ",") normalized = normalized.replace(",", ".");
+  } else if (lastComma >= 0) {
+    const tail = text.length - lastComma - 1;
+    normalized = tail === 3 ? text.split(",").join("") : text.replace(",", ".");
+  } else if (lastDot >= 0) {
+    const tail = text.length - lastDot - 1;
+    normalized = tail === 3 ? text.split(".").join("") : text;
+  }
+  return Number(normalized);
 }
