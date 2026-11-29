@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30 — Refresh the open ledger
+
+- Re-read the linked sheet when the app regains focus and every 20 seconds while it stays open.
+
 ## 2026-11-29 — Auth card copyright line
 
 - Center the version line and set it in label small type.
