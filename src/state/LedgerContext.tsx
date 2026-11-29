@@ -124,6 +124,35 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (gate !== "app" || !sheet || !session) return;
+    const accessToken = session.accessToken;
+    const link = sheet;
+    let pending = false;
+    const refresh = () => {
+      if (document.visibilityState === "hidden" || pending) return;
+      pending = true;
+      pullSheet(accessToken, link)
+        .catch(() => undefined)
+        .finally(() => {
+          pending = false;
+        });
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 20000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(timer);
+    };
+    // Re-read the linked sheet while the app is open. pullSheet only writes state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate, sheet, session]);
+
   const api = useMemo<LedgerState>(() => {
     return {
       ...snapshot,
