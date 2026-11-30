@@ -1,4 +1,4 @@
-import { isISODate } from "./money";
+import { isISODate, parseFlexDate } from "./money";
 import { TX_TYPES, type ParsedRow, type RawRow, type RowIssue, type StoredRow, type TxType } from "./types";
 
 export function withRowNumbers(rows: StoredRow[]): RawRow[] {
@@ -11,8 +11,9 @@ export function parseLedger(rows: RawRow[]): { rows: ParsedRow[]; issues: RowIss
 
   for (const row of rows) {
     const reasons: string[] = [];
+    const normalizedDate = parseFlexDate(row.date);
     if (!row.transaction_id.trim()) reasons.push("missing transaction id");
-    if (!isISODate(row.date)) reasons.push("invalid date");
+    if (!isISODate(normalizedDate)) reasons.push("invalid date");
     if (!isTxType(row.type)) reasons.push("invalid type");
     const amount = parseAmount(row.amount);
     if (!Number.isFinite(amount) || amount <= 0) reasons.push("invalid amount");
@@ -26,7 +27,7 @@ export function parseLedger(rows: RawRow[]): { rows: ParsedRow[]; issues: RowIss
     parsed.push({
       rowNumber: row.rowNumber,
       transactionId: row.transaction_id,
-      date: row.date,
+      date: normalizedDate,
       type: row.type.trim() as TxType,
       amount,
       categoryL1: row.category_l1,
