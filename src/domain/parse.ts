@@ -46,9 +46,9 @@ function isTxType(value: string): value is TxType {
   return (TX_TYPES as readonly string[]).includes(value.trim());
 }
 
-/** Sheets in id-ID format numbers as 9.000.000. A plain Number() call drops those rows. */
+/** Sheets in id-ID format numbers as 9.000.000, often with a leading currency code such as IDR. A plain Number() call drops those rows. */
 export function parseAmount(raw: string): number {
-  const text = raw.trim().replace(/\s/g, "");
+  const text = raw.trim().replace(/\s/g, "").replace(/^[^\d+-]+/, "");
   if (!text) return Number.NaN;
   const lastDot = text.lastIndexOf(".");
   const lastComma = text.lastIndexOf(",");

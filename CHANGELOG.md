@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-01 — Extra tabs and currency amounts
+
+- Ignore spreadsheet tabs besides Transactions, Config_Categories, and Assets_Wallets instead of rejecting the file.
+- Strip a leading currency code such as IDR before reading an amount.
+
 ## [0.1.2] - 2026-11-30 — Flexible date parsing from Google Sheet
 
 - Accept human-readable date formats in the `Transactions` sheet: `30 Nov, 26`, `30 Nov 2026`, `30/11/26`, `30.11.2026`, and `30-11-26` are all normalised to `YYYY-MM-DD` on read. Rows with these formats are no longer excluded from totals.

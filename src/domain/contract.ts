@@ -2,7 +2,7 @@ import type { StoredRow } from "./types";
 
 /**
  * Day-1 sheet contract from the product plan.
- * Users may edit cells. They may not rename these headers, add or delete columns, or add tabs.
+ * Users may edit cells and add other tabs. Freya ignores tabs besides these three. They may not rename these headers or add or delete columns.
  * wallet_id and beneficiary are reserved now and used in later milestones.
  */
 export const TRANSACTION_HEADERS = [
@@ -37,16 +37,7 @@ export type SchemaCheck = {
 };
 
 export function validateSheet(input: { tabs: string[]; headers: string[]; categoryHeaders: string[] }): SchemaCheck {
-  const expectedTabs = new Set<string>(SHEET_TABS);
-  const extraTabs = input.tabs.filter((tab) => !expectedTabs.has(tab));
   const missingTabs = SHEET_TABS.filter((tab) => !input.tabs.includes(tab));
-
-  if (extraTabs.length > 0) {
-    return {
-      ok: false,
-      message: `Remove the extra tab ${extraTabs[0]}. Freya only reads Transactions, Config_Categories, and Assets_Wallets.`,
-    };
-  }
 
   if (missingTabs.length > 0) {
     return {
