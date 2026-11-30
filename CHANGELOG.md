@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.2] - 2026-11-30 — Flexible date parsing from Google Sheet
+
+- Accept human-readable date formats in the `Transactions` sheet: `30 Nov, 26`, `30 Nov 2026`, `30/11/26`, `30.11.2026`, and `30-11-26` are all normalised to `YYYY-MM-DD` on read. Rows with these formats are no longer excluded from totals.
+
 ## 2026-11-30 — Latest month and sheet amounts
 
 - Open the dashboard and transactions on the month of the latest transaction until a month is chosen.

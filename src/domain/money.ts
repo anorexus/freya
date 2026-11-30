@@ -31,6 +31,56 @@ export function isISODate(value: string): boolean {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
+const MONTH_NAMES: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+};
+
+/**
+ * Parses a human-readable date string into ISO format (YYYY-MM-DD).
+ * Handles:
+ *   - Already ISO:        "2026-11-30"          → "2026-11-30"
+ *   - Short month name:   "30 Nov, 26"           → "2026-11-30"
+ *   - Short month name:   "30 Nov 2026"          → "2026-11-30"
+ *   - Slash separated:    "30/11/26", "30/11/2026" → "2026-11-30"
+ *   - Dot separated:      "30.11.26", "30.11.2026" → "2026-11-30"
+ *   - Dash (D-M-Y):       "30-11-26", "30-11-2026" → "2026-11-30"
+ * Returns the original string unchanged if it cannot be parsed.
+ */
+export function parseFlexDate(raw: string): string {
+  const s = raw.trim();
+  if (!s) return s;
+
+  // Already ISO YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+
+  // "30 Nov, 26" or "30 Nov 2026" or "30-Nov-26" etc.
+  const namedMonth = s.match(/^(\d{1,2})[\s\-.,/]+([a-zA-Z]{3,})[\s\-.,/,]*(\d{2,4})$/);
+  if (namedMonth) {
+    const day = Number(namedMonth[1]);
+    const month = MONTH_NAMES[namedMonth[2].toLowerCase().slice(0, 3)];
+    const rawYear = Number(namedMonth[3]);
+    const year = rawYear < 100 ? 2000 + rawYear : rawYear;
+    if (month && day >= 1 && day <= 31) {
+      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+  }
+
+  // Numeric separated: D/M/Y, D.M.Y, D-M-Y (only when first part is 1-2 digits, so not YYYY-first)
+  const numeric = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+  if (numeric) {
+    const day = Number(numeric[1]);
+    const month = Number(numeric[2]);
+    const rawYear = Number(numeric[3]);
+    const year = rawYear < 100 ? 2000 + rawYear : rawYear;
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+  }
+
+  return s;
+}
+
 export function formatAmount(value: number): string {
   const hasFraction = Math.abs(value % 1) > 0.001;
   return new Intl.NumberFormat("id-ID", {
