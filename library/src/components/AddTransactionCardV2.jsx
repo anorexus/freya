@@ -210,8 +210,16 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         ) : page === "receipt" ? (
           <span className="at2-nav-gap" />
         ) : (
-          <Button variant="secondary" className="at2-add" icon={buttonIcons.addOutline} onClick={back}>
-            {page === "category" ? "Add category" : page === "account" ? "Add account" : "Add beneficiaries"}
+          <Button
+            variant="secondary"
+            className="at2-add"
+            icon={buttonIcons.addOutline}
+            aria-label={page === "category" ? "Add category" : page === "account" ? "Add account" : "Add beneficiaries"}
+            onClick={back}
+          >
+            <span className="at2-add-label">
+              {page === "category" ? "Add category" : page === "account" ? "Add account" : "Add beneficiaries"}
+            </span>
           </Button>
         )}
       </header>

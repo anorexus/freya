@@ -226,8 +226,6 @@
     min-width: 0;
     padding: 8px;
     border-radius: 8px;
-    pointer-events: auto;
-    cursor: pointer;
     font-family: var(--type-title-m-family);
     font-size: var(--type-title-m-size);
     font-weight: var(--type-title-m-weight);

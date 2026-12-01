@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import logomark from "../assets/nav/logomark.svg";
 import wordmark from "../assets/nav/wordmark.svg";
 import collapseIcon from "../assets/icon/arrow-left.svg?raw";
@@ -10,7 +10,7 @@ import settingsIcon from "../assets/icon/settings.svg?raw";
 import ledgerIcon from "../assets/icon/ledger.svg?raw";
 import logoutIcon from "../assets/icon/logout.svg?raw";
 import plusIcon from "../assets/icon/add.svg?raw";
-import menuIcon from "../assets/icon/menu.svg?raw";
+import hamburgerIcon from "../assets/icon/hamburger.svg?raw";
 import chevronDown from "../assets/icon/chevron-down.svg?raw";
 import googleMark from "../assets/login/google.png";
 import profileIcon from "../assets/icon/profile.svg?raw";
@@ -24,14 +24,21 @@ const NAV = [
 
 const TABS = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon },
-  { id: "transactions", label: "Transactions", icon: menuIcon },
+  { id: "transactions", label: "Transactions", icon: hamburgerIcon },
   { id: "add", label: "Add transaction" },
   { id: "accounts", label: "Wallets", icon: walletIcon },
   { id: "settings", label: "Profile", icon: profileIcon },
 ];
 
+function scopeSvg(svg, uid) {
+  return svg
+    .replace(/\bid="([^"]+)"/g, (_, name) => `id="${name}-${uid}"`)
+    .replace(/url\(#([^)]+)\)/g, (_, name) => `url(#${name}-${uid})`);
+}
+
 function Icon({ svg }) {
-  return <span className="side-icon" dangerouslySetInnerHTML={{ __html: svg }} />;
+  const uid = useId().replace(/:/g, "");
+  return <span className="side-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
 export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen = false, onClose = () => {}, onLogIn = null, onSignOut = null, loginDisabled = false, user = null, showCreateLedger = false, onCreateLedger = null }) {

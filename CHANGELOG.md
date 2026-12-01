@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Wealth chart and tab icons
+
+- Draw the wealth chart as a smooth current line against a dashed prior period, with a hatched fill.
+- Use a hamburger mark for Transactions in the mobile tab bar and give each sidebar icon its own gradient ids.
+- Keep the add-transaction labels readable when the card is narrow.
+
 ## 2026-12-01 — Icon set, tab bar, and simulation ledger
 
 - Move the library icons into one set and add a mobile tab bar with an add-transaction button.
