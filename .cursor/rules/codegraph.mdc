@@ -1,0 +1,14 @@
+---
+description: Learn Freya from the CodeGraph index before broad file search.
+alwaysApply: true
+---
+
+# CodeGraph
+
+When the task needs how Freya works — where a feature lives, what calls what, or which file to change — query the `codegraph` MCP server before Grep, Glob, or Read.
+
+- `codegraph_explore` for an area or several related symbols. It returns source; do not re-read those files.
+- `codegraph_node` for one symbol, or to read one file with its dependents.
+- `codegraph_search` when you only need a symbol’s location.
+
+If `codegraph` is missing from the tool list, say so and fall back to search. Do not invent graph results. Use Read or Grep after that for anything the index did not cover.

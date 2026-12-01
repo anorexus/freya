@@ -7,6 +7,7 @@ import { parseLedger, withRowNumbers } from "../domain/parse";
 import type { NewTransaction, ParsedRow, RowIssue, StoredRow } from "../domain/types";
 
 const STORAGE_KEY = "freya.ledger.v2";
+const SIMULATION_KEY = "freya.simulation.v1";
 
 export type LedgerSnapshot = {
   rows: ParsedRow[];
@@ -23,9 +24,9 @@ export function loadSnapshot(): LedgerSnapshot {
   return snapshotFrom(stored.rows, stored.sample);
 }
 
-export function saveTransaction(current: StoredRow[], input: NewTransaction): StoredRow[] {
+export function appendTransaction(current: StoredRow[], input: NewTransaction): StoredRow[] {
   const transactionId = crypto.randomUUID();
-  const next = [
+  return [
     ...current,
     ...input.lines.map((line) => ({
       transaction_id: transactionId,
@@ -40,8 +41,28 @@ export function saveTransaction(current: StoredRow[], input: NewTransaction): St
       beneficiary: "Self",
     })),
   ];
+}
+
+export function saveTransaction(current: StoredRow[], input: NewTransaction): StoredRow[] {
+  const next = appendTransaction(current, input);
   writeStored(next, false);
   return next;
+}
+
+export function readSimulation(revision: string, fallback: StoredRow[]): StoredRow[] {
+  try {
+    const raw = localStorage.getItem(SIMULATION_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as { revision?: string; rows?: StoredRow[] };
+    if (parsed.revision !== revision || !Array.isArray(parsed.rows)) return fallback;
+    return parsed.rows;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeSimulation(revision: string, rows: StoredRow[]) {
+  localStorage.setItem(SIMULATION_KEY, JSON.stringify({ revision, rows }));
 }
 
 export function replaceLedger(rows: StoredRow[], sample: boolean) {

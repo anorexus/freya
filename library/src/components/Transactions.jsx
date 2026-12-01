@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
-import transactionsIcon from "../assets/icons/transactions.svg?raw";
-import searchIcon from "../assets/icons/search.svg?raw";
+import transactionsIcon from "../assets/icon/transactions.svg?raw";
+import searchIcon from "../assets/icon/search-basic.svg?raw";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
@@ -53,6 +53,13 @@ export function Transactions({
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  useEffect(() => {
+    function onAdd() {
+      setLogOpen(true);
+    }
+    window.addEventListener("freya-add-transaction", onAdd);
+    return () => window.removeEventListener("freya-add-transaction", onAdd);
+  }, []);
   const [query, setQuery] = useState("");
   const [walletId, setWalletId] = useState("all");
   const now = new Date();

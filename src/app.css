@@ -14,12 +14,27 @@
   overflow: auto;
 }
 
+html,
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 html.is-library,
 html.is-library body {
   height: 100%;
   overflow: hidden;
   background: var(--background-tertiary);
   color: var(--liq-text);
+  user-select: none;
+  -webkit-user-select: none;
   font-family: var(--liq-font-ui);
   font-size: 16px;
   font-weight: 400;

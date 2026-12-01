@@ -1,9 +1,9 @@
 import { useId } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
-import barsIcon from "../assets/icons/tx-bars.svg?raw";
-import rowArrow from "../assets/icons/tx-arrow.svg?raw";
-import seeMoreIcon from "../assets/icons/tx-see.svg?raw";
-import dotIcon from "../assets/icons/tx-dots.svg?raw";
+import barsIcon from "../assets/icon/tx-bars.svg?raw";
+import rowArrow from "../assets/icon/tx-arrow.svg?raw";
+import seeMoreIcon from "../assets/icon/tx-see.svg?raw";
+import dotIcon from "../assets/icon/tx-dots.svg?raw";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import "./Button.css";
 import "./TransactionListCard.css";

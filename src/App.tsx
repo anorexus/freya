@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { Categories } from "./pages/Categories";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
+import { Accounts } from "../library/src/components/Accounts.jsx";
 import { LogDialog } from "./components/LogDialog";
 import { Shell } from "./components/Shell";
 import { Sidebar as LibrarySidebar } from "../library/src/components/Sidebar.jsx";
 import { DesignSystem } from "../library/src/components/DesignSystem.jsx";
 import { AuthCard } from "../library/src/components/AuthCard.jsx";
+import { blockTextSelection, onNumericCopy } from "../library/src/numericCopy.js";
 import "../library/src/tokens.css";
 
 const Sidebar = LibrarySidebar as (props: {
@@ -36,6 +38,15 @@ function Frame() {
   const ledger = useLedger();
   const [menuOpen, setMenuOpen] = useState(false);
   const inside = ledger.gate === "simulation" || ledger.gate === "app";
+
+  useEffect(() => {
+    document.addEventListener("copy", onNumericCopy);
+    document.addEventListener("selectstart", blockTextSelection);
+    return () => {
+      document.removeEventListener("copy", onNumericCopy);
+      document.removeEventListener("selectstart", blockTextSelection);
+    };
+  }, []);
 
   useEffect(() => {
     const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "system");
@@ -130,7 +141,7 @@ function Frame() {
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
         onNavigate={(id: string) => {
-          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system") ledger.setView(id);
+          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "settings") ledger.setView(id);
           setMenuOpen(false);
         }}
         onLogIn={ledger.session ? undefined : ledger.signIn}
@@ -142,6 +153,8 @@ function Frame() {
       />
       {ledger.view === "transactions" ? (
         <Transactions onMenu={() => setMenuOpen(true)} />
+      ) : ledger.view === "accounts" ? (
+        <Accounts onMenu={() => setMenuOpen(true)} />
       ) : ledger.view === "system" ? (
         <DesignSystem onMenu={() => setMenuOpen(true)} />
       ) : (

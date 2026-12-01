@@ -1,26 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import syncIcon from "../assets/icons/sync.svg?raw";
-import addIcon from "../assets/icons/add.svg?raw";
-import arrowDown from "../assets/icons/arrow-down.svg?raw";
-import arrowLeft from "../assets/icons/arrow-left.svg?raw";
-import arrowRight from "../assets/icons/arrow-right.svg?raw";
-import arrowUp from "../assets/icons/arrow-up.svg?raw";
-import expandIcon from "../assets/icons/expand.svg?raw";
-import collapsedIcon from "../assets/icons/collapsed.svg?raw";
-import trendUp from "../assets/icons/trend-up.svg?raw";
-import trendDown from "../assets/icons/trend-down.svg?raw";
-import allIcon from "../assets/icons/all.svg?raw";
-import closeIcon from "../assets/icons/close.svg?raw";
-import menuIcon from "../assets/icons/menu.svg?raw";
-import hamburgerIcon from "../assets/icons/hamburger.svg?raw";
-import expenseIcon from "../assets/icons/expense.svg?raw";
-import incomeIcon from "../assets/icons/income.svg?raw";
-import transferIcon from "../assets/icons/transfer.svg?raw";
-import backIcon from "../assets/icons/back.svg?raw";
-import calendarIcon from "../assets/icons/calendar.svg?raw";
-import userIcon from "../assets/icons/user.svg?raw";
-import addOutlineIcon from "../assets/icons/add-outline.svg?raw";
-import searchIcon from "../assets/icons/search.svg?raw";
+import syncIcon from "../assets/icon/sync.svg?raw";
+import addIcon from "../assets/icon/add.svg?raw";
+import arrowDown from "../assets/icon/arrow-down.svg?raw";
+import chevronDown from "../assets/icon/chevron-down-16.svg?raw";
+import arrowLeft from "../assets/icon/arrow-left.svg?raw";
+import arrowRight from "../assets/icon/arrow-right.svg?raw";
+import trendUp from "../assets/icon/trend-up.svg?raw";
+import trendDown from "../assets/icon/trend-down.svg?raw";
+import allIcon from "../assets/icon/all.svg?raw";
+import closeIcon from "../assets/icon/close.svg?raw";
+import closeBasicIcon from "../assets/icon/close-basic.svg?raw";
+import menuIcon from "../assets/icon/menu.svg?raw";
+import expenseIcon from "../assets/icon/expense.svg?raw";
+import incomeIcon from "../assets/icon/income.svg?raw";
+import transferIcon from "../assets/icon/transfer.svg?raw";
+import calendarIcon from "../assets/icon/calendar.svg?raw";
+import userIcon from "../assets/icon/user.svg?raw";
+import addOutlineIcon from "../assets/icon/add-outline.svg?raw";
+import searchIcon from "../assets/icon/search.svg?raw";
+import searchBasicIcon from "../assets/icon/search-basic.svg?raw";
 import bcaMark from "../assets/wallets/bca.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import cashMark from "../assets/wallets/cash.svg";
@@ -41,7 +39,7 @@ export function Button({ variant = "secondary", icon, iconOnly = false, classNam
     <button type="button" className={classes} {...props}>
       {leading && icon ? <Glyph svg={icon} badge={badge} /> : null}
       {children}
-      {variant === "dropdown" ? <Glyph svg={arrowDown} /> : null}
+      {variant === "dropdown" ? <Glyph svg={chevronDown} /> : null}
     </button>
   );
 }
@@ -149,23 +147,20 @@ export function WalletDropdown({ wallets, value: valueProp, onChange, className 
 export const buttonIcons = {
   sync: syncIcon,
   add: addIcon,
-  expand: expandIcon,
-  collapsed: collapsedIcon,
   arrowDown,
-  arrowUp,
   arrowLeft,
   arrowRight,
   trendUp,
   trendDown,
   menu: menuIcon,
   close: closeIcon,
-  hamburger: hamburgerIcon,
+  closeBasic: closeBasicIcon,
   expense: expenseIcon,
   income: incomeIcon,
   transfer: transferIcon,
-  back: backIcon,
   calendar: calendarIcon,
   user: userIcon,
   addOutline: addOutlineIcon,
   search: searchIcon,
+  searchBasic: searchBasicIcon,
 };

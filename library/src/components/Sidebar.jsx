@@ -1,23 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import logomark from "../assets/nav/logomark.svg";
 import wordmark from "../assets/nav/wordmark.svg";
-import collapseIcon from "../assets/nav/collapse.svg?raw";
-import searchIcon from "../assets/icons/search.svg?raw";
-import dashboardIcon from "../assets/icons/dashboard.svg?raw";
-import transactionsIcon from "../assets/icons/transactions.svg?raw";
-import walletIcon from "../assets/icons/wallet.svg?raw";
-import settingsIcon from "../assets/icons/settings.svg?raw";
-import ledgerIcon from "../assets/icons/ledger.svg?raw";
-import logoutIcon from "../assets/icons/logout.svg?raw";
-import plusIcon from "../assets/icons/plus-sm.svg?raw";
-import chevronDown from "../assets/icons/chevron-down.svg?raw";
+import collapseIcon from "../assets/icon/arrow-left.svg?raw";
+import searchIcon from "../assets/icon/search.svg?raw";
+import dashboardIcon from "../assets/icon/dashboard.svg?raw";
+import transactionsIcon from "../assets/icon/transactions.svg?raw";
+import walletIcon from "../assets/icon/wallet.svg?raw";
+import settingsIcon from "../assets/icon/settings.svg?raw";
+import ledgerIcon from "../assets/icon/ledger.svg?raw";
+import logoutIcon from "../assets/icon/logout.svg?raw";
+import plusIcon from "../assets/icon/add.svg?raw";
+import menuIcon from "../assets/icon/menu.svg?raw";
+import chevronDown from "../assets/icon/chevron-down.svg?raw";
 import googleMark from "../assets/login/google.png";
+import profileIcon from "../assets/icon/profile.svg?raw";
 import "./Sidebar.css";
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon, key: "D" },
   { id: "transactions", label: "Transaction", icon: transactionsIcon, key: "T" },
   { id: "accounts", label: "Wallets", icon: walletIcon, key: "W" },
+];
+
+const TABS = [
+  { id: "dashboard", label: "Dashboard", icon: dashboardIcon },
+  { id: "transactions", label: "Transactions", icon: menuIcon },
+  { id: "add", label: "Add transaction" },
+  { id: "accounts", label: "Wallets", icon: walletIcon },
+  { id: "settings", label: "Profile", icon: profileIcon },
 ];
 
 function Icon({ svg }) {
@@ -206,6 +216,26 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
         </button>
       )}
     </aside>
+    <nav className="tabbar" aria-label="Primary">
+      {TABS.map((item) =>
+        item.id === "add" ? (
+          <button key={item.id} type="button" className="tabbar-add" aria-label={item.label} onClick={() => window.dispatchEvent(new CustomEvent("freya-add-transaction"))}>
+            <span className="tabbar-plus"><span className="tabbar-plus-glyph" dangerouslySetInnerHTML={{ __html: plusIcon }} /></span>
+          </button>
+        ) : (
+          <button
+            key={item.id}
+            type="button"
+            className={item.id === page ? "is-active" : undefined}
+            aria-current={item.id === page ? "page" : undefined}
+            aria-label={item.label}
+            onClick={() => onNavigate(item.id)}
+          >
+            <Icon svg={item.icon} />
+          </button>
+        ),
+      )}
+    </nav>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import gripLeft from "../assets/calendar/grip-left.svg";
-import arrowRight from "../assets/calendar/arrow-right.svg";
+import gripLeft from "../assets/icon/arrow-left.svg?raw";
+import arrowRight from "../assets/icon/arrow-right.svg?raw";
 import netflixLogo from "../assets/calendar/netflix.png";
 import cursorLogo from "../assets/calendar/cursor.png";
 import "./CalendarCard.css";
@@ -143,11 +143,11 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
         </div>
         <div className="cal-grip">
           <button type="button" className="cal-step" aria-label="Previous day" onClick={() => setShift((value) => value - 1)}>
-            <img src={gripLeft} alt="" width="16" height="16" />
+            <span className="cal-grip-icon" dangerouslySetInnerHTML={{ __html: gripLeft }} />
           </button>
           <span className="cal-track" aria-hidden="true" />
           <button type="button" className="cal-step" aria-label="Next day" onClick={() => setShift((value) => value + 1)}>
-            <img src={arrowRight} alt="" width="16" height="16" />
+            <span className="cal-grip-icon" dangerouslySetInnerHTML={{ __html: arrowRight }} />
           </button>
         </div>
       </div>

@@ -206,7 +206,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         )}
         {page !== "form" ? <h2 id={titleId}>{titles[page]}</h2> : null}
         {page === "form" ? (
-          <Button variant="secondary" iconOnly className="at2-icon" icon={buttonIcons.close} aria-label="Close" onClick={onClose} />
+          <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" onClick={onClose} />
         ) : page === "receipt" ? (
           <span className="at2-nav-gap" />
         ) : (
@@ -380,7 +380,6 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               ) : null}
             </div>
 
-            <div className="at2-spacer" />
             <div className="at2-footer">
               <Button variant="primary" icon={buttonIcons.add} className="at2-save" type="submit">
                 Add transaction
@@ -391,7 +390,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
         {page !== "form" && page !== "receipt" ? (
           <label className="at2-search">
-            <Glyph svg={buttonIcons.search} />
+            <Glyph svg={buttonIcons.searchBasic} />
             <input
               placeholder="Search"
               value={query}

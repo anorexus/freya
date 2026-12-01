@@ -114,6 +114,17 @@
   line-height: var(--type-label-l-line);
 }
 
+.spend-total .fy-amount {
+  color: var(--typography-title);
+  font-family: var(--type-numeric-xl-family);
+  font-size: var(--type-numeric-xl-size);
+  font-weight: var(--type-numeric-xl-weight);
+  line-height: var(--type-numeric-xl-line);
+  letter-spacing: var(--type-numeric-xl-tracking);
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+
 .spend-rows {
   flex: none;
 }
@@ -219,11 +230,13 @@
 }
 
 @media (max-width: 720px) {
-  .spend-total strong {
-    font-weight: var(--type-numeric-l-weight);
-    font-size: var(--type-numeric-l-size);
-    line-height: var(--type-numeric-l-line);
-    letter-spacing: var(--type-numeric-l-tracking);
+  .spend-total strong,
+  .spend-total .fy-amount {
+    font-family: var(--type-numeric-m-family);
+    font-weight: var(--type-numeric-m-weight);
+    font-size: var(--type-numeric-m-size);
+    line-height: var(--type-numeric-m-line);
+    letter-spacing: var(--type-numeric-m-tracking);
   }
 
   .spend-pair {

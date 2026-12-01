@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
-import systemIcon from "../assets/icons/system.svg?raw";
+import systemIcon from "../assets/icon/system.svg?raw";
 import { sampleTransactions } from "../cashflow.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";

@@ -1,48 +1,32 @@
 import type { ReactNode } from "react";
+import searchBasic from "../../library/src/assets/icon/search-basic.svg?raw";
+import dashboard from "../../library/src/assets/icon/dashboard.svg?raw";
+import transactions from "../../library/src/assets/icon/transactions.svg?raw";
+import trendUp from "../../library/src/assets/icon/trend-up.svg?raw";
+import calendar from "../../library/src/assets/icon/calendar.svg?raw";
+
+function Mark({ svg }: { svg: string }) {
+  return <span className="fy-asset" dangerouslySetInnerHTML={{ __html: svg }} aria-hidden="true" />;
+}
 
 export function IconSearch() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-      <circle cx="6" cy="6" r="4.25" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M9.2 9.2 12 12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
+  return <Mark svg={searchBasic} />;
 }
 
 export function IconDashboard() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <rect x="2" y="2" width="5" height="5" rx="1.4" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="9" y="2" width="5" height="5" rx="1.4" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="2" y="9" width="5" height="5" rx="1.4" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="9" y="9" width="5" height="5" rx="1.4" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  );
+  return <Mark svg={dashboard} />;
 }
 
 export function IconList() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M3 4.5h10M3 8h10M3 11.5h6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
+  return <Mark svg={transactions} />;
 }
 
 export function IconTrend() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M3 12.5 6.2 8l2.3 2.4L13 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Mark svg={trendUp} />;
 }
 
 export function IconClock() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.3" />
-      <path d="M8 5.2V8l2 1.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-    </svg>
-  );
+  return <Mark svg={calendar} />;
 }
 
 export function CatIcon({ name }: { name: string }) {

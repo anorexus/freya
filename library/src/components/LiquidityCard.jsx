@@ -5,7 +5,12 @@ import { Pill } from "./Pill.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
 import "./LiquidityCard.css";
 
-function daysLabel(daysLeft) {
+function startOfDay(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function daysLabel(daysLeft, passed) {
+  if (passed) return "Passed";
   if (daysLeft === 0) return "Last day";
   if (daysLeft === 1) return "1 day";
   return `${daysLeft} days`;
@@ -21,6 +26,7 @@ export function LiquidityCard({ wallets, periodStartDay = 1, today = new Date() 
   const total = availableLiquidity(wallets);
   const period = liquidityPeriod(today, periodStartDay);
   const walletCount = wallets.length;
+  const passed = startOfDay(period.endDate) < startOfDay(new Date());
   const level = liquidityLevel(period.daysLeft);
   const footer = period.calendarMonth ? "Days remaining this month" : "Days remaining to payday";
 
@@ -51,7 +57,7 @@ export function LiquidityCard({ wallets, periodStartDay = 1, today = new Date() 
         </div>
         <footer className="liq-foot">
           <p>{footer}</p>
-          <Pill tone={level}>{daysLabel(period.daysLeft)}</Pill>
+          <Pill tone={level}>{daysLabel(period.daysLeft, passed)}</Pill>
         </footer>
       </div>
     </article>

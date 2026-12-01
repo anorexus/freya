@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { numericValue } from "../numericCopy.js";
 import "./CopyAmount.css";
 
 export function CopyAmount({ children }) {
@@ -15,10 +16,11 @@ export function CopyAmount({ children }) {
       onDoubleClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (!text || !navigator.clipboard) return;
+        const numeric = numericValue(text);
+        if (!numeric || !navigator.clipboard) return;
         const x = Math.min(event.clientX + 12, window.innerWidth - 96);
         const y = Math.min(event.clientY + 16, window.innerHeight - 36);
-        navigator.clipboard.writeText(text).then(() => {
+        navigator.clipboard.writeText(numeric).then(() => {
           setToast({ x, y });
           window.clearTimeout(timer.current);
           timer.current = window.setTimeout(() => setToast(null), 1200);

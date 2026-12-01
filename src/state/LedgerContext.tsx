@@ -5,9 +5,10 @@ import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
 import { appendTransactions, clearSheetLink, createFreyaSheet, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, writeSheetLink, type LedgerCandidate, type SheetLink } from "../data/googleSheet";
-import { loadSnapshot, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, type LedgerSnapshot } from "../data/localLedger";
+import { appendTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, writeSimulation, type LedgerSnapshot } from "../data/localLedger";
+import { SIMULATION_REVISION, SIMULATION_ROWS, simulationSnapshot } from "../data/simulationLedger";
 
-export type AppView = "dashboard" | "transactions" | "categories" | "system";
+export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "settings";
 export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "app";
 
 type LedgerState = LedgerSnapshot & {
@@ -193,10 +194,22 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             .finally(() => setBusy(false));
           return;
         }
+        if (gate === "simulation") {
+          setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
+          return;
+        }
         const stored = readStored();
         setSnapshot(snapshotFrom(stored.rows, stored.sample));
       },
       addTransaction: (input: NewTransaction) => {
+        if (gate === "simulation") {
+          const next = appendTransaction(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS), input);
+          writeSimulation(SIMULATION_REVISION, next);
+          setSnapshot(simulationSnapshot(next));
+          setView("dashboard");
+          setLogOpen(false);
+          return;
+        }
         if (sheet) {
           if (!snapshot.schema.ok) return;
           if (!session) {
@@ -223,11 +236,22 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       },
       clearLedger: () => {
         if (sheet) return;
+        if (gate === "simulation") {
+          writeSimulation(SIMULATION_REVISION, []);
+          setSnapshot(simulationSnapshot([]));
+          return;
+        }
         replaceLedger([], false);
         setSnapshot(snapshotFrom([], false));
       },
       loadSample: () => {
         if (sheet) return;
+        if (gate === "simulation") {
+          writeSimulation(SIMULATION_REVISION, SIMULATION_ROWS);
+          setSnapshot(simulationSnapshot(SIMULATION_ROWS));
+          setView("dashboard");
+          return;
+        }
         const seeded = buildSeed(todayISO());
         replaceLedger(seeded, true);
         setSnapshot(snapshotFrom(seeded, true));
@@ -255,9 +279,11 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         setGate("login");
       },
       enterSimulation: () => {
+        const rows = readSimulation(SIMULATION_REVISION, SIMULATION_ROWS);
+        writeSimulation(SIMULATION_REVISION, rows);
         setSheet(null);
         setAuthError(null);
-        setSnapshot(loadSnapshot());
+        setSnapshot(simulationSnapshot(rows));
         setView("dashboard");
         setGate("simulation");
       },

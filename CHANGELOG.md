@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Icon set, tab bar, and simulation ledger
+
+- Move the library icons into one set and add a mobile tab bar with an add-transaction button.
+- Open Wallets from the app shell.
+- Keep simulation transactions in their own saved ledger, separate from the signed-in sheet.
+
 ## 2026-12-01 — Extra tabs and currency amounts
 
 - Ignore spreadsheet tabs besides Transactions, Config_Categories, and Assets_Wallets instead of rejecting the file.
