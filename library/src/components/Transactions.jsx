@@ -33,7 +33,7 @@ function formatRange(start, end) {
 }
 
 function matches(row, query) {
-  const haystack = [row.category_l1, row.type, row.note, formatRupiah(row.amount)].filter(Boolean).join(" ").toLowerCase();
+  const haystack = [row.name, row.category_l1, row.beneficiary, row.type, row.note, formatRupiah(row.amount)].filter(Boolean).join(" ").toLowerCase();
   return haystack.includes(query);
 }
 
@@ -55,11 +55,15 @@ export function Transactions({
   const [logOpen, setLogOpen] = useState(false);
   useEffect(() => {
     function onAdd() {
+      if (!loggedIn && onLogIn) {
+        onLogIn();
+        return;
+      }
       setLogOpen(true);
     }
     window.addEventListener("freya-add-transaction", onAdd);
     return () => window.removeEventListener("freya-add-transaction", onAdd);
-  }, []);
+  }, [loggedIn, onLogIn]);
   const [query, setQuery] = useState("");
   const [walletId, setWalletId] = useState("all");
   const now = new Date();
@@ -131,7 +135,7 @@ export function Transactions({
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <TransactionListCard transactions={visible} categories={categories} today={today} grouped />
+        <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} grouped />
       </div>
       <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} onClose={() => setLogOpen(false)} onSave={onSave} />
     </main>

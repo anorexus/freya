@@ -210,7 +210,7 @@ function blank(partial: Pick<StoredRow, "transaction_id" | "date" | "type" | "am
     transaction_id: partial.transaction_id,
     date: partial.date,
     type: partial.type,
-    amount: partial.amount,
+    amount: partial.type === "EXPENSE" && !partial.amount.startsWith("-") ? `-${partial.amount}` : partial.amount,
     category_l1: partial.category_l1,
     category_l2: partial.category_l2 ?? "",
     item_name: partial.item_name ?? "",

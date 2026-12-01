@@ -41,7 +41,7 @@ export function groupReceipts(rows: ParsedRow[]): Receipt[] {
       type: first.type,
       notes: first.notes,
       lines,
-      total: lines.reduce((sum, line) => sum + line.amount, 0),
+      total: lines.reduce((sum, line) => sum + Math.abs(line.amount), 0),
       categories,
     });
   }
@@ -112,7 +112,7 @@ export function trailingExpenseDays(rows: ParsedRow[], anchor: string, count = 7
     const key = addUtcDays(anchor, -offset);
     const amount = rows
       .filter((row) => row.date === key && row.type === "EXPENSE")
-      .reduce((total, row) => total + row.amount, 0);
+      .reduce((total, row) => total + Math.abs(row.amount), 0);
     points.push({
       key,
       label: String(Number(key.slice(8, 10))),
@@ -130,8 +130,9 @@ export function categoryBreakdown(rows: ParsedRow[], from: string, to: string): 
     const categoryL2 = row.categoryL2 || "—";
     const key = `${row.categoryL1}\u0000${categoryL2}`;
     const current = buckets.get(key);
-    if (current) current.amount += row.amount;
-    else buckets.set(key, { categoryL1: row.categoryL1, categoryL2, amount: row.amount, share: 0 });
+    const amount = Math.abs(row.amount);
+    if (current) current.amount += amount;
+    else buckets.set(key, { categoryL1: row.categoryL1, categoryL2, amount, share: 0 });
   }
   const total = [...buckets.values()].reduce((sum, slice) => sum + slice.amount, 0);
   return [...buckets.values()]
@@ -147,7 +148,7 @@ export function rangeForPreset(preset: "month" | "six" | "all", anchor: string):
 }
 
 function sum(rows: ParsedRow[]): number {
-  return rows.reduce((total, row) => total + row.amount, 0);
+  return rows.reduce((total, row) => total + Math.abs(row.amount), 0);
 }
 
 function addUtcDays(iso: string, delta: number): string {

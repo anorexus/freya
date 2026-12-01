@@ -16,7 +16,7 @@ export function parseLedger(rows: RawRow[]): { rows: ParsedRow[]; issues: RowIss
     if (!isISODate(normalizedDate)) reasons.push("invalid date");
     if (!isTxType(row.type)) reasons.push("invalid type");
     const amount = parseAmount(row.amount);
-    if (!Number.isFinite(amount) || amount <= 0) reasons.push("invalid amount");
+    if (!Number.isFinite(amount) || amount === 0) reasons.push("invalid amount");
     if (!row.category_l1.trim()) reasons.push("missing category");
 
     if (reasons.length > 0 || !isTxType(row.type)) {
@@ -46,10 +46,18 @@ function isTxType(value: string): value is TxType {
   return (TX_TYPES as readonly string[]).includes(value.trim());
 }
 
-/** Sheets in id-ID format numbers as 9.000.000, often with a leading currency code such as IDR. A plain Number() call drops those rows. */
+/**
+ * Sheets store the direction in the cell (`-IDR 16,549,975` or `9.000.000`).
+ * The sign stays. Cashflow reads the type column and uses the absolute value.
+ */
 export function parseAmount(raw: string): number {
-  const text = raw.trim().replace(/\s/g, "").replace(/^[^\d+-]+/, "");
-  if (!text) return Number.NaN;
+  const text = raw
+    .trim()
+    .replace(/\s/g, "")
+    .replace(/[()]/g, "")
+    .replace(/[^\d.,+−–-]/g, "")
+    .replace(/[-−–]+$/, "");
+  if (!text || text === "-" || text === "+") return Number.NaN;
   const lastDot = text.lastIndexOf(".");
   const lastComma = text.lastIndexOf(",");
   let normalized = text;
@@ -65,5 +73,6 @@ export function parseAmount(raw: string): number {
     const tail = text.length - lastDot - 1;
     normalized = tail === 3 ? text.split(".").join("") : text;
   }
-  return Number(normalized);
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : Number.NaN;
 }

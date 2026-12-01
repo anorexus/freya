@@ -68,8 +68,20 @@
 }
 
 .tx-row:active {
-  background: var(--background-tertiary);
-  box-shadow: var(--liq-shadow-inner-low);
+  background: var(--background-secondary);
+}
+
+@media (hover: hover) {
+  .tx-row:hover {
+    box-shadow:
+      var(--liq-glow-top-low),
+      inset 0 0 0 0.5px var(--outline-low);
+  }
+
+  .tx-row:hover:active {
+    background: var(--background-secondary);
+    box-shadow: var(--liq-glow-top-low);
+  }
 }
 
 .tx-main {
@@ -112,12 +124,65 @@
   margin: 0;
 }
 
+.tx-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
 .tx-name {
+  flex: none;
   color: var(--typography-title);
   font-family: var(--font-family-sans);
   font-size: 16px;
   font-weight: 500;
   line-height: 24px;
+  white-space: nowrap;
+}
+
+.tx-beneficiary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tx-person {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border: 1.333px solid var(--background-primary);
+  border-radius: 11px;
+  background: var(--typography-title);
+  color: var(--background-primary);
+}
+
+.tx-person svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+}
+
+.tx-person svg path {
+  fill: var(--background-primary);
+}
+
+.tx-beneficiary-name {
+  overflow: hidden;
+  color: var(--typography-body);
+  font-family: var(--font-family-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tx-meta {
@@ -165,6 +230,64 @@
   display: flex;
   flex: none;
   align-items: center;
+  align-self: stretch;
+  gap: 4px;
+}
+
+.tx-figures {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+
+.tx-account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.tx-account-name {
+  color: var(--typography-body);
+  font-family: var(--font-family-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.tx-account-mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 16px;
+  height: 16px;
+  border-radius: 21px;
+}
+
+.tx-account-mark img {
+  width: 16px;
+  height: 16px;
+  object-fit: cover;
+}
+
+.tx-account-mark.is-bca {
+  background: #0060af;
+}
+
+.tx-account-mark.is-bca img {
+  width: 12px;
+  height: 5px;
+  object-fit: contain;
+}
+
+.tx-account-mark.is-cash {
+  background: #1976d2;
 }
 
 .tx-amount {
@@ -179,17 +302,6 @@
 
 .tx-amount.is-credit {
   color: var(--typography-positive);
-}
-
-.tx-chevron {
-  display: flex;
-  flex: none;
-  width: 24px;
-  height: 24px;
-}
-
-.tx-chevron svg {
-  display: block;
 }
 
 .dash .tx-card {

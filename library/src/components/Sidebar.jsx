@@ -226,7 +226,20 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
     <nav className="tabbar" aria-label="Primary">
       {TABS.map((item) =>
         item.id === "add" ? (
-          <button key={item.id} type="button" className="tabbar-add" aria-label={item.label} onClick={() => window.dispatchEvent(new CustomEvent("freya-add-transaction"))}>
+          <button
+            key={item.id}
+            type="button"
+            className="tabbar-add"
+            aria-label={item.label}
+            disabled={!user && loginDisabled}
+            onClick={() => {
+              if (!user && onLogIn) {
+                onLogIn();
+                return;
+              }
+              window.dispatchEvent(new CustomEvent("freya-add-transaction"));
+            }}
+          >
             <span className="tabbar-plus"><span className="tabbar-plus-glyph" dangerouslySetInnerHTML={{ __html: plusIcon }} /></span>
           </button>
         ) : (

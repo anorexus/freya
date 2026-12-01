@@ -12,7 +12,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Klinik Sehat"
     },
     {
       "transaction_id": "seed-2025-12-02-2",
@@ -912,7 +912,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Klinik Sehat"
     },
     {
       "transaction_id": "seed-2026-01-01-3",
@@ -960,7 +960,7 @@
       "item_name": "Monthly rent",
       "notes": "January",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-2026-01-02-1",
@@ -2004,7 +2004,7 @@
       "item_name": "Monthly rent",
       "notes": "February",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-2026-02-02-1",
@@ -2040,7 +2040,7 @@
       "item_name": "Socks",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-2026-02-03-1",
@@ -2076,7 +2076,7 @@
       "item_name": "Paracetamol",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Klinik Sehat"
     },
     {
       "transaction_id": "seed-coffee-2026-02-03",
@@ -2784,7 +2784,7 @@
       "item_name": "Monthly rent",
       "notes": "March",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-coffee-2026-03-02",
@@ -3636,7 +3636,7 @@
       "item_name": "Monthly rent",
       "notes": "April",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-2026-04-02-1",
@@ -3948,7 +3948,7 @@
       "item_name": "Vitamin C",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Klinik Sehat"
     },
     {
       "transaction_id": "seed-2026-04-14-1",
@@ -4596,7 +4596,7 @@
       "item_name": "Monthly rent",
       "notes": "May",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-2026-05-02-1",
@@ -4704,7 +4704,7 @@
       "item_name": "Cotton shirt",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-coffee-2026-05-05",
@@ -4920,7 +4920,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Klinik Sehat"
     },
     {
       "transaction_id": "seed-coffee-2026-05-15",
@@ -5256,7 +5256,7 @@
       "item_name": "Monthly rent",
       "notes": "June",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-coffee-2026-06-02",
@@ -6096,7 +6096,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Klinik Sehat"
     },
     {
       "transaction_id": "seed-2026-07-01-2",
@@ -6144,7 +6144,7 @@
       "item_name": "Monthly rent",
       "notes": "July",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-coffee-2026-07-02",
@@ -6996,7 +6996,7 @@
       "item_name": "Monthly rent",
       "notes": "August",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-2026-08-02-1",
@@ -7116,7 +7116,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Klinik Sehat"
     },
     {
       "transaction_id": "seed-coffee-2026-08-07",
@@ -7140,7 +7140,7 @@
       "item_name": "Socks",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-coffee-2026-08-08",
@@ -7908,7 +7908,7 @@
       "item_name": "Monthly rent",
       "notes": "September",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-2026-09-02-1",
@@ -8736,7 +8736,7 @@
       "item_name": "Monthly rent",
       "notes": "October",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-coffee-2026-10-02",
@@ -8796,7 +8796,7 @@
       "item_name": "Paracetamol",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Klinik Sehat"
     },
     {
       "transaction_id": "seed-coffee-2026-10-06",
@@ -9552,7 +9552,7 @@
       "item_name": "Monthly rent",
       "notes": "November",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-2026-11-02-1",
@@ -9648,7 +9648,7 @@
       "item_name": "Cotton shirt",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-2026-11-06-2",
@@ -9744,7 +9744,7 @@
       "item_name": "Vitamin C",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Klinik Sehat"
     },
     {
       "transaction_id": "seed-2026-11-09-2",
@@ -10272,7 +10272,7 @@
       "item_name": "Monthly rent",
       "notes": "December",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Ibu Rina"
     }
   ]
 }
