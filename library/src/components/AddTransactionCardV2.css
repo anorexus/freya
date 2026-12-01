@@ -285,11 +285,9 @@
   color: var(--typography-tertiary);
 }
 
-.at2-value input[type="date"] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
+.at2-date-pop {
+  position: fixed;
+  z-index: 60;
 }
 
 .at2-swatch {

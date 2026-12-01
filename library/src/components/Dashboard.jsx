@@ -15,13 +15,12 @@ import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import "./Dashboard.css";
 
-function balancesFor(transactions, skipTransfer) {
+function balancesFor(transactions) {
   const totals = new Map();
   let signed = false;
   for (const row of transactions) {
     if (typeof row.signed !== "number" || !row.wallet_id) continue;
     signed = true;
-    if (skipTransfer && row.type === "TRANSFER") continue;
     totals.set(row.wallet_id, (totals.get(row.wallet_id) ?? 0) + row.signed);
   }
   return signed ? totals : null;
@@ -89,7 +88,7 @@ export function Dashboard({
   const wallets = walletsProp ?? WALLETS;
   const canFilter = transactions.some((row) => row.wallet_id);
   const visible = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
-  const balances = balancesFor(transactions, walletId === "all");
+  const balances = balancesFor(transactions);
   const listed = walletId === "all" ? wallets : wallets.filter((wallet) => wallet.id === walletId);
   const visibleWallets = balances
     ? listed.map((wallet) => ({ ...wallet, balance: balances.get(wallet.id) ?? 0 }))
@@ -145,7 +144,7 @@ export function Dashboard({
         ) : null}
         <section className="dash-grid" aria-label="Summary">
           <LiquidityCard wallets={visibleWallets} today={today} />
-          <CashflowCard transactions={visible} today={today} />
+          <CashflowCard transactions={visible} today={today} includeTransfers={walletId !== "all"} />
           <ExpenseCard transactions={visible} categories={categories} today={today} />
         </section>
         <section className="dash-grid is-trends" aria-label="Spending by category">

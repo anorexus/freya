@@ -10,7 +10,7 @@ export function Transactions({ onMenu = () => {} }: { onMenu?: () => void }) {
     <LibraryTransactions
       onMenu={onMenu}
       transactions={ledger.rows.map(toLibraryRow)}
-      wallets={walletsFrom(ledger.rows)}
+      wallets={walletsFrom(ledger.rows, ledger.wallets)}
       syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
       onSync={ledger.sync}
       syncDisabled={ledger.busy}

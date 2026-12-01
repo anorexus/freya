@@ -5,6 +5,7 @@ import { sampleTransactions } from "../cashflow.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
+import { DatePickerCard } from "./DatePickerCard.jsx";
 import { CashflowCard } from "./CashflowCard.jsx";
 import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
@@ -16,6 +17,7 @@ import { TrendCard } from "./TrendCard.jsx";
 import { TrendCardV2 } from "./TrendCardV2.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
+import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
 import "./DesignSystem.css";
 
@@ -398,6 +400,16 @@ export function DesignSystem({ onMenu = () => {} }) {
           </div>
           <div className="docs-group">
             <div className="docs-head">
+              <h3>Expense trend v4</h3>
+              <p>A smooth line with a soft fill under it, on a horizontal tick grid. The latest point starts selected, with a dot and a compact amount. Daily shows seven days. Monthly shows seven months. Paging follows the same window as v3. A rise in spending uses the negative pill.</p>
+            </div>
+            <div className="st4-preview">
+              <TrendCardV4 transactions={sampleTransactions()} />
+              <TrendCardV4 transactions={sampleTransactions()} />
+            </div>
+          </div>
+          <div className="docs-group">
+            <div className="docs-head">
               <h3>Transaction list</h3>
               <p>The shell is secondary, with a 24px top radius and a 16px bottom radius. Each row sits on the primary well. The mark uses that category’s primitive color. A credit amount is prefixed with + and uses the positive type color. A note, when present, follows the date after a dot and truncates.</p>
             </div>
@@ -422,6 +434,15 @@ export function DesignSystem({ onMenu = () => {} }) {
             </div>
             <div className="docs-cards is-wide">
               <AddTransactionCardV2 wallets={WALLETS} />
+            </div>
+          </div>
+          <div className="docs-group">
+            <div className="docs-head">
+              <h3>Date picker</h3>
+              <p>A month card. The field accepts a month, day, and year. Today jumps to the current date. Days outside the month stay visible and quieter. The selected day uses the light fill. Apply keeps the date. Cancel returns to the last applied date.</p>
+            </div>
+            <div className="docs-stage">
+              <DatePickerCard />
             </div>
           </div>
           <div className="docs-group">

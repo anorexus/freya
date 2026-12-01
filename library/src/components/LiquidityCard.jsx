@@ -1,5 +1,5 @@
 import { CopyAmount } from "./CopyAmount.jsx";
-import { availableLiquidity, formatRupiah } from "../money.js";
+import { availableLiquidity, countsTowardLiquidity, formatRupiah } from "../money.js";
 import { formatDay, liquidityPeriod } from "../period.js";
 import { Pill } from "./Pill.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
@@ -23,9 +23,14 @@ function liquidityLevel(daysLeft) {
 }
 
 export function LiquidityCard({ wallets, periodStartDay = 1, today = new Date() }) {
-  const total = availableLiquidity(wallets);
+  const creditOnly = wallets.length > 0 && wallets.every((wallet) => !countsTowardLiquidity(wallet));
+  const liquid = creditOnly ? wallets : wallets.filter(countsTowardLiquidity);
+  const total = creditOnly
+    ? liquid.reduce((sum, wallet) => sum + wallet.balance, 0)
+    : availableLiquidity(liquid);
   const period = liquidityPeriod(today, periodStartDay);
-  const walletCount = wallets.length;
+  const walletCount = liquid.length;
+  const amountLabel = creditOnly ? "Available limit" : "Available liquidity";
   const passed = startOfDay(period.endDate) < startOfDay(new Date());
   const level = liquidityLevel(period.daysLeft);
   const footer = period.calendarMonth ? "Days remaining this month" : "Days remaining to payday";
@@ -39,7 +44,7 @@ export function LiquidityCard({ wallets, periodStartDay = 1, today = new Date() 
       <div className="liq-card-body">
         <div className="liq-amount">
           <div className="liq-balance">
-            <p className="liq-amount-label">Available liquidity</p>
+            <p className="liq-amount-label">{amountLabel}</p>
             <p className="liq-amount-value"><CopyAmount>{formatRupiah(total)}</CopyAmount></p>
           </div>
           <div className="liq-timeline">

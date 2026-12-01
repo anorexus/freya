@@ -12,8 +12,8 @@ function cashflowLevel(share) {
   return "positive";
 }
 
-export function CashflowCard({ transactions, today = new Date() }) {
-  const summary = cashflowSummary(transactions, today);
+export function CashflowCard({ transactions, today = new Date(), includeTransfers = false }) {
+  const summary = cashflowSummary(transactions, today, includeTransfers);
   const trendLevel = summary.trend > 0 ? "positive" : summary.trend < 0 ? "negative" : null;
 
   return (

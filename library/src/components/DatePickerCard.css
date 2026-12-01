@@ -1,0 +1,119 @@
+.dp-card {
+  width: 328px;
+  border: 0.5px solid var(--outline-low);
+  border-radius: 16px;
+  background: var(--background-primary);
+  box-shadow: var(--liq-shadow-high);
+  color: var(--typography-title);
+  font-family: var(--font-family-sans);
+}
+
+.dp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+}
+
+.dp-month {
+  display: grid;
+  grid-template-columns: 28px 1fr 28px;
+  align-items: center;
+}
+
+.dp-month h3 {
+  margin: 0;
+  text-align: center;
+  font-size: var(--type-title-sm-size, 14px);
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+
+.dp-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.dp-field {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 0.5px solid var(--outline-medium);
+  border-radius: 8px;
+  background: var(--background-primary);
+  color: var(--typography-title);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dp-field:focus {
+  outline: none;
+  border-color: var(--outline-high);
+}
+
+.dp-weekdays,
+.dp-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.dp-weekdays span {
+  height: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--typography-tertiary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dp-day {
+  position: relative;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--typography-title);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.dp-day.is-outside {
+  color: var(--typography-tertiary);
+}
+
+.dp-day.is-selected {
+  background: var(--fill-primary);
+  color: var(--background-primary);
+  font-weight: 600;
+}
+
+.dp-day.is-today::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+
+.dp-foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+  border-top: 0.5px solid var(--outline-low);
+}
+
+.dp-foot .fy-btn {
+  width: 100%;
+  padding-left: 16px;
+  padding-right: 16px;
+}
