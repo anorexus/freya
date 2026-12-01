@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
-import dashboardIcon from "../assets/icons/dashboard.svg?raw";
+import dashboardIcon from "../assets/icon/dashboard.svg?raw";
 import { sampleTransactions } from "../cashflow.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
@@ -59,6 +59,13 @@ export function Dashboard({
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  useEffect(() => {
+    function onAdd() {
+      setLogOpen(true);
+    }
+    window.addEventListener("freya-add-transaction", onAdd);
+    return () => window.removeEventListener("freya-add-transaction", onAdd);
+  }, []);
   const [walletId, setWalletId] = useState("all");
   const now = new Date();
   const transactions = transactionsProp ?? sampleTransactions(now);
@@ -81,11 +88,10 @@ export function Dashboard({
   return (
     <main className="dash">
       <header className="dash-bar">
-        <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
-        <h1 className="dash-title">
+        <button type="button" className="dash-title" onClick={onMenu}>
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: dashboardIcon }} />
           Dashboard
-        </h1>
+        </button>
         <div className="dash-actions">
           <div className="dash-sync">
             <p>

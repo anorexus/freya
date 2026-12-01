@@ -224,11 +224,15 @@
   border-radius: 32px;
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
   box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.24);
+  color: var(--typography-title, #e8e8e8);
   cursor: pointer;
 }
 
-.cal-step img {
+.cal-step img,
+.cal-grip-icon svg {
   display: block;
+  width: 16px;
+  height: 16px;
 }
 
 .cal-step:disabled {

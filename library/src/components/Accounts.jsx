@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import walletIcon from "../assets/icons/wallet.svg?raw";
+import walletIcon from "../assets/icon/wallet.svg?raw";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import "./Dashboard.css";

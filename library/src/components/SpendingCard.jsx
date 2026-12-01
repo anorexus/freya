@@ -217,7 +217,9 @@ export function SpendingCard({ transactions, categories, today = new Date() }) {
               })}
             </svg>
             <p className="spend-total">
-              <strong>{formatRupiah(hovered ? hovered.amount : total)}</strong>
+              <strong>
+                <CopyAmount>{formatRupiah(hovered ? hovered.amount : total)}</CopyAmount>
+              </strong>
               <span>{hovered ? `${hovered.name} ${formatShare(hovered.share)}` : month}</span>
             </p>
           </div>

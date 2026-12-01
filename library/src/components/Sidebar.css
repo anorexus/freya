@@ -609,7 +609,88 @@
   display: block;
 }
 
+.tabbar {
+  display: none;
+}
+
 @media (width < 1024px) {
+  .side,
+  .side.is-drawer,
+  .side-backdrop {
+    display: none;
+  }
+
+  .tabbar {
+    display: flex;
+    position: fixed;
+    z-index: 20;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    left: 16px;
+    align-items: center;
+    height: 48px;
+    margin: 0;
+    padding: 2px;
+    border: 1px solid var(--outline-low);
+    border-radius: 32px;
+    background: rgba(232, 232, 232, 0.24);
+    backdrop-filter: blur(6px);
+  }
+
+  .tabbar button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0.5px solid transparent;
+    border-radius: 32px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .tabbar button.is-active {
+    border-color: var(--outline-low);
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.04));
+  }
+
+  .tabbar-add {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 4px;
+  }
+
+  .tabbar-plus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0.667px solid rgba(255, 255, 255, 0.04);
+    border-radius: 42.667px;
+    background: linear-gradient(to top, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.04));
+    box-shadow:
+      inset 0 0 5.333px rgba(255, 255, 255, 0.24),
+      inset 0 0 4px rgba(255, 255, 255, 0.72);
+  }
+
+  .tabbar-plus-glyph {
+    display: flex;
+    width: 10px;
+    height: 10px;
+    color: var(--typography-title);
+  }
+
+  .tabbar-plus-glyph svg {
+    display: block;
+    width: 10px;
+    height: 10px;
+  }
+
   .side {
     position: fixed;
     z-index: 30;

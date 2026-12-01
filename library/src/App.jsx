@@ -4,6 +4,7 @@ import { Dashboard } from "./components/Dashboard.jsx";
 import { DesignSystem } from "./components/DesignSystem.jsx";
 import { Sidebar } from "./components/Sidebar.jsx";
 import { Transactions } from "./components/Transactions.jsx";
+import { blockTextSelection, onNumericCopy } from "./numericCopy.js";
 import "./tokens.css";
 import "./app.css";
 
@@ -19,6 +20,15 @@ function readPage() {
 export default function App() {
   const [page, setPage] = useState(readPage);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    document.addEventListener("copy", onNumericCopy);
+    document.addEventListener("selectstart", blockTextSelection);
+    return () => {
+      document.removeEventListener("copy", onNumericCopy);
+      document.removeEventListener("selectstart", blockTextSelection);
+    };
+  }, []);
 
   useEffect(() => {
     function sync() {
