@@ -49,10 +49,13 @@ export function toLibraryRow(row: ParsedRow) {
   return {
     date: new Date(year, (month ?? 1) - 1, day ?? 1),
     type: row.type,
-    amount: row.amount,
+    amount: Math.abs(row.amount),
+    signed: row.amount,
     category_l1: row.categoryL1,
     wallet_id: row.walletId || "cash",
-    note: row.itemName || row.notes,
+    name: row.itemName || row.categoryL1,
+    note: row.notes,
+    beneficiary: row.beneficiary,
   };
 }
 
@@ -60,8 +63,7 @@ export function walletsFrom(rows: ParsedRow[]) {
   const totals = new Map<string, number>();
   for (const row of rows) {
     const id = row.walletId || "cash";
-    const sign = row.type === "EXPENSE" ? -1 : row.type === "INCOME" ? 1 : 0;
-    totals.set(id, (totals.get(id) ?? 0) + sign * row.amount);
+    totals.set(id, (totals.get(id) ?? 0) + row.amount);
   }
   if (totals.size === 0) totals.set("cash", 0);
   return [...totals.entries()].map(([id, balance]) => ({

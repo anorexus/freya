@@ -1,9 +1,12 @@
 import { useId } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import barsIcon from "../assets/icon/tx-bars.svg?raw";
-import rowArrow from "../assets/icon/tx-arrow.svg?raw";
 import seeMoreIcon from "../assets/icon/tx-see.svg?raw";
 import dotIcon from "../assets/icon/tx-dots.svg?raw";
+import bcaMark from "../assets/wallets/bca.svg";
+import cashMark from "../assets/wallets/cash.svg";
+import gopayMark from "../assets/wallets/gopay.png";
+import { buttonIcons } from "./Button.jsx";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import "./Button.css";
 import "./TransactionListCard.css";
@@ -62,39 +65,70 @@ function groupsFor(rows) {
   return groups;
 }
 
-function TransactionRow({ row, iconId, showDate, categories }) {
+const WALLET_MARKS = { bca: bcaMark, gopay: gopayMark, cash: cashMark };
+
+function AccountMark({ id }) {
+  const kind = WALLET_MARKS[id] ? id : "cash";
+  return (
+    <span className={`tx-account-mark is-${kind}`}>
+      <img src={WALLET_MARKS[kind]} alt="" />
+    </span>
+  );
+}
+
+function TransactionRow({ row, iconId, categories, wallets }) {
   const color = categoryColor(row.category_l1, categories);
   const credit = row.type === "INCOME";
+  const name = row.name || row.category_l1;
+  const beneficiary = row.beneficiary && row.beneficiary.toLowerCase() !== "self" ? row.beneficiary : "";
+  const note = row.note && row.note !== name ? row.note : "";
+  const account = wallets.find((wallet) => wallet.id === row.wallet_id) ?? wallets[0];
   return (
     <button type="button" className="tx-row">
       <div className="tx-main">
         <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: tintIcon(barsIcon, color, iconId) }} />
         <span className="tx-copy">
-          <span className="tx-name">{row.category_l1}</span>
-          {showDate || row.note ? (
-            <span className="tx-meta">
-              {showDate ? <span className="tx-date">{formatStamp(row.date)}</span> : null}
-              {row.note ? (
-                <>
-                  {showDate ? <span className="tx-dot" dangerouslySetInnerHTML={{ __html: dotIcon }} /> : null}
-                  <span className="tx-note">{row.note}</span>
-                </>
-              ) : null}
-            </span>
-          ) : null}
+          <span className="tx-title">
+            <span className="tx-name">{name}</span>
+            {beneficiary ? (
+              <>
+                <span className="tx-dot" dangerouslySetInnerHTML={{ __html: dotIcon }} />
+                <span className="tx-beneficiary">
+                  <span className="tx-person" dangerouslySetInnerHTML={{ __html: buttonIcons.user }} />
+                  <span className="tx-beneficiary-name">{beneficiary}</span>
+                </span>
+              </>
+            ) : null}
+          </span>
+          <span className="tx-meta">
+            <span className="tx-date">{formatStamp(row.date)}</span>
+            {note ? (
+              <>
+                <span className="tx-dot" dangerouslySetInnerHTML={{ __html: dotIcon }} />
+                <span className="tx-note">{note}</span>
+              </>
+            ) : null}
+          </span>
         </span>
       </div>
       <span className="tx-side">
-        <span className={credit ? "tx-amount is-credit" : "tx-amount"}>
-          {credit ? formatSignedRupiah(row.amount) : formatRupiah(row.amount)}
+        <span className="tx-figures">
+          <span className={credit ? "tx-amount is-credit" : "tx-amount"}>
+            {credit ? formatSignedRupiah(row.amount) : formatRupiah(row.amount)}
+          </span>
+          {account ? (
+            <span className="tx-account">
+              <span className="tx-account-name">{account.name}</span>
+              <AccountMark id={account.id} />
+            </span>
+          ) : null}
         </span>
-        <span className="tx-chevron" dangerouslySetInnerHTML={{ __html: rowArrow }} />
       </span>
     </button>
   );
 }
 
-export function TransactionListCard({ transactions, categories = CATEGORIES, today = new Date(), onSeeMore, grouped = false }) {
+export function TransactionListCard({ transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, grouped = false }) {
   const baseId = useId().replace(/:/g, "");
   const rows = rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT);
 
@@ -110,7 +144,7 @@ export function TransactionListCard({ transactions, categories = CATEGORIES, tod
         </header>
         <div className="tx-list">
           {rows.map((row, index) => (
-            <TransactionRow key={`${dayKey(row.date)}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${index}`} showDate categories={categories} />
+            <TransactionRow key={`${dayKey(row.date)}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${index}`} categories={categories} wallets={wallets} />
           ))}
         </div>
       </article>
@@ -137,7 +171,7 @@ export function TransactionListCard({ transactions, categories = CATEGORIES, tod
           </header>
           <div className="tx-list">
             {group.rows.map((row, index) => (
-              <TransactionRow key={`${group.key}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${group.key}-${index}`} categories={categories} />
+              <TransactionRow key={`${group.key}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${group.key}-${index}`} categories={categories} wallets={wallets} />
             ))}
           </div>
         </article>

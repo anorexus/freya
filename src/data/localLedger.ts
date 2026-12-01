@@ -2,7 +2,7 @@ import { CATEGORIES, categoriesFromSheet, type CategoryOption } from "./categori
 import { walletsFromSheet, type WalletOption } from "./wallets";
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, validateSheet, type SchemaCheck } from "../domain/contract";
 import { buildSeed } from "../domain/seed";
-import { todayISO } from "../domain/money";
+import { storedAmount, todayISO } from "../domain/money";
 import { parseLedger, withRowNumbers } from "../domain/parse";
 import type { NewTransaction, ParsedRow, RowIssue, StoredRow } from "../domain/types";
 
@@ -32,7 +32,7 @@ export function appendTransaction(current: StoredRow[], input: NewTransaction): 
       transaction_id: transactionId,
       date: input.date,
       type: input.type,
-      amount: Number.isInteger(line.amount) ? String(line.amount) : String(line.amount),
+      amount: storedAmount(input.type, line.amount),
       category_l1: line.categoryL1,
       category_l2: line.categoryL2,
       item_name: line.itemName,

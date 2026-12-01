@@ -15,6 +15,18 @@ import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import "./Dashboard.css";
 
+function balancesFor(transactions, skipTransfer) {
+  const totals = new Map();
+  let signed = false;
+  for (const row of transactions) {
+    if (typeof row.signed !== "number" || !row.wallet_id) continue;
+    signed = true;
+    if (skipTransfer && row.type === "TRANSFER") continue;
+    totals.set(row.wallet_id, (totals.get(row.wallet_id) ?? 0) + row.signed);
+  }
+  return signed ? totals : null;
+}
+
 const WALLETS = [
   { id: "bca", name: "BCA", balance: 12400000 },
   { id: "cash", name: "Main Cash", balance: 4820000 },
@@ -77,7 +89,11 @@ export function Dashboard({
   const wallets = walletsProp ?? WALLETS;
   const canFilter = transactions.some((row) => row.wallet_id);
   const visible = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
-  const visibleWallets = walletId === "all" ? wallets : wallets.filter((wallet) => wallet.id === walletId);
+  const balances = balancesFor(transactions, walletId === "all");
+  const listed = walletId === "all" ? wallets : wallets.filter((wallet) => wallet.id === walletId);
+  const visibleWallets = balances
+    ? listed.map((wallet) => ({ ...wallet, balance: balances.get(wallet.id) ?? 0 }))
+    : listed;
   const banner = notice === undefined && transactionsProp === undefined ? SAMPLE_NOTICE : notice;
   const view = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
   const monthEnd = new Date(view.getFullYear(), view.getMonth() + 1, 0);
@@ -147,6 +163,7 @@ export function Dashboard({
           <TransactionListCard
             transactions={visible}
             categories={categories}
+            wallets={wallets}
             today={today}
             onSeeMore={onSeeMore ?? (() => { window.location.hash = "transactions"; })}
           />

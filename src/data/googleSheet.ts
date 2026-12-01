@@ -1,5 +1,6 @@
 import { CATEGORIES } from "./categories";
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, WALLET_HEADERS } from "../domain/contract";
+import { storedAmount } from "../domain/money";
 import type { NewTransaction, StoredRow } from "../domain/types";
 
 const SHEET_KEY = "freya.sheet.v1";
@@ -56,7 +57,7 @@ export function transactionRows(input: NewTransaction): StoredRow[] {
     transaction_id: transactionId,
     date: input.date,
     type: input.type,
-    amount: String(line.amount),
+    amount: storedAmount(input.type, line.amount),
     category_l1: line.categoryL1,
     category_l2: line.categoryL2,
     item_name: line.itemName,

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-01 — Signed amounts and transaction rows
+
+- Store expenses as negative amounts, including values written as `-IDR 16,549,975`, and keep spending totals positive.
+- Show each transaction’s name, beneficiary, and account. A signed-out add tap goes to login.
+
 ## 2026-12-01 — Wealth chart and tab icons
 
 - Draw the wealth chart as a smooth current line against a dashed prior period, with a hatched fill.

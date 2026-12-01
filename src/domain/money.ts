@@ -89,8 +89,14 @@ export function formatAmount(value: number): string {
   }).format(value);
 }
 
+/** Expense is stored negative. Income and transfer-in stay positive. */
+export function storedAmount(type: string, amount: number): string {
+  const size = Math.abs(amount);
+  return String(type === "EXPENSE" ? -size : size);
+}
+
 export function formatSignedAmount(type: string, value: number): string {
-  const amount = formatAmount(value);
+  const amount = formatAmount(Math.abs(value));
   return type === "INCOME" ? `+${amount}` : amount;
 }
 
