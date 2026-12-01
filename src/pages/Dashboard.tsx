@@ -1,4 +1,5 @@
 import { formatSynced } from "../domain/money";
+import type { WalletOption } from "../data/wallets";
 import type { NewTransaction, ParsedRow } from "../domain/types";
 import { issueSummary, useLedger } from "../state/LedgerContext";
 import { Dashboard as LibraryDashboard } from "../../library/src/components/Dashboard.jsx";
@@ -29,7 +30,7 @@ export function Dashboard({ onMenu = () => {} }: { onMenu?: () => void }) {
     <LibraryDashboard
       onMenu={onMenu}
       transactions={ledger.rows.map(toLibraryRow)}
-      wallets={walletsFrom(ledger.rows)}
+      wallets={walletsFrom(ledger.rows, ledger.wallets)}
       syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
       onSync={ledger.sync}
       syncDisabled={ledger.busy}
@@ -59,18 +60,23 @@ export function toLibraryRow(row: ParsedRow) {
   };
 }
 
-export function walletsFrom(rows: ParsedRow[]) {
+export function walletsFrom(rows: ParsedRow[], options: WalletOption[] = []) {
+  const byId = new Map(options.map((wallet) => [wallet.id, wallet]));
   const totals = new Map<string, number>();
   for (const row of rows) {
     const id = row.walletId || "cash";
     totals.set(id, (totals.get(id) ?? 0) + row.amount);
   }
   if (totals.size === 0) totals.set("cash", 0);
-  return [...totals.entries()].map(([id, balance]) => ({
-    id,
-    name: walletName(id),
-    balance,
-  }));
+  return [...totals.entries()].map(([id, balance]) => {
+    const option = byId.get(id);
+    return {
+      id,
+      name: option?.name || walletName(id),
+      balance,
+      assetClass: option?.assetClass ?? "",
+    };
+  });
 }
 
 function walletName(id: string) {

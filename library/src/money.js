@@ -1,5 +1,13 @@
+export function countsTowardLiquidity(wallet) {
+  const kind = String(wallet.assetClass ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, " ");
+  return kind !== "credit card";
+}
+
 export function availableLiquidity(wallets) {
-  return wallets.reduce((sum, wallet) => sum + wallet.balance, 0);
+  return wallets.reduce((sum, wallet) => (countsTowardLiquidity(wallet) ? sum + wallet.balance : sum), 0);
 }
 
 export function formatRupiah(amount) {

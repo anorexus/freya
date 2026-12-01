@@ -1,10 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import checkMark from "../assets/checkmark-stroke.svg";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import { Button, buttonIcons } from "./Button.jsx";
+import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
 
 const TYPES = [
@@ -25,6 +27,17 @@ function Glyph({ svg, className = "at2-glyph" }) {
 
 function todayIso() {
   const date = new Date();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function dateFromIso(iso) {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function isoFromDate(date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
@@ -118,6 +131,12 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [page, setPage] = useState("form");
+  const [dateOpen, setDateOpen] = useState(false);
+  const [dateSpot, setDateSpot] = useState({ top: 0, left: 0 });
+  const dateRef = useRef(null);
+  const datePopRef = useRef(null);
+  const dateOpenRef = useRef(false);
+  dateOpenRef.current = dateOpen;
   const [accountTarget, setAccountTarget] = useState("from");
   const [query, setQuery] = useState("");
   const [openGroups, setOpenGroups] = useState(() => new Set());
@@ -126,10 +145,16 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   useEffect(() => {
     if (!dialog || !open) return undefined;
     setPage("form");
+    setDateOpen(false);
     setQuery("");
     setDraft(freshDraft(wallets, categories));
     function onKey(event) {
-      if (event.key === "Escape") onCloseRef.current?.();
+      if (event.key !== "Escape") return;
+      if (dateOpenRef.current) {
+        setDateOpen(false);
+        return;
+      }
+      onCloseRef.current?.();
     }
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -139,6 +164,47 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       document.body.style.overflow = previous;
     };
   }, [dialog, open, wallets, categories]);
+
+  useLayoutEffect(() => {
+    if (!dateOpen) return undefined;
+    function place() {
+      const row = dateRef.current?.getBoundingClientRect();
+      const pop = datePopRef.current?.getBoundingClientRect();
+      if (!row) return;
+      const width = pop?.width || 328;
+      const height = pop?.height || 420;
+      const gap = 8;
+      let top = row.bottom + gap;
+      if (top + height > window.innerHeight - gap) top = Math.max(gap, row.top - height - gap);
+      let left = row.right - width;
+      left = Math.max(gap, Math.min(left, window.innerWidth - width - gap));
+      setDateSpot((current) => (current.top === top && current.left === left ? current : { top, left }));
+    }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [dateOpen]);
+
+  useEffect(() => {
+    if (!dateOpen) return undefined;
+    function onPointer(event) {
+      if (dateRef.current?.contains(event.target) || datePopRef.current?.contains(event.target)) return;
+      setDateOpen(false);
+    }
+    function onKey(event) {
+      if (event.key === "Escape") setDateOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [dateOpen]);
 
   const expenseCategories = useMemo(
     () => categories.filter((category) => category.type === (draft.type === "INCOME" ? "INCOME" : "EXPENSE")),
@@ -336,20 +402,37 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                 </>
               )}
 
-              <label className="at2-row">
-                <span>Date</span>
-                <span className="at2-value">
-                  <Glyph svg={buttonIcons.calendar} className="at2-chevron" />
-                  {formatDate(draft.date)}
-                  <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
-                  <input
-                    type="date"
-                    aria-label="Date"
-                    value={draft.date}
-                    onChange={(event) => patch({ date: event.target.value })}
-                  />
-                </span>
-              </label>
+              <div className="at2-date" ref={dateRef}>
+                <button
+                  type="button"
+                  className="at2-row"
+                  aria-expanded={dateOpen}
+                  aria-haspopup="dialog"
+                  onClick={() => setDateOpen((current) => !current)}
+                >
+                  <span>Date</span>
+                  <span className="at2-value">
+                    <Glyph svg={buttonIcons.calendar} className="at2-chevron" />
+                    {formatDate(draft.date)}
+                    <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
+                  </span>
+                </button>
+                {dateOpen
+                  ? createPortal(
+                      <div className="at2-date-pop" ref={datePopRef} style={{ top: dateSpot.top, left: dateSpot.left }}>
+                        <DatePickerCard
+                          defaultValue={dateFromIso(draft.date)}
+                          onCancel={() => setDateOpen(false)}
+                          onApply={(date) => {
+                            patch({ date: isoFromDate(date) });
+                            setDateOpen(false);
+                          }}
+                        />
+                      </div>,
+                      document.body,
+                    )
+                  : null}
+              </div>
               <div className="at2-rule" />
 
               <label className="at2-notes">

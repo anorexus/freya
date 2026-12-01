@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Transfers, liquidity, and trend
+
+- Count transfers in cashflow only when one wallet is selected. All wallets still leaves them out.
+- Leave credit cards out of available liquidity, and label a card-only selection as available limit.
+- Add a date picker on the add-transaction card and a new expense trend card in the design system.
+
 ## 2026-12-01 — Signed amounts and transaction rows
 
 - Store expenses as negative amounts, including values written as `-IDR 16,549,975`, and keep spending totals positive.
