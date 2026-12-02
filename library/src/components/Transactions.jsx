@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
+
+/** @type {{ id: string, name: string }[]} */
+const NO_PEOPLE = [];
 import transactionsIcon from "../assets/icon/transactions.svg?raw";
 import searchIcon from "../assets/icon/search-basic.svg?raw";
 import { sampleTransactions } from "../cashflow.js";
@@ -49,7 +52,7 @@ export function Transactions({
   loggedIn = false,
   onLogIn,
   categories = CATEGORIES,
-  beneficiaries = [],
+  beneficiaries = NO_PEOPLE,
 }) {
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);

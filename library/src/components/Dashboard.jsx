@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
+
+/** @type {{ id: string, name: string }[]} */
+const NO_PEOPLE = [];
 import dashboardIcon from "../assets/icon/dashboard.svg?raw";
 import { sampleTransactions } from "../cashflow.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
@@ -66,7 +69,7 @@ export function Dashboard({
   loggedIn = false,
   onLogIn,
   categories = CATEGORIES,
-  beneficiaries = [],
+  beneficiaries = NO_PEOPLE,
 }) {
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);

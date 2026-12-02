@@ -6,6 +6,7 @@
 - Read a beneficiaries tab from the sheet, and write amounts as numbers so Sheets does not store a leading apostrophe.
 - Open the library at `/library` without the login gate.
 - Share one receipt id format, `fy-YYYY-MM-DD-xxxx`, for the app and Gemini.
+- Keep the Pages build passing when a new sheet sets the amount format and the screens receive the beneficiary list.
 
 ## 2026-12-01 — Transfers, liquidity, and trend
 

@@ -128,7 +128,8 @@ export async function createFreyaSheet(accessToken: string): Promise<SheetLink> 
     await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${created.id}:batchUpdate`, {
       method: "POST",
       body: JSON.stringify({
-        requests: allSheetIds.flatMap((sheetId) => [
+        requests: [
+          ...allSheetIds.flatMap((sheetId) => [
           {
             repeatCell: {
               range: { sheetId },
@@ -150,7 +151,9 @@ export async function createFreyaSheet(accessToken: string): Promise<SheetLink> 
               fields: "pixelSize",
             },
           },
-        ]).concat(amountNumberFormat(firstSheetId)),
+        ]),
+          amountNumberFormat(firstSheetId),
+        ],
       }),
     });
     await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${created.id}/values:batchUpdate`, {
