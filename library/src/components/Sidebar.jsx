@@ -14,12 +14,14 @@ import hamburgerIcon from "../assets/icon/hamburger.svg?raw";
 import chevronDown from "../assets/icon/chevron-down.svg?raw";
 import googleMark from "../assets/login/google.png";
 import profileIcon from "../assets/icon/profile.svg?raw";
+import systemIcon from "../assets/icon/system.svg?raw";
 import "./Sidebar.css";
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon, key: "D" },
   { id: "transactions", label: "Transaction", icon: transactionsIcon, key: "T" },
   { id: "accounts", label: "Wallets", icon: walletIcon, key: "W" },
+  { id: "system", label: "Library", icon: systemIcon, key: "L" },
 ];
 
 const TABS = [

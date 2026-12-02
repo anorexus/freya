@@ -54,7 +54,7 @@ function formatDate(iso) {
 }
 
 function formatAmount(digits) {
-  if (!digits) return "Rp0";
+  if (!digits) return "Rp";
   return `Rp${Number(digits).toLocaleString("en-US")}`;
 }
 
@@ -109,6 +109,14 @@ function PersonMark({ empty = false }) {
   );
 }
 
+function categoryForType(categories, type) {
+  if (type === "TRANSFER") {
+    return categories.find((category) => category.type === "TRANSFER")?.l1 ?? "Internal Transfer";
+  }
+  const kind = type === "INCOME" ? "INCOME" : "EXPENSE";
+  return categories.find((category) => category.type === kind)?.l1 ?? "";
+}
+
 function freshDraft(wallets, categories = CATEGORIES) {
   const first = categories.find((category) => category.type === "EXPENSE");
   return {
@@ -125,16 +133,21 @@ function freshDraft(wallets, categories = CATEGORIES) {
   };
 }
 
-export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, categories = CATEGORIES }) {
+export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, categories = CATEGORIES, beneficiaries = PEOPLE }) {
   const titleId = useId();
   const dialog = typeof open === "boolean";
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const walletsRef = useRef(wallets);
+  const categoriesRef = useRef(categories);
+  walletsRef.current = wallets;
+  categoriesRef.current = categories;
   const [page, setPage] = useState("form");
   const [dateOpen, setDateOpen] = useState(false);
   const [dateSpot, setDateSpot] = useState({ top: 0, left: 0 });
   const dateRef = useRef(null);
   const datePopRef = useRef(null);
+  const amountRef = useRef(null);
   const dateOpenRef = useRef(false);
   dateOpenRef.current = dateOpen;
   const [accountTarget, setAccountTarget] = useState("from");
@@ -147,7 +160,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     setPage("form");
     setDateOpen(false);
     setQuery("");
-    setDraft(freshDraft(wallets, categories));
+    setDraft(freshDraft(walletsRef.current, categoriesRef.current));
     function onKey(event) {
       if (event.key !== "Escape") return;
       if (dateOpenRef.current) {
@@ -163,7 +176,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
-  }, [dialog, open, wallets, categories]);
+  }, [dialog, open]);
 
   useLayoutEffect(() => {
     if (!dateOpen) return undefined;
@@ -230,8 +243,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const toAccount = wallets.find((wallet) => wallet.id === draft.toAccount);
   const category = expenseCategories.find((item) => item.l1 === draft.categoryL1) ?? expenseCategories[0];
   const categoryLabel = draft.categoryL2 || category?.l1 || "Uncategorized";
-  const people = PEOPLE.filter((person) => draft.people.includes(person.id));
-  const filteredPeople = PEOPLE.filter((person) => person.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const people = beneficiaries.filter((person) => draft.people.includes(person.id));
+  const filteredPeople = beneficiaries.filter((person) => person.name.toLowerCase().includes(query.trim().toLowerCase()));
   const filteredWallets = wallets.filter((wallet) => wallet.name.toLowerCase().includes(query.trim().toLowerCase()));
   const filteredCategories = expenseCategories.filter((item) => {
     const needle = query.trim().toLowerCase();
@@ -249,7 +262,16 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   function submit(event) {
     event.preventDefault();
-    onSave?.(draft);
+    const picked = beneficiaries.filter((person) => draft.people.includes(person.id)).map((person) => person.name);
+    const transfer = draft.type === "TRANSFER";
+    onSave?.({
+      ...draft,
+      categoryL1: transfer ? categoryForType(categories, "TRANSFER") : draft.categoryL1,
+      categoryL2: transfer ? "" : draft.categoryL2,
+      fromName: account?.name ?? "",
+      toName: toAccount?.name ?? "",
+      people: picked,
+    });
     if (dialog) onClose?.();
   }
 
@@ -303,10 +325,9 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   aria-selected={draft.type === type.id}
                   className={draft.type === type.id ? "at2-type is-on" : "at2-type"}
                   onClick={() => {
-                    const nextCategories = categories.filter((item) => item.type === (type.id === "INCOME" ? "INCOME" : "EXPENSE"));
                     patch({
                       type: type.id,
-                      categoryL1: nextCategories[0]?.l1 ?? "",
+                      categoryL1: categoryForType(categories, type.id),
                       categoryL2: "",
                     });
                   }}
@@ -318,29 +339,48 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
             <div className="at2-amount">
               <span>Transaction amount</span>
-              <label>
+              <label className={draft.amount ? "is-filled" : ""}>
                 <input
+                  ref={amountRef}
                   inputMode="numeric"
                   aria-label="Transaction amount"
-                  className={draft.amount ? "is-filled" : ""}
                   value={formatAmount(draft.amount)}
                   onChange={(event) => patch({ amount: event.target.value.replace(/\D/g, "").replace(/^0+/, "") })}
+                  onMouseDown={(event) => {
+                    if (draft.amount) return;
+                    event.preventDefault();
+                    const input = event.currentTarget;
+                    input.focus();
+                    const end = input.value.length;
+                    input.setSelectionRange(end, end);
+                  }}
+                  onFocus={(event) => {
+                    if (draft.amount) return;
+                    const input = event.currentTarget;
+                    const end = input.value.length;
+                    requestAnimationFrame(() => input.setSelectionRange(end, end));
+                  }}
                 />
+                {draft.amount ? null : <span aria-hidden="true">0</span>}
               </label>
             </div>
 
             <div className="at2-well">
-              <label className="at2-title-row">
-                <input
-                  aria-label="Transaction name"
-                  placeholder="Transaction name"
-                  value={draft.name}
-                  onChange={(event) => patch({ name: event.target.value })}
-                />
-              </label>
-              <div className="at2-rule" />
+              {draft.type === "TRANSFER" ? null : (
+                <>
+                  <label className="at2-title-row">
+                    <input
+                      aria-label="Transaction name"
+                      placeholder="Transaction name"
+                      value={draft.name}
+                      onChange={(event) => patch({ name: event.target.value })}
+                    />
+                  </label>
+                  <div className="at2-rule" />
+                </>
+              )}
 
-              {draft.type !== "INCOME" ? (
+              {draft.type === "EXPENSE" ? (
                 <>
                   <button type="button" className="at2-row" onClick={() => openPicker("category")}>
                     <span>Category</span>

@@ -19,6 +19,7 @@ export function Transactions({ onMenu = () => {} }: { onMenu?: () => void }) {
       loggedIn={Boolean(ledger.session)}
       onLogIn={ledger.signIn}
       categories={ledger.categories}
+      beneficiaries={ledger.beneficiaries}
     />
   );
 }

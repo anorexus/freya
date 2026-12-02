@@ -26,7 +26,7 @@ type LedgerState = LedgerSnapshot & {
   setView: (view: AppView) => void;
   setLogOpen: (open: boolean) => void;
   sync: () => void;
-  addTransaction: (input: NewTransaction) => void;
+  addTransaction: (input: NewTransaction | NewTransaction[]) => void;
   clearLedger: () => void;
   loadSample: () => void;
   signIn: () => void;
@@ -42,6 +42,11 @@ function initialGate(): Gate {
   return readSession() ? "opening" : "login";
 }
 
+export function isLibraryPath() {
+  const path = window.location.pathname.replace(/\/$/, "");
+  return path === "/library" || path.endsWith("/library");
+}
+
 function sheetGone(error: unknown): boolean {
   const status = (error as { status?: number }).status;
   return status === 403 || status === 404;
@@ -52,7 +57,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<GoogleSession | null>(() => readSession());
   const [snapshot, setSnapshot] = useState<LedgerSnapshot>(() => loadSnapshot());
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<AppView>("dashboard");
+  const [view, setView] = useState<AppView>(() => (isLibraryPath() ? "system" : "dashboard"));
   const [logOpen, setLogOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -64,7 +69,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const nextLink = { id: link.id, title: grid.title };
     writeSheetLink(nextLink);
     setSheet((current) => (current?.id === nextLink.id && current.title === nextLink.title ? current : nextLink));
-    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows));
+    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows));
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }
 
@@ -201,9 +206,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         const stored = readStored();
         setSnapshot(snapshotFrom(stored.rows, stored.sample));
       },
-      addTransaction: (input: NewTransaction) => {
+      addTransaction: (input: NewTransaction | NewTransaction[]) => {
+        const inputs = Array.isArray(input) ? input : [input];
         if (gate === "simulation") {
-          const next = appendTransaction(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS), input);
+          const next = inputs.reduce((rows, item) => appendTransaction(rows, item), readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
           writeSimulation(SIMULATION_REVISION, next);
           setSnapshot(simulationSnapshot(next));
           setView("dashboard");
@@ -218,7 +224,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           }
           setBusy(true);
           setAuthError(null);
-          appendTransactions(session.accessToken, sheet.id, transactionRows(input))
+          appendTransactions(session.accessToken, sheet.id, inputs.flatMap(transactionRows))
             .then(() => pullSheet(session.accessToken, sheet))
             .then(() => {
               setView("dashboard");
@@ -229,7 +235,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           return;
         }
         const stored = readStored();
-        const next = saveTransaction(stored.rows, input);
+        const next = inputs.reduce((rows, item) => saveTransaction(rows, item), stored.rows);
         setSnapshot(snapshotFrom(next, false));
         setView("dashboard");
         setLogOpen(false);
@@ -372,3 +378,4 @@ export function issueSummary(issues: RowIssue[]): { title: string; detail: strin
 export function schemaBanner(schema: SchemaCheck): string | null {
   return schema.ok ? null : schema.message;
 }
+

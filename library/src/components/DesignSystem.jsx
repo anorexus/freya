@@ -127,6 +127,25 @@ function jump(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function trendV4Preview(today = new Date()) {
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const rows = [];
+  for (let monthOffset = 11; monthOffset >= 1; monthOffset -= 1) {
+    rows.push({
+      date: new Date(end.getFullYear(), end.getMonth() - monthOffset, 15),
+      type: "EXPENSE",
+      amount: -8_000_000,
+      category_l1: "Refund",
+    });
+  }
+  for (let day = 0; day < 7; day += 1) {
+    const date = new Date(end);
+    date.setDate(end.getDate() - day);
+    rows.push({ date, type: "EXPENSE", amount: 250_000, category_l1: "Food" });
+  }
+  return rows;
+}
+
 function TokenValue({ name, values }) {
   return <code>{values[name] || name}</code>;
 }
@@ -401,11 +420,10 @@ export function DesignSystem({ onMenu = () => {} }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Expense trend v4</h3>
-              <p>A smooth line with a soft fill under it, on a horizontal tick grid. The latest point starts selected, with a dot and a compact amount. Daily shows seven days. Monthly shows seven months. Paging follows the same window as v3. A rise in spending uses the negative pill.</p>
+              <p>A signed spending total over a glowing area line, with zero in the middle of the grid. 7D, 1M, 1Y, and MAX set the window. Custom takes a from and to date. A negative total uses the red primitive. A positive total uses the green primitive.</p>
             </div>
             <div className="st4-preview">
-              <TrendCardV4 transactions={sampleTransactions()} />
-              <TrendCardV4 transactions={sampleTransactions()} />
+              <TrendCardV4 transactions={trendV4Preview()} />
             </div>
           </div>
           <div className="docs-group">

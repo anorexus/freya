@@ -23,7 +23,7 @@ const Sidebar = LibrarySidebar as (props: {
   showCreateLedger?: boolean;
   onCreateLedger?: () => void;
 }) => ReturnType<typeof LibrarySidebar>;
-import { LedgerProvider, useLedger } from "./state/LedgerContext";
+import { isLibraryPath, LedgerProvider, useLedger } from "./state/LedgerContext";
 
 export function App() {
   return (
@@ -69,7 +69,20 @@ function Frame() {
     };
   }, []);
 
-  if (ledger.gate === "login" || ledger.gate === "opening") {
+  useEffect(() => {
+    if (!isLibraryPath()) return;
+    ledger.setView("system");
+  }, [ledger.gate]);
+
+  useEffect(() => {
+    function sync() {
+      ledger.setView(isLibraryPath() ? "system" : "dashboard");
+    }
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [ledger]);
+
+  if (!isLibraryPath() && (ledger.gate === "login" || ledger.gate === "opening")) {
     return (
       <AuthCard
         layout="split"
@@ -86,7 +99,7 @@ function Frame() {
     );
   }
 
-  if (ledger.gate === "choose") {
+  if (!isLibraryPath() && ledger.gate === "choose") {
     return (
       <AuthCard
         title="Choose a ledger"
@@ -106,7 +119,7 @@ function Frame() {
     );
   }
 
-  if (ledger.gate === "create") {
+  if (!isLibraryPath() && ledger.gate === "create") {
     return (
       <AuthCard
         layout="split"
@@ -141,7 +154,12 @@ function Frame() {
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
         onNavigate={(id: string) => {
-          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "settings") ledger.setView(id);
+          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "settings") {
+            ledger.setView(id);
+            const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+            const next = id === "system" ? `${base}/library` : `${base}/` || "/";
+            if (window.location.pathname !== next) window.history.pushState(null, "", next);
+          }
           setMenuOpen(false);
         }}
         onLogIn={ledger.session ? undefined : ledger.signIn}
