@@ -13,7 +13,8 @@ On this machine `git` is not on PATH. Call `C:\Program Files\Git\cmd\git.exe`. P
 2. **Fetch.** `git fetch origin`. Do not rebase or reset a dirty tree.
 3. **Branch.** Always create and switch to a new short branch named from the change (`git checkout -b <name>`), including when already on `main` or `master`.
 4. **Changelog.** Add a dated entry at the top of `CHANGELOG.md`. Short bullets of what and why. Skip secrets.
-5. **Commit.** Stage the intended files plus `CHANGELOG.md`. Leave `.env`, credential files, and local `mocks/` unstaged. Commit with `git commit -m "..."` (1–2 sentences on why).
+5. **Commit.** Stage the intended files plus `CHANGELOG.md`. Leave `.env` and credential files unstaged. Commit with `git commit -m "..."` (1–2 sentences on why).
 6. **Merge.** Check out the branch they were on at the start of Go and merge the new branch into it (`git merge --no-ff <name> -m "..."`). Stop and report if it conflicts.
+7. **Clean.** The working tree must be clean when Go finishes. Ignore machine-local files such as `.cursor/mcp.json` instead of leaving them untracked. Do not leave modified or untracked product files behind.
 
 Afterward, report the branch name, commit subject, and merge result. Say that nothing was pushed, so the Pages site is unchanged.

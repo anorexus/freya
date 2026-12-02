@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-02 — Clean working tree
+
+- Ignore the local CodeGraph config so it does not stay untracked.
+- Finish Go with a clean working tree.
+
 ## 2026-12-02 — Wallet transfers and beneficiaries
 
 - Record a transfer as money leaving one wallet and arriving in another, using the wallet and people chosen on the card.
