@@ -49,6 +49,7 @@ export function Transactions({
   loggedIn = false,
   onLogIn,
   categories = CATEGORIES,
+  beneficiaries = [],
 }) {
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
@@ -137,7 +138,7 @@ export function Transactions({
         </label>
         <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} grouped />
       </div>
-      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} onClose={() => setLogOpen(false)} onSave={onSave} />
+      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} onClose={() => setLogOpen(false)} onSave={onSave} />
     </main>
   );
 }

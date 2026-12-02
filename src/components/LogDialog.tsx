@@ -79,7 +79,7 @@ export function LogDialog() {
       setError("Choose a date.");
       return;
     }
-    addTransaction({ date, type, notes: notes.trim(), lines: parsed });
+    addTransaction({ date, type, notes: notes.trim(), walletId: "Main Cash", beneficiary: "", lines: parsed });
   }
 
   return (

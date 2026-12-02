@@ -1,0 +1,15 @@
+---
+description: Transaction ids use fy-YYYY-MM-DD-xxxx so the app and Gemini share one receipt key.
+alwaysApply: true
+---
+
+# Transaction id
+
+`transaction_id` is the receipt key. Every line of one purchase shares one id. The paste-ready brief for Gemini is `docs/gemini-transaction-id.md`.
+
+When generating or validating a new id, use `fy-YYYY-MM-DD-xxxx`:
+
+- `YYYY-MM-DD` is the transaction date.
+- `xxxx` is four characters from `23456789abcdefghjkmnpqrstuvwxyz` (no `0`, `1`, `i`, `l`, `o`).
+- Lowercase, no spaces. Do not use a UUID or an incrementing counter for new ids.
+- Keep existing ids, including `seed-…`, unchanged when editing a row.

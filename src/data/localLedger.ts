@@ -1,3 +1,4 @@
+import { beneficiariesFromSheet, type BeneficiaryOption } from "./beneficiaries";
 import { CATEGORIES, categoriesFromSheet, type CategoryOption } from "./categories";
 import { walletsFromSheet, type WalletOption } from "./wallets";
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, validateSheet, type SchemaCheck } from "../domain/contract";
@@ -15,6 +16,7 @@ export type LedgerSnapshot = {
   schema: SchemaCheck;
   categories: CategoryOption[];
   wallets: WalletOption[];
+  beneficiaries: BeneficiaryOption[];
   syncedAt: Date;
   isSample: boolean;
 };
@@ -37,8 +39,8 @@ export function appendTransaction(current: StoredRow[], input: NewTransaction): 
       category_l2: line.categoryL2,
       item_name: line.itemName,
       notes: input.notes,
-      wallet_id: "Main Cash",
-      beneficiary: "Self",
+      wallet_id: input.walletId,
+      beneficiary: input.beneficiary,
     })),
   ];
 }
@@ -99,6 +101,8 @@ export function snapshotFromGrid(
   categoryRows: string[][],
   walletHeaders: string[] = [],
   walletRows: string[][] = [],
+  beneficiaryHeaders: string[] = [],
+  beneficiaryRows: string[][] = [],
 ): LedgerSnapshot {
   const stored = dataRows.map((cells) => rowFromCells(headers, cells));
   const parsed = parseLedger(withRowNumbers(stored));
@@ -108,6 +112,7 @@ export function snapshotFromGrid(
     schema: validateSheet({ tabs, headers, categoryHeaders }),
     categories: categoriesFromSheet(categoryHeaders, categoryRows),
     wallets: walletsFromSheet(walletHeaders, walletRows),
+    beneficiaries: beneficiariesFromSheet(beneficiaryHeaders, beneficiaryRows),
     syncedAt: new Date(),
     isSample: sample,
   };

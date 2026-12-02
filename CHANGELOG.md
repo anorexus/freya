@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-02 — Wallet transfers and beneficiaries
+
+- Record a transfer as money leaving one wallet and arriving in another, using the wallet and people chosen on the card.
+- Read a beneficiaries tab from the sheet, and write amounts as numbers so Sheets does not store a leading apostrophe.
+- Open the library at `/library` without the login gate.
+- Share one receipt id format, `fy-YYYY-MM-DD-xxxx`, for the app and Gemini.
+
 ## 2026-12-01 — Transfers, liquidity, and trend
 
 - Count transfers in cashflow only when one wallet is selected. All wallets still leaves them out.

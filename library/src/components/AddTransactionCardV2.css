@@ -155,7 +155,7 @@
   text-align: center;
 }
 
-.at2-amount span,
+.at2-amount > span,
 .at2-search input,
 .at2-notes span,
 .at2-row > span:first-child {
@@ -175,24 +175,38 @@
 }
 
 .at2-amount label {
-  display: block;
-}
-
-.at2-amount input {
-  width: 100%;
-  border: 0;
-  background: transparent;
+  display: flex;
+  justify-content: center;
   color: var(--typography-tertiary);
   font-family: var(--type-numeric-xxl-family);
   font-size: var(--type-numeric-xxl-size);
   font-weight: var(--type-numeric-xxl-weight);
   line-height: var(--type-numeric-xxl-line);
-  text-align: center;
 }
 
-.at2-amount input.is-filled,
-.at2-amount input:focus {
+.at2-amount label.is-filled {
   color: var(--typography-title);
+}
+
+.at2-amount input {
+  width: auto;
+  min-width: 2ch;
+  field-sizing: content;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  caret-color: currentColor;
+}
+
+.at2-amount label span {
+  pointer-events: none;
+}
+
+.at2-amount input:focus {
   outline: none;
 }
 

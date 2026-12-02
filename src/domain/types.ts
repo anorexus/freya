@@ -58,7 +58,9 @@ export type NewLine = {
 
 export type NewTransaction = {
   date: string;
-  type: "INCOME" | "EXPENSE";
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
   notes: string;
+  walletId: string;
+  beneficiary: string;
   lines: NewLine[];
 };

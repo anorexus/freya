@@ -66,6 +66,7 @@ export function Dashboard({
   loggedIn = false,
   onLogIn,
   categories = CATEGORIES,
+  beneficiaries = [],
 }) {
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
@@ -168,7 +169,7 @@ export function Dashboard({
           />
         </section>
       </div>
-      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} onClose={() => setLogOpen(false)} onSave={onSave} />
+      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} onClose={() => setLogOpen(false)} onSave={onSave} />
     </main>
   );
 }

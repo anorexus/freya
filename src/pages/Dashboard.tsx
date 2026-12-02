@@ -13,6 +13,11 @@ export type LibraryDraft = {
   categoryL2: string;
   date: string;
   notes: string;
+  account: string;
+  toAccount?: string;
+  fromName?: string;
+  toName?: string;
+  people: string[];
 };
 
 export function Dashboard({ onMenu = () => {} }: { onMenu?: () => void }) {
@@ -41,6 +46,7 @@ export function Dashboard({ onMenu = () => {} }: { onMenu?: () => void }) {
       loggedIn={Boolean(ledger.session)}
       onLogIn={ledger.signIn}
       categories={ledger.categories}
+      beneficiaries={ledger.beneficiaries}
     />
   );
 }
@@ -61,22 +67,34 @@ export function toLibraryRow(row: ParsedRow) {
 }
 
 export function walletsFrom(rows: ParsedRow[], options: WalletOption[] = []) {
-  const byId = new Map(options.map((wallet) => [wallet.id, wallet]));
   const totals = new Map<string, number>();
   for (const row of rows) {
     const id = row.walletId || "cash";
     totals.set(id, (totals.get(id) ?? 0) + row.amount);
   }
-  if (totals.size === 0) totals.set("cash", 0);
-  return [...totals.entries()].map(([id, balance]) => {
-    const option = byId.get(id);
+  const seen = new Set<string>();
+  const wallets = options.map((option) => {
+    seen.add(option.id);
     return {
-      id,
-      name: option?.name || walletName(id),
-      balance,
-      assetClass: option?.assetClass ?? "",
+      id: option.id,
+      name: option.name,
+      balance: totals.get(option.id) ?? 0,
+      assetClass: option.assetClass,
     };
   });
+  for (const [id, balance] of totals) {
+    if (seen.has(id)) continue;
+    wallets.push({
+      id,
+      name: walletName(id),
+      balance,
+      assetClass: "",
+    });
+  }
+  if (wallets.length === 0) {
+    wallets.push({ id: "cash", name: "Main Cash", balance: 0, assetClass: "" });
+  }
+  return wallets;
 }
 
 function walletName(id: string) {
@@ -86,20 +104,39 @@ function walletName(id: string) {
   return id;
 }
 
-export function saveDraft(addTransaction: (input: NewTransaction) => void, draft: LibraryDraft) {
-  if (draft.type !== "INCOME" && draft.type !== "EXPENSE") return;
+export function saveDraft(addTransaction: (input: NewTransaction | NewTransaction[]) => void, draft: LibraryDraft) {
   const amount = Number(draft.amount);
   if (!Number.isFinite(amount) || amount <= 0) return;
+  if (draft.type === "TRANSFER") {
+    if (!draft.toAccount || draft.toAccount === draft.account) return;
+    const shared = { date: draft.date, type: "TRANSFER" as const, notes: draft.notes, beneficiary: "" };
+    addTransaction([
+      {
+        ...shared,
+        walletId: draft.account,
+        lines: [{ amount: -amount, categoryL1: "Transfer Out", categoryL2: "", itemName: `Transfer from "${draft.fromName || draft.account}"` }],
+      },
+      {
+        ...shared,
+        walletId: draft.toAccount,
+        lines: [{ amount, categoryL1: "Transfer In", categoryL2: "", itemName: `Transfer to "${draft.toName || draft.toAccount}"` }],
+      },
+    ]);
+    return;
+  }
+  if (draft.type !== "INCOME" && draft.type !== "EXPENSE") return;
   addTransaction({
     date: draft.date,
     type: draft.type,
-    notes: draft.notes || draft.name,
+    notes: draft.notes,
+    walletId: draft.account,
+    beneficiary: (draft.people ?? []).filter(Boolean).join(", "),
     lines: [
       {
         amount,
         categoryL1: draft.categoryL1,
         categoryL2: draft.categoryL2,
-        itemName: draft.name || draft.categoryL1,
+        itemName: draft.name,
       },
     ],
   });

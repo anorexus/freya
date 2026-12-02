@@ -26,6 +26,8 @@ export type SheetGrid = {
   categoryRows: string[][];
   walletHeaders: string[];
   walletRows: string[][];
+  beneficiaryHeaders: string[];
+  beneficiaryRows: string[][];
 };
 
 export function readSheetLink(): SheetLink | null {
@@ -62,8 +64,8 @@ export function transactionRows(input: NewTransaction): StoredRow[] {
     category_l2: line.categoryL2,
     item_name: line.itemName,
     notes: input.notes,
-    wallet_id: "Main Cash",
-    beneficiary: "Self",
+    wallet_id: input.walletId,
+    beneficiary: input.beneficiary,
   }));
 }
 
@@ -148,7 +150,7 @@ export async function createFreyaSheet(accessToken: string): Promise<SheetLink> 
               fields: "pixelSize",
             },
           },
-        ]),
+        ]).concat(amountNumberFormat(firstSheetId)),
       }),
     });
     await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${created.id}/values:batchUpdate`, {
@@ -230,27 +232,43 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=properties.title,sheets.properties.title`,
   );
+  const tabs = (meta.sheets ?? []).map((sheet) => sheet.properties?.title || "").filter(Boolean);
+  const peopleTab = tabs.find((tab) => {
+    return tab.trim().toLowerCase().includes("beneficiar");
+  });
+  const ranges = ["Transactions", "Config_Categories", "Assets_Wallets"];
+  if (peopleTab) ranges.push(peopleTab);
   const batch = await googleJson<{ valueRanges?: { values?: string[][] }[] }>(
     accessToken,
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?ranges=${encodeURIComponent("Transactions")}&ranges=${encodeURIComponent("Config_Categories")}&ranges=${encodeURIComponent("Assets_Wallets")}&majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&_=${Date.now()}`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${ranges.map((range) => `ranges=${encodeURIComponent(sheetRange(range))}`).join("&")}&majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&_=${Date.now()}`,
   );
   const transactions = batch.valueRanges?.[0]?.values ?? [];
   const categories = batch.valueRanges?.[1]?.values ?? [];
   const wallets = batch.valueRanges?.[2]?.values ?? [];
+  const beneficiaries = peopleTab ? batch.valueRanges?.[3]?.values ?? [] : [];
   return {
     title: meta.properties?.title || "Freya Ledger",
-    tabs: (meta.sheets ?? []).map((sheet) => sheet.properties?.title || "").filter(Boolean),
+    tabs,
     headers: headerCells(transactions[0]),
     dataRows: bodyRows(transactions),
     categoryHeaders: headerCells(categories[0]),
     categoryRows: bodyRows(categories),
     walletHeaders: headerCells(wallets[0]),
     walletRows: bodyRows(wallets),
+    beneficiaryHeaders: headerCells(beneficiaries[0]),
+    beneficiaryRows: bodyRows(beneficiaries),
   };
 }
 
 export async function appendTransactions(accessToken: string, spreadsheetId: string, rows: StoredRow[]) {
-  const values = rows.map((row) => TRANSACTION_HEADERS.map((header) => row[header]));
+  const sheetId = await transactionsSheetId(accessToken, spreadsheetId);
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+    method: "POST",
+    body: JSON.stringify({ requests: [amountNumberFormat(sheetId)] }),
+  });
+  const values = rows.map((row) =>
+    TRANSACTION_HEADERS.map((header) => (header === "amount" ? Number(row.amount) : row[header])),
+  );
   await googleJson(
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent("Transactions!A1")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
@@ -259,6 +277,34 @@ export async function appendTransactions(accessToken: string, spreadsheetId: str
       body: JSON.stringify({ majorDimension: "ROWS", values }),
     },
   );
+}
+
+const AMOUNT_COLUMN = TRANSACTION_HEADERS.indexOf("amount");
+
+/** Number format so Sheets stores the amount as a number, with no leading apostrophe. */
+function amountNumberFormat(sheetId: number) {
+  return {
+    repeatCell: {
+      range: {
+        sheetId,
+        startRowIndex: 1,
+        startColumnIndex: AMOUNT_COLUMN,
+        endColumnIndex: AMOUNT_COLUMN + 1,
+      },
+      cell: { userEnteredFormat: { numberFormat: { type: "NUMBER", pattern: "#,##0" } } },
+      fields: "userEnteredFormat.numberFormat",
+    },
+  };
+}
+
+async function transactionsSheetId(accessToken: string, spreadsheetId: string): Promise<number> {
+  const meta = await googleJson<{ sheets?: { properties?: { sheetId?: number; title?: string } }[] }>(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties(sheetId,title)`,
+  );
+  const id = meta.sheets?.find((sheet) => sheet.properties?.title === SHEET_TABS[0])?.properties?.sheetId;
+  if (typeof id !== "number") throw new Error("The sheet is missing the Transactions tab.");
+  return id;
 }
 
 function categoryRows(): string[][] {
@@ -272,6 +318,10 @@ function categoryRows(): string[][] {
 
 function walletRows(): string[][] {
   return [["cash", "Main Cash", "Cash", "0", "", ""]];
+}
+
+function sheetRange(tab: string): string {
+  return `'${tab.replace(/'/g, "''")}'`;
 }
 
 function headerCells(row: string[] | undefined): string[] {
