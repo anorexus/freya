@@ -1,6 +1,7 @@
 node_modules
 dist
 .codegraph/
+.cursor/mcp.json
 .DS_Store
 *.local
 .env
