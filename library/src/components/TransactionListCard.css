@@ -163,23 +163,19 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  padding: 2px;
-  border: 1.333px solid var(--background-primary);
-  border-radius: 11px;
-  background: var(--typography-title);
-  color: var(--background-primary);
+  width: 12px;
+  height: 12px;
+  color: var(--typography-body);
 }
 
 .tx-person svg {
   display: block;
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
 }
 
 .tx-person svg path {
-  fill: var(--background-primary);
+  fill: currentColor;
 }
 
 .tx-beneficiary-name {

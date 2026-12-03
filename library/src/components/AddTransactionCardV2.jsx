@@ -495,7 +495,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                           <PersonMark key={person.id} empty={!people.length} />
                         ))}
                       </span>
-                      {people.length === 0 ? "None" : people.length === 1 ? people[0].name : `${people.length} peoples`}
+                      {people.length === 0 ? "None" : people.length === 1 ? people[0].name : `${people.length} people`}
                       <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                     </span>
                   </button>
