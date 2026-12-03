@@ -11,3 +11,4 @@ When adding or changing product UI, use `library/src/components` and `library/sr
 - Color, type, and elevation come from tokens (`--typography-*`, `--background-*`, `--liq-*`, `--type-*`, `--outline-*`). Do not add raw hex, one-off fonts, or the older `fy-btn` styles for new UI.
 - If a piece does not exist, add it under `library/src/components` and style it only with those tokens.
 - Apply the change on the main app (`src`, http://localhost:5173), not only the library preview on port 5176. The preview can use the same components, but the main dashboard and transactions page are what must show the result.
+- Icons come from `library/src/assets/iconography`. Import the named raw SVGs from `library/src/assets/iconography/index.js`. Basic icons are single-color (`#E8E8E8`); duotone icons keep their gradients. Do not add a new copy under `library/src/assets/icon`. Wallet marks stay in `library/src/assets/wallets`.

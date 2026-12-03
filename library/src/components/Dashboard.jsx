@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
-import dashboardIcon from "../assets/icon/dashboard.svg?raw";
+import { dashboard as dashboardIcon, scopeSvg } from "../assets/iconography/index.js";
 import { sampleTransactions } from "../cashflow.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
@@ -71,6 +71,7 @@ export function Dashboard({
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
 }) {
+  const iconUid = useId().replace(/:/g, "");
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
@@ -108,7 +109,7 @@ export function Dashboard({
     <main className="dash">
       <header className="dash-bar">
         <button type="button" className="dash-title" onClick={onMenu}>
-          <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: dashboardIcon }} />
+          <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(dashboardIcon, iconUid) }} />
           Dashboard
         </button>
         <div className="dash-actions">

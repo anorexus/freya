@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import walletIcon from "../assets/icon/wallet.svg?raw";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { wallet as walletIcon, scopeSvg } from "../assets/iconography/index.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import "./Dashboard.css";
@@ -69,6 +69,7 @@ function wealthPath(series, width) {
 }
 
 export function Accounts({ onMenu = () => {} }) {
+  const iconUid = useId().replace(/:/g, "");
   const [range, setRange] = useState("1M");
   const total = ACCOUNTS.reduce((sum, account) => sum + account.balance, 0);
   const positive = ACCOUNTS.filter((account) => account.balance > 0);
@@ -93,7 +94,7 @@ export function Accounts({ onMenu = () => {} }) {
       <header className="dash-bar">
         <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
-          <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: walletIcon }} />
+          <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(walletIcon, iconUid) }} />
           Accounts
         </h1>
         <div className="dash-actions">

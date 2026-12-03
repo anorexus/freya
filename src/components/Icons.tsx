@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
-import searchBasic from "../../library/src/assets/icon/search-basic.svg?raw";
-import dashboard from "../../library/src/assets/icon/dashboard.svg?raw";
-import transactions from "../../library/src/assets/icon/transactions.svg?raw";
-import trendUp from "../../library/src/assets/icon/trend-up.svg?raw";
-import calendar from "../../library/src/assets/icon/calendar.svg?raw";
+import { useId } from "react";
+import { searchBasic, dashboard, transactions, trendUp, calendar, scopeSvg } from "../../library/src/assets/iconography/index.js";
 
 function Mark({ svg }: { svg: string }) {
-  return <span className="fy-asset" dangerouslySetInnerHTML={{ __html: svg }} aria-hidden="true" />;
+  const uid = useId().replace(/:/g, "");
+  return <span className="fy-asset" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} aria-hidden="true" />;
 }
 
 export function IconSearch() {

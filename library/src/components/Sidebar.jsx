@@ -1,19 +1,22 @@
 import { useEffect, useId, useRef, useState } from "react";
 import logomark from "../assets/nav/logomark.svg";
 import wordmark from "../assets/nav/wordmark.svg";
-import collapseIcon from "../assets/icon/arrow-left.svg?raw";
-import searchIcon from "../assets/icon/search.svg?raw";
-import dashboardIcon from "../assets/icon/dashboard.svg?raw";
-import transactionsIcon from "../assets/icon/transactions.svg?raw";
-import walletIcon from "../assets/icon/wallet.svg?raw";
-import settingsIcon from "../assets/icon/settings.svg?raw";
-import ledgerIcon from "../assets/icon/ledger.svg?raw";
-import logoutIcon from "../assets/icon/logout.svg?raw";
-import plusIcon from "../assets/icon/add.svg?raw";
-import hamburgerIcon from "../assets/icon/hamburger.svg?raw";
-import chevronDown from "../assets/icon/chevron-down.svg?raw";
+import {
+  scopeSvg,
+  arrowLeft as collapseIcon,
+  arrowDown as chevronDown,
+  search as searchIcon,
+  dashboard as dashboardIcon,
+  transactions as transactionsIcon,
+  wallet as walletIcon,
+  settings as settingsIcon,
+  ledger as ledgerIcon,
+  logout as logoutIcon,
+  add as plusIcon,
+  hamburger as hamburgerIcon,
+  profile as profileIcon,
+} from "../assets/iconography/index.js";
 import googleMark from "../assets/login/google.png";
-import profileIcon from "../assets/icon/profile.svg?raw";
 import systemIcon from "../assets/icon/system.svg?raw";
 import "./Sidebar.css";
 
@@ -32,15 +35,14 @@ const TABS = [
   { id: "settings", label: "Profile", icon: profileIcon },
 ];
 
-function scopeSvg(svg, uid) {
-  return svg
-    .replace(/\bid="([^"]+)"/g, (_, name) => `id="${name}-${uid}"`)
-    .replace(/url\(#([^)]+)\)/g, (_, name) => `url(#${name}-${uid})`);
-}
-
 function Icon({ svg }) {
   const uid = useId().replace(/:/g, "");
   return <span className="side-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
+}
+
+function PlusGlyph() {
+  const uid = useId().replace(/:/g, "");
+  return <span className="tabbar-plus-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(plusIcon, uid) }} />;
 }
 
 export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen = false, onClose = () => {}, onLogIn = null, onSignOut = null, loginDisabled = false, user = null, showCreateLedger = false, onCreateLedger = null }) {
@@ -242,7 +244,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
               window.dispatchEvent(new CustomEvent("freya-add-transaction"));
             }}
           >
-            <span className="tabbar-plus"><span className="tabbar-plus-glyph" dangerouslySetInnerHTML={{ __html: plusIcon }} /></span>
+            <span className="tabbar-plus"><PlusGlyph /></span>
           </button>
         ) : (
           <button

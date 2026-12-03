@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Iconography set
+
+- Load product icons from one iconography set. Basic icons stay single-color and duotone icons keep their gradients.
+- Remove the older loose icon copies and the unused design-inspiration images.
+
 ## 2026-12-03 — Spending slices and people count
 
 - Give every spending slice a minimum width so a small category stays visible and the ring still closes.
