@@ -605,6 +605,15 @@
   height: 16px;
 }
 
+.side-collapse .side-icon {
+  color: var(--typography-body);
+}
+
+.side-collapse .side-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
 .side-icon svg {
   display: block;
 }

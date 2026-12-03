@@ -2,6 +2,7 @@ node_modules
 dist
 .codegraph/
 .cursor/mcp.json
+restart-vite.bat
 .DS_Store
 *.local
 .env

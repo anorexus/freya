@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 
 /** @type {{ id: string, name: string }[]} */
@@ -9,7 +9,8 @@ import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { monthOffsetFor } from "./Dashboard.jsx";
-import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
+import { Button, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
+import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
 import "./Dashboard.css";
 import "./Transactions.css";
@@ -38,6 +39,43 @@ function formatRange(start, end) {
 function matches(row, query) {
   const haystack = [row.name, row.category_l1, row.beneficiary, row.type, row.note, formatRupiah(row.amount)].filter(Boolean).join(" ").toLowerCase();
   return haystack.includes(query);
+}
+
+function CategoryDropdown({ categories, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const names = [...new Set(categories.map((category) => category.l1))];
+  const label = value === "all" ? "All categories" : value;
+  useDismiss(open, rootRef, () => setOpen(false));
+
+  function choose(next) {
+    onChange(next);
+    setOpen(false);
+  }
+
+  return (
+    <div className="fy-drop tx-filter" ref={rootRef}>
+      <Button variant="dropdown" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen((current) => !current)}>
+        {label}
+      </Button>
+      {open ? (
+        <ul className="fy-wallet-menu tx-filter-menu" role="listbox">
+          <li>
+            <button type="button" role="option" aria-selected={value === "all"} onClick={() => choose("all")}>
+              All categories
+            </button>
+          </li>
+          {names.map((name) => (
+            <li key={name}>
+              <button type="button" role="option" aria-selected={name === value} onClick={() => choose(name)}>
+                {name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
 }
 
 export function Transactions({
@@ -70,6 +108,7 @@ export function Transactions({
   }, [loggedIn, onLogIn]);
   const [query, setQuery] = useState("");
   const [walletId, setWalletId] = useState("all");
+  const [categoryId, setCategoryId] = useState("all");
   const now = new Date();
   const transactions = useMemo(
     () => transactionsProp ?? sampleTransactions(now),
@@ -89,7 +128,8 @@ export function Transactions({
   const needle = query.trim().toLowerCase();
   const canFilter = transactions.some((row) => row.wallet_id);
   const inWallet = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
-  const visible = needle ? inWallet.filter((row) => matches(row, needle)) : inWallet;
+  const inCategory = categoryId === "all" ? inWallet : inWallet.filter((row) => row.category_l1 === categoryId);
+  const visible = needle ? inCategory.filter((row) => matches(row, needle)) : inCategory;
 
   return (
     <main className="dash tx-screen">
@@ -129,16 +169,27 @@ export function Transactions({
           </div>
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>
-        <label className="tx-search">
-          <span className="tx-search-icon" dangerouslySetInnerHTML={{ __html: searchIcon }} />
-          <input
-            type="search"
-            value={query}
-            placeholder="Search transactions"
-            aria-label="Search transactions"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+        <SpendingCardLandscape
+          transactions={inWallet}
+          categories={categories}
+          wallets={wallets}
+          today={today}
+          onSelect={(name) => setCategoryId((current) => (current === name ? "all" : name))}
+        />
+        <div className="tx-filters">
+          <label className="tx-search">
+            <span className="tx-search-icon" dangerouslySetInnerHTML={{ __html: searchIcon }} />
+            <input
+              type="search"
+              value={query}
+              placeholder="Search"
+              aria-label="Search transactions"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <CategoryDropdown categories={categories} value={categoryId} onChange={setCategoryId} />
+          <WalletDropdown className="tx-filter" wallets={wallets} value={walletId} onChange={setWalletId} />
+        </div>
         <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} grouped />
       </div>
       <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} onClose={() => setLogOpen(false)} onSave={onSave} />

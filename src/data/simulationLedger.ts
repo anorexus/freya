@@ -1,5 +1,5 @@
 import file from "../../simulation/ledger.json";
-import type { CategoryOption } from "./categories";
+import { CATEGORIES, type CategoryOption } from "./categories";
 import { snapshotFrom, type LedgerSnapshot } from "./localLedger";
 import type { StoredRow } from "../domain/types";
 
@@ -51,12 +51,13 @@ function simulationCategories(source: StoredRow[]): CategoryOption[] {
     const matching = source.filter((row) => row.category_l1.trim() === l1);
     const type = matching.some((row) => row.type === "INCOME") ? "INCOME" : matching.some((row) => row.type === "TRANSFER") ? "TRANSFER" : "EXPENSE";
     const l2 = [...new Set(matching.map((row) => row.category_l2.trim()).filter(Boolean))];
+    const known = CATEGORIES.find((category) => category.l1 === l1);
     return {
       type,
       l1,
       l2,
-      icon: "bag",
-      color: CATEGORY_COLOR[l1] ?? PRIMITIVE_50[index % PRIMITIVE_50.length],
+      icon: known?.icon ?? "bag",
+      color: known?.color ?? CATEGORY_COLOR[l1] ?? PRIMITIVE_50[index % PRIMITIVE_50.length],
     };
   });
 }

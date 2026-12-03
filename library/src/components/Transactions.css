@@ -1,17 +1,37 @@
+.tx-filters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tx-filters .tx-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.tx-filters .tx-filter {
+  flex: none;
+}
+
+.tx-filter-menu {
+  max-height: 320px;
+  overflow: auto;
+}
+
 .tx-search {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 56px;
-  padding: 0 8px 0 20px;
-  border: 0.5px solid var(--outline-medium);
-  border-radius: 28px;
-  background: var(--background-secondary);
-  box-shadow: var(--liq-shadow-low);
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--outline-medium);
+  border-radius: 32px;
+  background: var(--background-quaternary);
+  opacity: 0.3;
 }
 
 .tx-search:focus-within {
   border-color: var(--outline-high);
+  opacity: 1;
 }
 
 .tx-search-icon {
@@ -34,16 +54,16 @@
   height: 100%;
   border: 0;
   background: transparent;
-  color: var(--typography-title);
+  color: var(--typography-body);
   font-family: var(--font-family-sans);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 500;
-  line-height: 28px;
+  line-height: 24px;
   outline: none;
 }
 
 .tx-search input::placeholder {
-  color: var(--typography-tertiary);
+  color: var(--typography-body);
 }
 
 .tx-screen .tx-card {
