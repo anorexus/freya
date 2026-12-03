@@ -10,6 +10,7 @@ import { CashflowCard } from "./CashflowCard.jsx";
 import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
+import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
 import { Notification } from "./Notification.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
@@ -376,11 +377,12 @@ export function DesignSystem({ onMenu = () => {} }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Spending by category</h3>
-              <p>Half ring of this month’s expenses. Each slice uses that category’s primitive color. Hovering a slice or a row dims the rest and replaces the center figure with that category’s amount, name, and share. At rest the figure is this month’s total. Row amounts use M for millions and K for thousands.</p>
+              <p>Half ring of this month’s expenses. Each slice uses that category’s primitive color. Hovering a slice or a row dims the rest and replaces the center figure with that category’s amount, name, and share. At rest the figure is this month’s total. Row amounts use M for millions and K for thousands. The landscape card is the same component, with the ring beside the rows and up to twelve categories, paged.</p>
             </div>
             <div className="docs-cards is-wide">
               <SpendingCard transactions={sampleTransactions()} categories={CATEGORIES} />
             </div>
+            <SpendingCardLandscape transactions={sampleTransactions()} categories={CATEGORIES} />
           </div>
           <div className="docs-group">
             <div className="docs-head">
@@ -429,10 +431,17 @@ export function DesignSystem({ onMenu = () => {} }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Transaction list</h3>
-              <p>The shell is secondary, with a 24px top radius and a 16px bottom radius. Each row sits on the primary well. The mark uses that category’s primitive color. A credit amount is prefixed with + and uses the positive type color. A note, when present, follows the date after a dot and truncates.</p>
+              <p>The shell is secondary, with a 24px top radius and a 16px bottom radius. Each row sits on the primary well. The mark uses that category’s primitive color. The title is the category. A person sits beside a short title and wraps under a long one. The date follows, then the item name. The note stays off the list. Amount and wallet sit on the right. A credit amount is prefixed with + and uses the positive type color.</p>
             </div>
             <div className="docs-cards">
-              <TransactionListCard transactions={sampleTransactions()} />
+              <TransactionListCard
+                transactions={[
+                  { date: new Date(2026, 10, 22), type: "EXPENSE", amount: 50000, category_l1: "Groceries", wallet_id: "gopay", beneficiary: "Pepylia Ariani M", note: "Hero memberi lebih kenyama terus" },
+                  { date: new Date(2026, 10, 22), type: "EXPENSE", amount: 50000, category_l1: "Health", name: "Wellness and healthiness family", wallet_id: "gopay", beneficiary: "Pepylia Ariani M", note: "Hero memberi lebih kenyama terus" },
+                ]}
+                wallets={WALLETS}
+                today={new Date(2026, 10, 22)}
+              />
             </div>
           </div>
           <div className="docs-group">

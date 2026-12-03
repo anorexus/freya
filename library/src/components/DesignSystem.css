@@ -250,6 +250,25 @@
   max-width: 760px;
 }
 
+.docs-cards.is-wide > .spend-card {
+  height: auto;
+}
+
+.docs-cards.is-wide > .spend-card .spend-chart {
+  flex: none;
+}
+
+.docs-cards.is-wide > .spend-card .spend-pie {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+}
+
+.docs-cards.is-wide > .spend-card .spend-chart svg {
+  width: 100%;
+  height: auto;
+}
+
 .docs-cards.is-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
