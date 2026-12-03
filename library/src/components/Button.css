@@ -116,6 +116,12 @@
   padding: 8px 8px 8px 16px;
 }
 
+.fy-btn-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .fy-btn.is-dropdown:active {
   color: var(--typography-body);
 }

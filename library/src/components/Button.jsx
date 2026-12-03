@@ -40,7 +40,7 @@ export function Button({ variant = "secondary", icon, iconOnly = false, classNam
   return (
     <button type="button" className={classes} {...props}>
       {leading && icon ? <Glyph svg={icon} badge={badge} /> : null}
-      {children}
+      {variant === "dropdown" ? <span className="fy-btn-label">{children}</span> : children}
       {variant === "dropdown" ? <Glyph svg={arrowDown} /> : null}
     </button>
   );

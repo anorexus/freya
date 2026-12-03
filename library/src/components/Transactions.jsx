@@ -40,6 +40,46 @@ function matches(row, query) {
   return haystack.includes(query);
 }
 
+const SORTS = [
+  ["newest", "Newest"],
+  ["oldest", "Oldest"],
+  ["highest", "Highest amount"],
+  ["lowest", "Lowest amount"],
+  ["az", "A-Z"],
+  ["za", "Z-A"],
+];
+
+function SortDropdown({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const label = SORTS.find(([id]) => id === value)?.[1] ?? "Sort by";
+  useDismiss(open, rootRef, () => setOpen(false));
+
+  function choose(next) {
+    onChange(next);
+    setOpen(false);
+  }
+
+  return (
+    <div className="fy-drop tx-filter" ref={rootRef}>
+      <Button variant="dropdown" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen((current) => !current)}>
+        {value === "newest" ? "Sort by" : label}
+      </Button>
+      {open ? (
+        <ul className="fy-wallet-menu tx-filter-menu" role="listbox">
+          {SORTS.map(([id, name]) => (
+            <li key={id}>
+              <button type="button" role="option" aria-selected={id === value} onClick={() => choose(id)}>
+                {name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function CategoryDropdown({ categories, value, onChange }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -109,6 +149,7 @@ export function Transactions({
   const [query, setQuery] = useState("");
   const [walletId, setWalletId] = useState("all");
   const [categoryId, setCategoryId] = useState("all");
+  const [sort, setSort] = useState("newest");
   const now = new Date();
   const transactions = useMemo(
     () => transactionsProp ?? sampleTransactions(now),
@@ -125,6 +166,13 @@ export function Transactions({
   const today = monthOffset === 0 ? now : monthEnd;
   const rangeStart = new Date(view.getFullYear(), view.getMonth(), 1);
   const rangeEnd = monthOffset === 0 ? now : monthEnd;
+  const monthRows = transactions.filter(
+    (row) => row.date.getFullYear() === view.getFullYear() && row.date.getMonth() === view.getMonth() && (row.type === "INCOME" || row.type === "EXPENSE"),
+  );
+  const monthCategoryNames = [...new Set(monthRows.map((row) => row.category_l1).filter(Boolean))];
+  const monthWalletIds = new Set(monthRows.map((row) => row.wallet_id));
+  const filterCategories = monthCategoryNames.map((l1) => categories.find((category) => category.l1 === l1) ?? { l1 });
+  const filterWallets = wallets.filter((wallet) => monthWalletIds.has(wallet.id) || wallet.id === walletId);
   const needle = query.trim().toLowerCase();
   const canFilter = transactions.some((row) => row.wallet_id);
   const inWallet = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
@@ -187,10 +235,13 @@ export function Transactions({
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-          <CategoryDropdown categories={categories} value={categoryId} onChange={setCategoryId} />
-          <WalletDropdown className="tx-filter" wallets={wallets} value={walletId} onChange={setWalletId} />
+          <div className="tx-filter-row">
+            <SortDropdown value={sort} onChange={setSort} />
+            <CategoryDropdown categories={filterCategories} value={categoryId} onChange={setCategoryId} />
+            <WalletDropdown className="tx-filter" wallets={filterWallets} value={walletId} onChange={setWalletId} />
+          </div>
         </div>
-        <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} grouped />
+        <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} />
       </div>
       <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} onClose={() => setLogOpen(false)} onSave={onSave} />
     </main>

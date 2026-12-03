@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Transaction sort
+
+- Sort the transaction list by newest, oldest, amount, or category name.
+- Limit the category and wallet filters to what appears in the open month, and keep dropdown labels from overflowing.
+
 ## 2026-12-04 — Iconography set
 
 - Load product icons from one iconography set. Basic icons stay single-color and duotone icons keep their gradients.
