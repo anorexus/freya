@@ -12,6 +12,41 @@ import "./SpendingCard.css";
 
 const OTHERS = "#5D5D5F";
 const PAGE = 8;
+const GAP = 0.022;
+const MIN_SPAN = 0.045;
+
+function sliceSpans(amounts, sweep) {
+  const count = amounts.length;
+  const total = amounts.reduce((sum, amount) => sum + amount, 0);
+  const available = sweep - count * GAP;
+  if (count === 0 || total <= 0 || available <= 0) return amounts.map(() => 0);
+  const floor = Math.min(MIN_SPAN, available / count);
+  const spans = amounts.map((amount) => (amount / total) * available);
+  const frozen = Array(count).fill(false);
+  for (let pass = 0; pass < count; pass += 1) {
+    let deficit = 0;
+    for (let index = 0; index < count; index += 1) {
+      if (frozen[index] || spans[index] >= floor) continue;
+      deficit += floor - spans[index];
+      spans[index] = floor;
+      frozen[index] = true;
+    }
+    if (deficit === 0) break;
+    let flex = 0;
+    for (let index = 0; index < count; index += 1) if (!frozen[index]) flex += spans[index];
+    if (flex <= 0) break;
+    for (let index = 0; index < count; index += 1) {
+      if (!frozen[index]) spans[index] -= deficit * (spans[index] / flex);
+    }
+  }
+  return spans;
+}
+
+const closed = sliceSpans([100, 1, 1, 1], Math.PI * 2);
+const used = closed.reduce((sum, span) => sum + span, 0) + closed.length * GAP;
+if (Math.abs(used - Math.PI * 2) > 1e-6 || closed.some((span) => span < MIN_SPAN - 1e-6)) {
+  throw new Error("slice spans do not close the ring");
+}
 
 function biggestExpense(transactions, today, category) {
   let best = null;
@@ -136,15 +171,14 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const month = today.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const shape = ring(landscape);
   const uid = useId().replace(/:/g, "");
-  const gap = 0.022;
-  let cursor = (landscape ? Math.PI / 2 : Math.PI) - gap / 2;
-  const arcs = slices.map((slice) => {
-    const raw = total > 0 ? (slice.amount / total) * shape.sweep : 0;
-    const span = raw > gap ? raw - gap : 0;
+  const spans = sliceSpans(slices.map((slice) => slice.amount), shape.sweep);
+  let cursor = (landscape ? Math.PI / 2 : Math.PI) - GAP / 2;
+  const arcs = slices.map((slice, index) => {
+    const span = spans[index];
     const start = cursor;
     const end = cursor - span;
-    cursor -= raw;
-    return { ...slice, share: total > 0 ? slice.amount / total : 0, d: span > 0.012 ? wedge(start, end, shape) : "" };
+    cursor -= span + GAP;
+    return { ...slice, share: total > 0 ? slice.amount / total : 0, d: wedge(start, end, shape) };
   });
   const top = arcs[0];
   const hovered = arcs.find((slice) => slice.name === active) ?? null;

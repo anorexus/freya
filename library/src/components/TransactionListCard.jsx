@@ -3,10 +3,10 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 import barsIcon from "../assets/icon/tx-bars.svg?raw";
 import seeMoreIcon from "../assets/icon/tx-see.svg?raw";
 import dotIcon from "../assets/icon/tx-dots.svg?raw";
+import userIcon from "../assets/icon/user.svg?raw";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
-import { buttonIcons } from "./Button.jsx";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import "./Button.css";
 import "./TransactionListCard.css";
@@ -67,6 +67,16 @@ function groupsFor(rows) {
 
 const WALLET_MARKS = { bca: bcaMark, gopay: gopayMark, cash: cashMark };
 
+function beneficiaryLabel(value) {
+  const names = String(value || "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name && name.toLowerCase() !== "self");
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0];
+  return `${names.length} people`;
+}
+
 function AccountMark({ id }) {
   const kind = WALLET_MARKS[id] ? id : "cash";
   return (
@@ -81,7 +91,7 @@ export function TransactionRow({ row, iconId, categories, wallets }) {
   const credit = row.type === "INCOME";
   const category = row.category_l1 || "";
   const item = row.name && row.name !== category ? row.name : "";
-  const beneficiary = row.beneficiary && row.beneficiary.toLowerCase() !== "self" ? row.beneficiary : "";
+  const beneficiary = beneficiaryLabel(row.beneficiary);
   const account = wallets.find((wallet) => wallet.id === row.wallet_id) ?? wallets[0];
   return (
     <button type="button" className="tx-row">
@@ -93,7 +103,7 @@ export function TransactionRow({ row, iconId, categories, wallets }) {
             {beneficiary ? (
               <span className="tx-beneficiary">
                 <span className="tx-dot" dangerouslySetInnerHTML={{ __html: dotIcon }} />
-                <span className="tx-person" dangerouslySetInnerHTML={{ __html: buttonIcons.user }} />
+                <span className="tx-person" dangerouslySetInnerHTML={{ __html: userIcon }} />
                 <span className="tx-beneficiary-name">{beneficiary}</span>
               </span>
             ) : null}

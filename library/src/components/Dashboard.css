@@ -187,7 +187,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dash-grid:not(.is-trends) > :nth-child(3) {
+  .dash-grid:not(.is-trends) > :first-child {
     grid-column: 1 / -1;
   }
 }

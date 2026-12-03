@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — Spending slices and people count
+
+- Give every spending slice a minimum width so a small category stays visible and the ring still closes.
+- Show several people as a count, and use “people” on the add-transaction card.
+- Let the first summary card span the row on a medium dashboard.
+
 ## 2026-12-03 — Expense tips and transaction titles
 
 - Show a tip on each monthly-expense segment, and fold the tail into Others.
