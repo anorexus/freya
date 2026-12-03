@@ -49,6 +49,16 @@ function dayKey(date) {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
+function sortedRows(rows, sort) {
+  const copy = [...rows];
+  if (sort === "oldest") copy.sort((a, b) => a.date - b.date || a.amount - b.amount);
+  else if (sort === "highest") copy.sort((a, b) => b.amount - a.amount || b.date - a.date);
+  else if (sort === "lowest") copy.sort((a, b) => a.amount - b.amount || a.date - b.date);
+  else if (sort === "az") copy.sort((a, b) => (a.category_l1 || "").localeCompare(b.category_l1 || "") || b.date - a.date);
+  else if (sort === "za") copy.sort((a, b) => (b.category_l1 || "").localeCompare(a.category_l1 || "") || b.date - a.date);
+  return copy;
+}
+
 function groupsFor(rows) {
   const groups = [];
   rows.forEach((row) => {
@@ -136,9 +146,9 @@ export function TransactionRow({ row, iconId, categories, wallets }) {
   );
 }
 
-export function TransactionListCard({ transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, grouped = false }) {
+export function TransactionListCard({ transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, grouped = false, sort = "newest", sortLabel = "" }) {
   const baseId = useId().replace(/:/g, "");
-  const rows = rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT);
+  const rows = sortedRows(rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT), sort);
 
   if (!grouped) {
     return (
@@ -160,6 +170,27 @@ export function TransactionListCard({ transactions, categories = CATEGORIES, wal
   }
 
   const groups = groupsFor(rows);
+
+  if (sort !== "newest") {
+    return (
+      <article className="tx-card">
+        {rows.length === 0 ? (
+          <p className="tx-empty">No transactions for this search.</p>
+        ) : (
+          <>
+            <header className="tx-day">
+              <h2>{sortLabel}</h2>
+            </header>
+            <div className="tx-list">
+              {rows.map((row, index) => (
+                <TransactionRow key={`${dayKey(row.date)}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-sort-${index}`} categories={categories} wallets={wallets} />
+              ))}
+            </div>
+          </>
+        )}
+      </article>
+    );
+  }
 
   if (groups.length === 0) {
     return (

@@ -13,16 +13,66 @@
   flex: none;
 }
 
+.tx-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+@media (width < 1024px) {
+  .tx-filters {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .tx-filters .tx-search {
+    flex: 1 0 100%;
+  }
+
+  .tx-filter-row {
+    width: 100%;
+  }
+
+  .tx-filter-row > .fy-drop {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tx-filter-row .fy-btn.is-dropdown {
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .tx-filter-row .fy-wallet-menu {
+    z-index: 5;
+    top: auto;
+    bottom: calc(100% + 4px);
+    left: 0;
+    right: auto;
+    width: min(250px, calc(100vw - 16px));
+  }
+
+  .tx-filter-row .fy-drop:last-child .fy-wallet-menu {
+    left: auto;
+    right: 0;
+  }
+}
+
 .tx-filter-menu {
   max-height: 320px;
   overflow: auto;
 }
 
 .tx-search {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px;
+  height: 40px;
+  padding: 0 16px;
   border: 1px solid var(--outline-medium);
   border-radius: 32px;
   background: var(--background-quaternary);
