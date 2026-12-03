@@ -76,7 +76,7 @@ function AccountMark({ id }) {
   );
 }
 
-function TransactionRow({ row, iconId, categories, wallets }) {
+export function TransactionRow({ row, iconId, categories, wallets }) {
   const color = categoryColor(row.category_l1, categories);
   const credit = row.type === "INCOME";
   const name = row.name || row.category_l1;

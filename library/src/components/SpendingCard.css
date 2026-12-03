@@ -64,9 +64,18 @@
 
 .spend-chart {
   position: relative;
+  display: flex;
+  justify-content: center;
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+}
+
+.spend-pie {
+  position: relative;
+  height: 100%;
+  width: max-content;
+  max-width: 100%;
 }
 
 .spend-chart svg {
@@ -74,7 +83,6 @@
   width: auto;
   height: 100%;
   max-width: 100%;
-  margin: 0 auto;
   overflow: visible;
 }
 
@@ -140,6 +148,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   min-width: 0;
   height: 28px;
   padding: 0;
@@ -168,6 +177,9 @@
 }
 
 .spend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--typography-tertiary);
   font-family: var(--type-body-m-family);
   font-size: var(--type-body-m-size);
@@ -229,6 +241,127 @@
   line-height: 16px;
 }
 
+.spend-card.is-landscape {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+.spend-card.is-landscape .spend-body {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.spend-card.is-landscape .spend-chart {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+  min-height: 320px;
+  padding: 8px;
+}
+
+.spend-card.is-landscape .spend-pie {
+  width: min(100%, 320px);
+  height: auto;
+  max-height: 320px;
+  aspect-ratio: 1;
+}
+
+.spend-card.is-landscape .spend-chart svg {
+  width: 100%;
+  height: 100%;
+}
+
+.spend-card.is-landscape .spend-total {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+
+.spend-card.is-landscape .spend-total strong,
+.spend-card.is-landscape .spend-total .fy-amount {
+  font-family: var(--type-numeric-l-family);
+  font-weight: var(--type-numeric-l-weight);
+  font-size: var(--type-numeric-l-size);
+  line-height: var(--type-numeric-l-line);
+  letter-spacing: var(--type-numeric-l-tracking);
+}
+
+.spend-card.is-landscape .spend-rows {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  width: auto;
+  min-width: 0;
+  padding: 8px;
+}
+
+.spend-biggest {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.spend-biggest > p {
+  margin: 0;
+  color: var(--typography-body);
+  font-family: var(--font-family-sans);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.spend-biggest .tx-row {
+  padding: 16px;
+  border: 0.5px solid var(--outline-low);
+  box-shadow: var(--liq-shadow-medium);
+}
+
+.spend-biggest .tx-row:hover,
+.spend-biggest .tx-row:active {
+  background: var(--background-primary);
+  box-shadow: var(--liq-shadow-medium);
+}
+
+.spend-pages {
+  flex: none;
+}
+
+.spend-grip {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 16px;
+  min-height: 28px;
+}
+
+.spend-track {
+  flex: 1;
+  height: 10px;
+  margin-bottom: 9px;
+  padding: 2px;
+  border-radius: 32px;
+  background: var(--background-secondary);
+  box-shadow: 0 1px 0.5px rgba(255, 255, 255, 0.08);
+}
+
+.spend-thumb {
+  display: block;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--background-quaternary, #2f2f31);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.12);
+}
+
+.dash-grid.is-trends > .spend-card.is-landscape {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 720px) {
   .spend-total strong,
   .spend-total .fy-amount {
@@ -242,5 +375,25 @@
   .spend-pair {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+
+  .spend-card.is-landscape .spend-body {
+    flex-direction: column;
+    padding: 16px 20px;
+  }
+
+  .spend-card.is-landscape .spend-chart,
+  .spend-card.is-landscape .spend-rows {
+    padding: 0;
+  }
+
+  .spend-card.is-landscape .spend-chart {
+    flex: none;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .spend-card.is-landscape .spend-pie {
+    width: min(100%, 240px);
   }
 }

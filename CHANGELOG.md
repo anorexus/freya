@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — Spending landscape
+
+- Show a full spending ring on the transactions page, with the biggest expense and a category filter.
+- Use the known category icons in the simulation ledger.
+- Keep the local Vite restart script off the repo.
+
 ## 2026-12-02 — Clean working tree
 
 - Ignore the local CodeGraph config so it does not stay untracked.

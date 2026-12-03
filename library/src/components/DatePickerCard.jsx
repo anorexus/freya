@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button, buttonIcons } from "./Button.jsx";
 import "./DatePickerCard.css";
 
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -135,6 +135,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
             Today
           </Button>
         </div>
+        <div className="dp-well">
         <div className="dp-weekdays" aria-hidden="true">
           {WEEKDAYS.map((day) => (
             <span key={day}>{day}</span>
@@ -163,6 +164,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
               })}
             </div>
           ))}
+        </div>
         </div>
       </div>
       <footer className="dp-foot">
