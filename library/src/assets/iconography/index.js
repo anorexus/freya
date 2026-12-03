@@ -1,0 +1,39 @@
+/** Icons for new UI. Import from here; do not add copies under assets/icon. */
+
+/** Duotone SVGs share gradient ids. Stamp each copy before injecting it. */
+export function scopeSvg(svg, uid) {
+  return svg
+    .replace(/\bid="([^"]+)"/g, (_, name) => `id="${name}-${uid}"`)
+    .replace(/url\(#([^)]+)\)/g, (_, name) => `url(#${name}-${uid})`);
+}
+
+export { default as searchBasic } from "./type=basic, variants=search.svg?raw";
+export { default as addOutline } from "./type=basic, variants=add_outline.svg?raw";
+export { default as user } from "./type=basic, variants=user.svg?raw";
+export { default as calendar } from "./type=basic, variants=calendar.svg?raw";
+export { default as back } from "./type=basic, variants=back.svg?raw";
+export { default as transferBasic } from "./type=basic, variants=transfer.svg?raw";
+export { default as expenseBasic } from "./type=basic, variants=expense.svg?raw";
+export { default as incomeBasic } from "./type=basic, variants=income.svg?raw";
+export { default as close } from "./type=basic, variants=close.svg?raw";
+export { default as menu } from "./type=basic, variants=menu.svg?raw";
+export { default as trendUp } from "./type=basic, variants=trend_up.svg?raw";
+export { default as trendDown } from "./type=basic, variants=trend_down.svg?raw";
+export { default as sync } from "./type=basic, variants=sync.svg?raw";
+export { default as arrowRight } from "./type=basic, variants=arrow_right.svg?raw";
+export { default as arrowLeft } from "./type=basic, variants=arrow_left.svg?raw";
+export { default as arrowUp } from "./type=basic, variants=arrow_up.svg?raw";
+export { default as arrowDown } from "./type=basic, variants=arrow_down.svg?raw";
+
+export { default as logout } from "./type=duotone, variants=logout.svg?raw";
+export { default as ledger } from "./type=duotone, variants=ledger.svg?raw";
+export { default as profile } from "./type=duotone, variants=profile.svg?raw";
+export { default as add } from "./type=duotone, variants=add.svg?raw";
+export { default as wallet } from "./type=duotone, variants=wallet.svg?raw";
+export { default as transactions } from "./type=duotone, variants=transactions.svg?raw";
+export { default as all } from "./type=duotone, variants=all.svg?raw";
+export { default as settings } from "./type=duotone, variants=settings.svg?raw";
+export { default as search } from "./type=duotone, variants=search.svg?raw";
+export { default as hamburger } from "./type=duotone, variants=hamburger.svg?raw";
+export { default as dashboard } from "./type=duotone, variants=dashboard.svg?raw";
+export { default as category } from "./type=duotone, variants=category.svg?raw";

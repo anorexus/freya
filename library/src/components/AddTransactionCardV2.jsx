@@ -5,6 +5,7 @@ import checkMark from "../assets/checkmark-stroke.svg";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
+import { scopeSvg } from "../assets/iconography/index.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
@@ -22,7 +23,8 @@ const PEOPLE = [
 ];
 
 function Glyph({ svg, className = "at2-glyph" }) {
-  return <span className={className} dangerouslySetInnerHTML={{ __html: svg }} />;
+  const uid = useId().replace(/:/g, "");
+  return <span className={className} dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
 function todayIso() {

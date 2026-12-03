@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
-import transactionsIcon from "../assets/icon/transactions.svg?raw";
-import searchIcon from "../assets/icon/search-basic.svg?raw";
+import { transactions as transactionsIcon, searchBasic as searchIcon, scopeSvg } from "../assets/iconography/index.js";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
@@ -92,6 +91,7 @@ export function Transactions({
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
 }) {
+  const iconUid = useId().replace(/:/g, "");
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
@@ -136,7 +136,7 @@ export function Transactions({
       <header className="dash-bar">
         <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
-          <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: transactionsIcon }} />
+          <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(transactionsIcon, iconUid) }} />
           Transactions
         </h1>
         <div className="dash-actions">

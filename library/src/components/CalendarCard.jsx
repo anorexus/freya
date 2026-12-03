@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import gripLeft from "../assets/icon/arrow-left.svg?raw";
-import arrowRight from "../assets/icon/arrow-right.svg?raw";
+import { arrowLeft as gripLeft, arrowRight } from "../assets/iconography/index.js";
 import netflixLogo from "../assets/calendar/netflix.png";
 import cursorLogo from "../assets/calendar/cursor.png";
 import "./CalendarCard.css";

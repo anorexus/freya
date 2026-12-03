@@ -1,31 +1,33 @@
-import { useEffect, useRef, useState } from "react";
-import syncIcon from "../assets/icon/sync.svg?raw";
-import addIcon from "../assets/icon/add.svg?raw";
-import arrowDown from "../assets/icon/arrow-down.svg?raw";
-import chevronDown from "../assets/icon/chevron-down-16.svg?raw";
-import arrowLeft from "../assets/icon/arrow-left.svg?raw";
-import arrowRight from "../assets/icon/arrow-right.svg?raw";
-import trendUp from "../assets/icon/trend-up.svg?raw";
-import trendDown from "../assets/icon/trend-down.svg?raw";
-import allIcon from "../assets/icon/all.svg?raw";
-import closeIcon from "../assets/icon/close.svg?raw";
-import closeBasicIcon from "../assets/icon/close-basic.svg?raw";
-import menuIcon from "../assets/icon/menu.svg?raw";
-import expenseIcon from "../assets/icon/expense.svg?raw";
-import incomeIcon from "../assets/icon/income.svg?raw";
-import transferIcon from "../assets/icon/transfer.svg?raw";
-import calendarIcon from "../assets/icon/calendar.svg?raw";
-import userIcon from "../assets/icon/user.svg?raw";
-import addOutlineIcon from "../assets/icon/add-outline.svg?raw";
-import searchIcon from "../assets/icon/search.svg?raw";
-import searchBasicIcon from "../assets/icon/search-basic.svg?raw";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  scopeSvg,
+  sync as syncIcon,
+  add as addIcon,
+  arrowDown,
+  arrowLeft,
+  arrowRight,
+  trendUp,
+  trendDown,
+  all as allIcon,
+  close as closeBasicIcon,
+  menu as menuIcon,
+  expenseBasic as expenseIcon,
+  incomeBasic as incomeIcon,
+  transferBasic as transferIcon,
+  calendar as calendarIcon,
+  user as userIcon,
+  addOutline as addOutlineIcon,
+  search as searchIcon,
+  searchBasic as searchBasicIcon,
+} from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import cashMark from "../assets/wallets/cash.svg";
 import "./Button.css";
 
 function Glyph({ svg, badge = false }) {
-  const mark = <span className="fy-glyph" dangerouslySetInnerHTML={{ __html: svg }} />;
+  const uid = useId().replace(/:/g, "");
+  const mark = <span className="fy-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
   if (!badge) return mark;
   return <span className="fy-badge">{mark}</span>;
 }
@@ -39,14 +41,15 @@ export function Button({ variant = "secondary", icon, iconOnly = false, classNam
     <button type="button" className={classes} {...props}>
       {leading && icon ? <Glyph svg={icon} badge={badge} /> : null}
       {children}
-      {variant === "dropdown" ? <Glyph svg={chevronDown} /> : null}
+      {variant === "dropdown" ? <Glyph svg={arrowDown} /> : null}
     </button>
   );
 }
 
 function WalletMark({ id }) {
+  const uid = useId().replace(/:/g, "");
   if (id === "all") {
-    return <span className="fy-wallet-mark is-all" dangerouslySetInnerHTML={{ __html: allIcon }} />;
+    return <span className="fy-wallet-mark is-all" dangerouslySetInnerHTML={{ __html: scopeSvg(allIcon, uid) }} />;
   }
   if (id === "bca") {
     return (
@@ -153,7 +156,7 @@ export const buttonIcons = {
   trendUp,
   trendDown,
   menu: menuIcon,
-  close: closeIcon,
+  close: closeBasicIcon,
   closeBasic: closeBasicIcon,
   expense: expenseIcon,
   income: incomeIcon,

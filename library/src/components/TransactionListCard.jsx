@@ -1,9 +1,9 @@
 import { useId } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import barsIcon from "../assets/icon/tx-bars.svg?raw";
-import seeMoreIcon from "../assets/icon/tx-see.svg?raw";
+import { arrowRight as seeMoreIcon } from "../assets/iconography/index.js";
 import dotIcon from "../assets/icon/tx-dots.svg?raw";
-import userIcon from "../assets/icon/user.svg?raw";
+import { user as userIcon } from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
