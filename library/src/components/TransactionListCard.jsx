@@ -79,9 +79,9 @@ function AccountMark({ id }) {
 export function TransactionRow({ row, iconId, categories, wallets }) {
   const color = categoryColor(row.category_l1, categories);
   const credit = row.type === "INCOME";
-  const name = row.name || row.category_l1;
+  const category = row.category_l1 || "";
+  const item = row.name && row.name !== category ? row.name : "";
   const beneficiary = row.beneficiary && row.beneficiary.toLowerCase() !== "self" ? row.beneficiary : "";
-  const note = row.note && row.note !== name ? row.note : "";
   const account = wallets.find((wallet) => wallet.id === row.wallet_id) ?? wallets[0];
   return (
     <button type="button" className="tx-row">
@@ -89,23 +89,21 @@ export function TransactionRow({ row, iconId, categories, wallets }) {
         <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: tintIcon(barsIcon, color, iconId) }} />
         <span className="tx-copy">
           <span className="tx-title">
-            <span className="tx-name">{name}</span>
+            <span className="tx-name">{category}</span>
             {beneficiary ? (
-              <>
+              <span className="tx-beneficiary">
                 <span className="tx-dot" dangerouslySetInnerHTML={{ __html: dotIcon }} />
-                <span className="tx-beneficiary">
-                  <span className="tx-person" dangerouslySetInnerHTML={{ __html: buttonIcons.user }} />
-                  <span className="tx-beneficiary-name">{beneficiary}</span>
-                </span>
-              </>
+                <span className="tx-person" dangerouslySetInnerHTML={{ __html: buttonIcons.user }} />
+                <span className="tx-beneficiary-name">{beneficiary}</span>
+              </span>
             ) : null}
           </span>
           <span className="tx-meta">
             <span className="tx-date">{formatStamp(row.date)}</span>
-            {note ? (
+            {item ? (
               <>
                 <span className="tx-dot" dangerouslySetInnerHTML={{ __html: dotIcon }} />
-                <span className="tx-note">{note}</span>
+                <span className="tx-note">{item}</span>
               </>
             ) : null}
           </span>

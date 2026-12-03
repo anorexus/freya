@@ -28,6 +28,28 @@
   box-shadow: inset -2px 0 4px color-mix(in srgb, var(--seg) 24%, transparent);
 }
 
+.ex-seg .chart-tip {
+  display: none;
+  margin-bottom: 8px;
+  pointer-events: none;
+}
+
+.ex-seg:hover .chart-tip,
+.ex-seg:focus-visible .chart-tip {
+  display: flex;
+}
+
+.ex-seg:first-child .chart-tip {
+  left: 0;
+  transform: none;
+}
+
+.ex-seg:last-child .chart-tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
 .ex-seg::after {
   content: "";
   position: absolute;

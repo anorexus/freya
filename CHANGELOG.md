@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — Expense tips and transaction titles
+
+- Show a tip on each monthly-expense segment, and fold the tail into Others.
+- Title each transaction row with the category, then the item name. Notes stay off the list.
+- Document the landscape spending card and let the third summary card span the row on a medium dashboard.
+
 ## 2026-12-03 — Spending landscape
 
 - Show a full spending ring on the transactions page, with the biggest expense and a category filter.
