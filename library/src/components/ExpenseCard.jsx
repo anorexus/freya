@@ -1,8 +1,8 @@
 import { CopyAmount } from "./CopyAmount.jsx";
 import { expenseBreakdown, formatShare } from "../expense.js";
 import { formatRupiah } from "../money.js";
-import { ChartTip } from "./ChartTip.jsx";
 import { Pill } from "./Pill.jsx";
+import { SegmentBar } from "./SegmentBar.jsx";
 import "./LiquidityCard.css";
 import "./CashflowCard.css";
 import "./ExpenseCard.css";
@@ -38,19 +38,13 @@ export function ExpenseCard({ transactions, categories, today = new Date() }) {
           </div>
           <div className="cf-timeline">
             <div className="ex-spacer" aria-hidden="true" />
-            <div className="ex-track">
-              {slices.map((slice) => (
-                <div
-                  key={slice.name}
-                  className="ex-seg"
-                  style={{ flexGrow: slice.amount, "--seg": slice.color }}
-                >
-                  <ChartTip>
-                    {`${formatRupiah(slice.amount)} ${slice.name} ${formatShare(summary.total > 0 ? slice.amount / summary.total : 0)}`}
-                  </ChartTip>
-                </div>
-              ))}
-            </div>
+            <SegmentBar
+              label="Expenses so far"
+              slices={slices.map((slice) => ({
+                ...slice,
+                tip: `${formatRupiah(slice.amount)} ${slice.name} ${formatShare(summary.total > 0 ? slice.amount / summary.total : 0)}`,
+              }))}
+            />
           </div>
         </div>
         <footer className="liq-foot">

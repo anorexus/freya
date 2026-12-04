@@ -27,6 +27,7 @@ export const WALLET_HEADERS = [
   "current_value",
   "last_updated",
   "notes",
+  "color",
 ] as const;
 
 export const SHEET_TABS = ["Transactions", "Config_Categories", "Assets_Wallets"] as const;

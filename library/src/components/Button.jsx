@@ -25,21 +25,18 @@ import gopayMark from "../assets/wallets/gopay.png";
 import cashMark from "../assets/wallets/cash.svg";
 import "./Button.css";
 
-function Glyph({ svg, badge = false }) {
+function Glyph({ svg }) {
   const uid = useId().replace(/:/g, "");
-  const mark = <span className="fy-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
-  if (!badge) return mark;
-  return <span className="fy-badge">{mark}</span>;
+  return <span className="fy-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
 export function Button({ variant = "secondary", icon, iconOnly = false, className, children, ...props }) {
-  const badge = variant === "primary";
   const leading = variant !== "dropdown";
   const classes = [`fy-btn`, `is-${variant}`, iconOnly ? "is-icon" : "", className].filter(Boolean).join(" ");
 
   return (
     <button type="button" className={classes} {...props}>
-      {leading && icon ? <Glyph svg={icon} badge={badge} /> : null}
+      {leading && icon ? <Glyph svg={icon} /> : null}
       {variant === "dropdown" ? <span className="fy-btn-label">{children}</span> : children}
       {variant === "dropdown" ? <Glyph svg={arrowDown} /> : null}
     </button>

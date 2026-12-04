@@ -47,3 +47,7 @@
   width: 16px;
   height: 16px;
 }
+
+.pill-arrow svg path {
+  fill: currentColor;
+}
