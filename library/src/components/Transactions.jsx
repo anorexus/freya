@@ -200,7 +200,6 @@ export function Transactions({
           ) : (
             <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
           )}
-          <WalletDropdown className="dash-wallets-bar" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>
       </header>
       <div className="dash-content">

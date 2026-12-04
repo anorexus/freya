@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Mobile tab bar
+
+- Hide the floating add button on a phone and use the tab bar’s outline plus instead.
+- Raise the tab bar and drop the extra wallet menu from the transactions header.
+
 ## 2026-12-04 — Transaction sort
 
 - Sort the transaction list by newest, oldest, amount, or category name.
