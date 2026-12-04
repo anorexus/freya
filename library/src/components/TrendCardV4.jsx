@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { buttonIcons } from "./Button.jsx";
+import { ChartTip } from "./ChartTip.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
 import { formatSignedRupiah } from "../money.js";
@@ -111,6 +112,13 @@ function isoDate(date) {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+function tipDate(point, range) {
+  if (range === "MAX" && point.label) return point.label;
+  if (point.day > 31) return `${point.weekday} ${point.day}`;
+  const month = point.date.toLocaleDateString("en-GB", { month: "short" });
+  return `${point.date.getDate()} ${month} ${point.date.getFullYear()}`;
+}
+
 function axisLabels(points) {
   const marked = points.map((point, index) => ({ index, label: point.label })).filter((item) => item.label);
   if (marked.length <= 8) return marked;
@@ -125,6 +133,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
   const [customStart, setCustomStart] = useState(() => startOfDay(new Date(focus.getFullYear(), focus.getMonth(), focus.getDate() - 29)));
   const [customEnd, setCustomEnd] = useState(() => startOfDay(focus));
   const [plotWidth, setPlotWidth] = useState(0);
+  const [hover, setHover] = useState(null);
   const plotRef = useRef(null);
   const areaId = useId().replace(/:/g, "");
   const glowId = `${areaId}-glow`;
@@ -156,7 +165,25 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
   const labels = axisLabels(points);
   const caption = RANGES.find(([id]) => id === range)?.[1] ?? "All history";
   const rose = delta < 0;
-  const tone = latest < 0 ? "var(--red-40)" : "var(--green-40)";
+  const tone = latest < 0 ? "var(--fill-negative)" : "var(--fill-positive)";
+  const active = hover == null ? null : points[hover];
+  const activeCoord = hover == null ? null : coords[hover];
+
+  function onPlotMove(event) {
+    const node = plotRef.current;
+    if (!node || points.length === 0) return;
+    const x = ((event.clientX - node.getBoundingClientRect().left) / node.clientWidth) * width;
+    let nearest = 0;
+    let distance = Infinity;
+    coords.forEach((coord, index) => {
+      const gap = Math.abs(coord.x - x);
+      if (gap < distance) {
+        distance = gap;
+        nearest = index;
+      }
+    });
+    setHover(nearest);
+  }
 
   return (
     <article className="st4">
@@ -186,7 +213,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
               <span>0</span>
               <span>{formatCompactRupiah(-scale)}</span>
             </div>
-            <div className="st4-stage" ref={plotRef}>
+            <div className="st4-stage" ref={plotRef} onMouseMove={onPlotMove} onMouseLeave={() => setHover(null)}>
               <svg className="st4-svg" viewBox={`0 0 ${width} ${PLOT}`} width={width} height={PLOT} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
                 <defs>
                   <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
@@ -203,6 +230,18 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
                 <path className="st4-area" d={area} fill={`url(#${areaId})`} />
                 <path className="st4-stroke" d={stroke} stroke={tone} filter={`url(#${glowId})`} />
               </svg>
+              {active && activeCoord ? (
+                <>
+                  <span className="st4-guide" style={{ left: `${(activeCoord.x / width) * 100}%` }} />
+                  <span
+                    className={["st4-pin", activeCoord.y < 64 ? "is-below" : "", activeCoord.x < 96 ? "is-start" : "", activeCoord.x > width - 96 ? "is-end" : ""].filter(Boolean).join(" ")}
+                    style={{ left: `${(activeCoord.x / width) * 100}%`, top: `${(activeCoord.y / PLOT) * 100}%`, background: tone }}
+                  >
+                    <span className="st4-when">{tipDate(active, range)}</span>
+                    <ChartTip amount={active.value} tone="signed">{formatSignedRupiah(active.value)}</ChartTip>
+                  </span>
+                </>
+              ) : null}
             </div>
           </div>
           <div className="st4-labels">

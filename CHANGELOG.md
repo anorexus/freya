@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Trend hover tip
+
+- Hover the expense trend to see that point’s date and signed total.
+- Color the line with the positive and negative fills.
+
 ## 2026-12-04 — Account balances
 
 - Show each account balance in full rupiah, largest first, without wrapping.
