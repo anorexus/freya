@@ -50,7 +50,7 @@ function Frame() {
   }, []);
 
   useEffect(() => {
-    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "system");
+    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "system");
     document.documentElement.classList.toggle("is-library", library);
     return () => document.documentElement.classList.remove("is-library");
   }, [inside, ledger.view]);

@@ -121,6 +121,8 @@
 }
 
 .acct-balance {
+  flex: none;
+  white-space: nowrap;
   color: var(--typography-title);
   font-family: var(--type-numeric-m-family);
   font-size: var(--type-numeric-m-size);
@@ -128,3 +130,4 @@
   line-height: var(--type-numeric-m-line);
   text-align: right;
 }
+

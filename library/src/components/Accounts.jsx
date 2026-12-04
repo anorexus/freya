@@ -5,7 +5,6 @@ import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
-import { formatCompactRupiah } from "../trend.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { SegmentBar } from "./SegmentBar.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
@@ -44,7 +43,7 @@ export function Accounts({ onMenu = () => {}, transactions: transactionsProp, wa
   const transactions = transactionsProp ?? sampleTransactions();
   const accounts = accountsFrom(wallets);
   const total = accounts.reduce((sum, account) => sum + account.balance, 0);
-  const positive = accounts.filter((account) => account.balance > 0);
+  const positive = accounts.filter((account) => account.balance > 0).sort((a, b) => b.balance - a.balance);
   const positiveSum = positive.reduce((sum, account) => sum + account.balance, 0);
   const rows = [...accounts].sort((a, b) => b.balance - a.balance);
 
@@ -83,7 +82,7 @@ export function Accounts({ onMenu = () => {}, transactions: transactionsProp, wa
                   </span>
                   <span className="acct-type">{account.type}</span>
                 </span>
-                <span className="acct-balance">{formatCompactRupiah(account.balance)}</span>
+                <span className="acct-balance">{formatRupiah(account.balance)}</span>
               </li>
             ))}
           </ul>
