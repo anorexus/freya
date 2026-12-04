@@ -633,11 +633,11 @@
     display: flex;
     position: fixed;
     z-index: 20;
-    right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    left: 16px;
+    right: 8px;
+    bottom: 34px;
+    left: 8px;
     align-items: center;
-    height: 48px;
+    height: 56px;
     margin: 0;
     padding: 2px;
     border: 1px solid var(--outline-low);
@@ -689,15 +689,15 @@
 
   .tabbar-plus-glyph {
     display: flex;
-    width: 10px;
-    height: 10px;
+    width: 16px;
+    height: 16px;
     color: var(--typography-title);
   }
 
   .tabbar-plus-glyph svg {
     display: block;
-    width: 10px;
-    height: 10px;
+    width: 16px;
+    height: 16px;
   }
 
   .side {

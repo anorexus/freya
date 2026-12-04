@@ -13,6 +13,7 @@ import {
   ledger as ledgerIcon,
   logout as logoutIcon,
   add as plusIcon,
+  addOutline,
   hamburger as hamburgerIcon,
   profile as profileIcon,
 } from "../assets/iconography/index.js";
@@ -42,7 +43,7 @@ function Icon({ svg }) {
 
 function PlusGlyph() {
   const uid = useId().replace(/:/g, "");
-  return <span className="tabbar-plus-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(plusIcon, uid) }} />;
+  return <span className="tabbar-plus-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(addOutline, uid) }} />;
 }
 
 export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen = false, onClose = () => {}, onLogIn = null, onSignOut = null, loginDisabled = false, user = null, showCreateLedger = false, onCreateLedger = null }) {
