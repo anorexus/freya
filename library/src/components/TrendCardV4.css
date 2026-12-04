@@ -157,6 +157,67 @@
   stroke-linejoin: round;
 }
 
+.st4-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--outline-medium);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.st4-pin {
+  position: absolute;
+  z-index: 2;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.st4-pin .chart-tip {
+  bottom: calc(100% + 10px);
+}
+
+.st4-when {
+  position: absolute;
+  bottom: calc(100% + 38px);
+  left: 50%;
+  color: var(--typography-tertiary);
+  font-family: var(--type-caption-m-family);
+  font-size: var(--type-caption-m-size);
+  font-weight: var(--type-caption-m-weight);
+  line-height: var(--type-caption-m-line);
+  letter-spacing: var(--type-caption-m-tracking);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.st4-pin.is-below .st4-when {
+  top: calc(100% + 12px);
+  bottom: auto;
+}
+
+.st4-pin.is-below .chart-tip {
+  top: calc(100% + 32px);
+  bottom: auto;
+}
+
+.st4-pin.is-start .chart-tip,
+.st4-pin.is-start .st4-when {
+  left: 0;
+  transform: none;
+}
+
+.st4-pin.is-end .chart-tip,
+.st4-pin.is-end .st4-when {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
 .st4-labels {
   display: flex;
   gap: 8px;
