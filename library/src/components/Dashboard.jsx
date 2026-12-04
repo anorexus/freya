@@ -6,6 +6,7 @@ const NO_PEOPLE = [];
 import { dashboard as dashboardIcon, scopeSvg } from "../assets/iconography/index.js";
 import { sampleTransactions } from "../cashflow.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
+import { DeletedToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
 import { CashflowCard } from "./CashflowCard.jsx";
@@ -65,6 +66,7 @@ export function Dashboard({
   notice,
   onSeeMore,
   onSave,
+  onDelete,
   addDisabled = false,
   loggedIn = false,
   onLogIn,
@@ -75,6 +77,9 @@ export function Dashboard({
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  const [editDraft, setEditDraft] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [deleted, setDeleted] = useState(false);
   useEffect(() => {
     function onAdd() {
       setLogOpen(true);
@@ -121,7 +126,7 @@ export function Dashboard({
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
           {loggedIn ? (
-            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => setLogOpen(true)}>Add transaction</Button>
+            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => { setEditDraft(null); setLogOpen(true); }}>Add transaction</Button>
           ) : (
             <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
           )}
@@ -170,10 +175,30 @@ export function Dashboard({
             wallets={wallets}
             today={today}
             onSeeMore={onSeeMore ?? (() => { window.location.hash = "transactions"; })}
+            onOpen={setDetail}
           />
         </section>
       </div>
-      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} onClose={() => setLogOpen(false)} onSave={onSave} />
+      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={onSave} />
+      <TransactionDetails
+        row={detail}
+        lines={linesFor(detail, transactions)}
+        categories={categories}
+        wallets={wallets}
+        onClose={() => setDetail(null)}
+        onDelete={async () => {
+          if (!detail?.transaction_id || !onDelete) return;
+          await onDelete(detail.transaction_id);
+          setDetail(null);
+          setDeleted(true);
+        }}
+        onEdit={() => {
+          setEditDraft(draftFromRow(detail, beneficiaries));
+          setDetail(null);
+          setLogOpen(true);
+        }}
+      />
+      {deleted ? <DeletedToast onDone={() => setDeleted(false)} /> : null}
     </main>
   );
 }

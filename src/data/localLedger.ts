@@ -26,8 +26,11 @@ export function loadSnapshot(): LedgerSnapshot {
   return snapshotFrom(stored.rows, stored.sample);
 }
 
-export function appendTransaction(current: StoredRow[], input: NewTransaction): StoredRow[] {
-  const transactionId = crypto.randomUUID();
+export function dropTransaction(current: StoredRow[], transactionId: string): StoredRow[] {
+  return current.filter((row) => row.transaction_id !== transactionId);
+}
+
+export function appendTransaction(current: StoredRow[], input: NewTransaction, transactionId: string = crypto.randomUUID()): StoredRow[] {
   return [
     ...current,
     ...input.lines.map((line) => ({

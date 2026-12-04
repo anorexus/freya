@@ -14,7 +14,8 @@ export function Transactions({ onMenu = () => {} }: { onMenu?: () => void }) {
       syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
       onSync={ledger.sync}
       syncDisabled={ledger.busy}
-      onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft)}
+      onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft, ledger.updateTransaction)}
+      onDelete={ledger.deleteTransaction}
       addDisabled={!ledger.schema.ok || ledger.busy}
       loggedIn={Boolean(ledger.session)}
       onLogIn={ledger.signIn}
