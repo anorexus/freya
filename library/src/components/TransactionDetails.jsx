@@ -1,0 +1,240 @@
+import { useEffect, useId, useRef } from "react";
+import { Notification } from "./Notification.jsx";
+import { scopeSvg } from "../assets/iconography/index.js";
+import bcaMark from "../assets/wallets/bca.svg";
+import cashMark from "../assets/wallets/cash.svg";
+import gopayMark from "../assets/wallets/gopay.png";
+import { formatRupiah } from "../money.js";
+import { Button, buttonIcons } from "./Button.jsx";
+import "./AddTransactionCardV2.css";
+
+const TYPES = [
+  { id: "EXPENSE", label: "Expense", icon: buttonIcons.expense },
+  { id: "INCOME", label: "Income", icon: buttonIcons.income },
+  { id: "TRANSFER", label: "Transfer", icon: buttonIcons.transfer },
+];
+
+function Glyph({ svg, className = "at2-glyph" }) {
+  const uid = useId().replace(/:/g, "");
+  return <span className={className} dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
+}
+
+function WalletMark({ id }) {
+  if (id === "bca") {
+    return (
+      <span className="at2-mark is-bca">
+        <img src={bcaMark} alt="" />
+      </span>
+    );
+  }
+  if (id === "gopay") {
+    return (
+      <span className="at2-mark is-gopay">
+        <img src={gopayMark} alt="" />
+      </span>
+    );
+  }
+  return (
+    <span className="at2-mark is-cash">
+      <img src={cashMark} alt="" />
+    </span>
+  );
+}
+
+function PersonMark({ empty = false }) {
+  return (
+    <span className={`at2-person${empty ? " is-empty" : ""}`} aria-hidden="true">
+      <Glyph svg={buttonIcons.user} className="at2-person-icon" />
+    </span>
+  );
+}
+
+function formatDate(date) {
+  return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+
+function peopleNames(value) {
+  return String(value || "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name && name.toLowerCase() !== "self");
+}
+
+export function DeletedToast({ onDone }) {
+  useEffect(() => {
+    const timer = setTimeout(onDone, 3200);
+    return () => clearTimeout(timer);
+    // shortcut: timer starts once per toast, parent clears it
+  }, []);
+  return (
+    <div className="td-toast">
+      <Notification tone="positive" title="Transaction deleted.">It was removed from this ledger.</Notification>
+    </div>
+  );
+}
+
+export function draftFromRow(row, beneficiaries = []) {
+  const names = String(row?.beneficiary || "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name && name.toLowerCase() !== "self");
+  const people = names
+    .map((name) => beneficiaries.find((person) => person.name === name)?.id)
+    .filter(Boolean);
+  const date = row.date;
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return {
+    transactionId: row.transaction_id,
+    type: row.type === "INCOME" || row.type === "TRANSFER" ? row.type : "EXPENSE",
+    amount: String(Math.round(Math.abs(row.amount || 0))),
+    name: row.name || "",
+    categoryL1: row.category_l1 || "",
+    categoryL2: row.category_l2 || "",
+    account: row.wallet_id || "",
+    toAccount: "",
+    date: `${date.getFullYear()}-${month}-${day}`,
+    notes: row.note || "",
+    people,
+  };
+}
+
+export function linesFor(row, transactions) {
+  if (!row) return [];
+  if (!row.transaction_id) return [row];
+  const lines = transactions.filter((item) => item.transaction_id === row.transaction_id);
+  return lines.length ? lines : [row];
+}
+
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit }) {
+  const titleId = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!row) return undefined;
+    function onKey(event) {
+      if (event.key === "Escape") onCloseRef.current?.();
+    }
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [row]);
+
+  if (!row) return null;
+
+  const receipt = lines?.length ? lines : [row];
+  const type = TYPES.some((item) => item.id === row.type) ? row.type : "EXPENSE";
+  const categoryName = row.category_l1 || "";
+  const color = categories.find((category) => category.l1 === categoryName)?.color ?? "#9E9E9E";
+  const title = row.name && row.name !== categoryName ? row.name : categoryName;
+  const account = wallets.find((wallet) => wallet.id === row.wallet_id);
+  const people = peopleNames(row.beneficiary);
+  const total = receipt.reduce((sum, line) => sum + (line.amount || 0), 0);
+  const skus = receipt.length > 1 ? receipt : [];
+
+  return (
+    <div className="at2-overlay" onMouseDown={onClose}>
+      <section
+        className="at2"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <header className="at2-nav">
+          <h2 id={titleId}>Transaction details</h2>
+          <Button variant="secondary" iconOnly className="at2-icon" icon={buttonIcons.delete} aria-label="Delete" onClick={onDelete} />
+          <Button variant="secondary" iconOnly className="at2-icon" icon={buttonIcons.edit} aria-label="Edit" onClick={onEdit} />
+          <Button variant="secondary" iconOnly className="at2-icon" icon={buttonIcons.closeBasic} aria-label="Close" onClick={onClose} />
+        </header>
+        <div className="at2-shell">
+          <div className="at2-amount is-details">
+            <span className="at2-swatch at2-cat" style={{ "--swatch": color }} />
+            <label className="is-filled">{formatRupiah(total)}</label>
+            <span className="at2-amount-name">{categoryName || "Transaction"}</span>
+          </div>
+          <div className="at2-well is-details">
+            {type === "TRANSFER" ? null : (
+              <>
+                <div className="at2-title-row">{title || "Transaction"}</div>
+                {row.note ? <p className="at2-detail-note">{row.note}</p> : null}
+                <div className="at2-rule" />
+              </>
+            )}
+            {type === "TRANSFER" ? (
+              <div className="at2-row">
+                <span>Account</span>
+                <span className="at2-value">
+                  {account ? <WalletMark id={account.id} /> : null}
+                  {account?.name || "Cash"}
+                </span>
+              </div>
+            ) : (
+              <>
+                {row.category_l2 ? (
+                  <>
+                    <div className="at2-row">
+                      <span>Sub-category</span>
+                      <span className="at2-value">{row.category_l2}</span>
+                    </div>
+                    <div className="at2-rule" />
+                  </>
+                ) : null}
+                <div className="at2-row">
+                  <span>Account</span>
+                  <span className="at2-value">
+                    {account ? <WalletMark id={account.id} /> : null}
+                    {account?.name || "Cash"}
+                  </span>
+                </div>
+              </>
+            )}
+            <div className="at2-rule" />
+            <div className="at2-row">
+              <span>Date</span>
+              <span className="at2-value">
+                <Glyph svg={buttonIcons.calendar} className="at2-chevron" />
+                {formatDate(row.date)}
+              </span>
+            </div>
+            {type === "EXPENSE" && people.length ? (
+              <>
+                <div className="at2-rule" />
+                <div className="at2-row">
+                  <span>Beneficiary</span>
+                  <span className="at2-value">
+                    <span className="at2-people">
+                      {people.slice(0, 2).map((name) => (
+                        <PersonMark key={name} />
+                      ))}
+                    </span>
+                    {people.length === 1 ? people[0] : `${people.length} people`}
+                  </span>
+                </div>
+              </>
+            ) : null}
+            {type === "EXPENSE" && skus.length ? (
+              <>
+                <div className="at2-rule" />
+                <div className="at2-row">
+                  <span>Receipt details</span>
+                </div>
+                {skus.map((line, index) => (
+                  <div className="at2-row" key={`${line.transaction_id || "sku"}-${index}`}>
+                    <span>{line.name || line.category_l1}</span>
+                    <span className="at2-value">{formatRupiah(line.amount)}</span>
+                  </div>
+                ))}
+              </>
+            ) : null}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -96,7 +96,7 @@ function AccountMark({ id }) {
   );
 }
 
-export function TransactionRow({ row, iconId, categories, wallets }) {
+export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
   const color = categoryColor(row.category_l1, categories);
   const credit = row.type === "INCOME";
   const category = row.category_l1 || "";
@@ -104,7 +104,7 @@ export function TransactionRow({ row, iconId, categories, wallets }) {
   const beneficiary = beneficiaryLabel(row.beneficiary);
   const account = wallets.find((wallet) => wallet.id === row.wallet_id) ?? wallets[0];
   return (
-    <button type="button" className="tx-row">
+    <button type="button" className="tx-row" onClick={() => onOpen?.(row)}>
       <div className="tx-main">
         <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: tintIcon(barsIcon, color, iconId) }} />
         <span className="tx-copy">
@@ -146,7 +146,7 @@ export function TransactionRow({ row, iconId, categories, wallets }) {
   );
 }
 
-export function TransactionListCard({ transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, grouped = false, sort = "newest", sortLabel = "" }) {
+export function TransactionListCard({ transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, onOpen, grouped = false, sort = "newest", sortLabel = "" }) {
   const baseId = useId().replace(/:/g, "");
   const rows = sortedRows(rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT), sort);
 
@@ -162,7 +162,7 @@ export function TransactionListCard({ transactions, categories = CATEGORIES, wal
         </header>
         <div className="tx-list">
           {rows.map((row, index) => (
-            <TransactionRow key={`${dayKey(row.date)}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${index}`} categories={categories} wallets={wallets} />
+            <TransactionRow key={`${dayKey(row.date)}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${index}`} categories={categories} wallets={wallets} onOpen={onOpen} />
           ))}
         </div>
       </article>
@@ -183,7 +183,7 @@ export function TransactionListCard({ transactions, categories = CATEGORIES, wal
             </header>
             <div className="tx-list">
               {rows.map((row, index) => (
-                <TransactionRow key={`${dayKey(row.date)}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-sort-${index}`} categories={categories} wallets={wallets} />
+                <TransactionRow key={`${dayKey(row.date)}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-sort-${index}`} categories={categories} wallets={wallets} onOpen={onOpen} />
               ))}
             </div>
           </>
@@ -210,7 +210,7 @@ export function TransactionListCard({ transactions, categories = CATEGORIES, wal
           </header>
           <div className="tx-list">
             {group.rows.map((row, index) => (
-              <TransactionRow key={`${group.key}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${group.key}-${index}`} categories={categories} wallets={wallets} />
+              <TransactionRow key={`${group.key}-${row.category_l1}-${index}`} row={row} iconId={`${baseId}-${group.key}-${index}`} categories={categories} wallets={wallets} onOpen={onOpen} />
             ))}
           </div>
         </article>

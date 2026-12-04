@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Transaction details
+
+- Open a transaction to see its lines, then edit or delete it from the dashboard and the transactions page.
+- Delete and edit write back to the sheet, the simulation ledger, or the local ledger.
+
 ## 2026-12-04 — Trend hover tip
 
 - Hover the expense trend to see that point’s date and signed total.

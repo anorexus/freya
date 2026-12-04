@@ -7,6 +7,7 @@ import { transactions as transactionsIcon, searchBasic as searchIcon, scopeSvg }
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
+import { DeletedToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { monthOffsetFor } from "./Dashboard.jsx";
 import { Button, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
@@ -125,6 +126,7 @@ export function Transactions({
   onSync,
   syncDisabled = false,
   onSave,
+  onDelete,
   addDisabled = false,
   loggedIn = false,
   onLogIn,
@@ -135,6 +137,9 @@ export function Transactions({
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  const [editDraft, setEditDraft] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [deleted, setDeleted] = useState(false);
   useEffect(() => {
     function onAdd() {
       if (!loggedIn && onLogIn) {
@@ -196,7 +201,7 @@ export function Transactions({
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
           {loggedIn ? (
-            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => setLogOpen(true)}>Add transaction</Button>
+            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => { setEditDraft(null); setLogOpen(true); }}>Add transaction</Button>
           ) : (
             <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
           )}
@@ -240,9 +245,28 @@ export function Transactions({
             <WalletDropdown className="tx-filter" wallets={filterWallets} value={walletId} onChange={setWalletId} />
           </div>
         </div>
-        <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} />
+        <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />
       </div>
-      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} onClose={() => setLogOpen(false)} onSave={onSave} />
+      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={onSave} />
+      <TransactionDetails
+        row={detail}
+        lines={linesFor(detail, transactions)}
+        categories={categories}
+        wallets={wallets}
+        onClose={() => setDetail(null)}
+        onDelete={async () => {
+          if (!detail?.transaction_id || !onDelete) return;
+          await onDelete(detail.transaction_id);
+          setDetail(null);
+          setDeleted(true);
+        }}
+        onEdit={() => {
+          setEditDraft(draftFromRow(detail, beneficiaries));
+          setDetail(null);
+          setLogOpen(true);
+        }}
+      />
+      {deleted ? <DeletedToast onDone={() => setDeleted(false)} /> : null}
     </main>
   );
 }

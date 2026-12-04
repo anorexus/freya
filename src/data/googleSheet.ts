@@ -53,8 +53,7 @@ export function sheetUrl(id: string): string {
   return `https://docs.google.com/spreadsheets/d/${id}`;
 }
 
-export function transactionRows(input: NewTransaction): StoredRow[] {
-  const transactionId = crypto.randomUUID();
+export function transactionRows(input: NewTransaction, transactionId: string = crypto.randomUUID()): StoredRow[] {
   return input.lines.map((line) => ({
     transaction_id: transactionId,
     date: input.date,
@@ -261,6 +260,20 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     beneficiaryHeaders: headerCells(beneficiaries[0]),
     beneficiaryRows: bodyRows(beneficiaries),
   };
+}
+
+export async function deleteSheetRows(accessToken: string, spreadsheetId: string, rowNumbers: number[]) {
+  if (!rowNumbers.length) return;
+  const sheetId = await transactionsSheetId(accessToken, spreadsheetId);
+  const requests = [...rowNumbers].sort((a, b) => b - a).map((row) => ({
+    deleteDimension: {
+      range: { sheetId, dimension: "ROWS", startIndex: row - 1, endIndex: row },
+    },
+  }));
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+    method: "POST",
+    body: JSON.stringify({ requests }),
+  });
 }
 
 export async function appendTransactions(accessToken: string, spreadsheetId: string, rows: StoredRow[]) {

@@ -2,10 +2,10 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { clearSession, readSession, refreshProfile, signInWithGoogle, tokenIncludesDriveFile, type GoogleSession } from "../auth/google";
 import { buildSeed } from "../domain/seed";
 import { todayISO } from "../domain/money";
-import type { NewTransaction, RowIssue } from "../domain/types";
+import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
-import { appendTransactions, clearSheetLink, createFreyaSheet, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, writeSheetLink, type LedgerCandidate, type SheetLink } from "../data/googleSheet";
-import { appendTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, writeSimulation, type LedgerSnapshot } from "../data/localLedger";
+import { appendTransactions, clearSheetLink, createFreyaSheet, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, writeSheetLink, type LedgerCandidate, type SheetLink } from "../data/googleSheet";
+import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, writeSimulation, type LedgerSnapshot } from "../data/localLedger";
 import { SIMULATION_REVISION, SIMULATION_ROWS, simulationSnapshot } from "../data/simulationLedger";
 
 export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "settings";
@@ -27,6 +27,8 @@ type LedgerState = LedgerSnapshot & {
   setLogOpen: (open: boolean) => void;
   sync: () => void;
   addTransaction: (input: NewTransaction | NewTransaction[]) => void;
+  deleteTransaction: (transactionId: string) => Promise<void>;
+  updateTransaction: (transactionId: string, input: NewTransaction | NewTransaction[]) => Promise<void>;
   clearLedger: () => void;
   loadSample: () => void;
   signIn: () => void;
@@ -224,7 +226,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           }
           setBusy(true);
           setAuthError(null);
-          appendTransactions(session.accessToken, sheet.id, inputs.flatMap(transactionRows))
+          appendTransactions(session.accessToken, sheet.id, inputs.flatMap((item) => transactionRows(item)))
             .then(() => pullSheet(session.accessToken, sheet))
             .then(() => {
               setView("dashboard");
@@ -239,6 +241,78 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         setSnapshot(snapshotFrom(next, false));
         setView("dashboard");
         setLogOpen(false);
+      },
+      deleteTransaction: async (transactionId: string) => {
+        if (gate === "simulation") {
+          const next = dropTransaction(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS), transactionId);
+          writeSimulation(SIMULATION_REVISION, next);
+          setSnapshot(simulationSnapshot(next));
+          return;
+        }
+        if (sheet) {
+          if (!session) {
+            setAuthError("Sign in again before deleting.");
+            return;
+          }
+          const rowNumbers = snapshot.rows.filter((row) => row.transactionId === transactionId).map((row) => row.rowNumber);
+          setBusy(true);
+          setAuthError(null);
+          try {
+            await deleteSheetRows(session.accessToken, sheet.id, rowNumbers);
+            await pullSheet(session.accessToken, sheet);
+          } catch (error: unknown) {
+            setAuthError(error instanceof Error ? error.message : "Could not delete the transaction.");
+            throw error;
+          } finally {
+            setBusy(false);
+          }
+          return;
+        }
+        const stored = readStored();
+        const next = dropTransaction(stored.rows, transactionId);
+        replaceLedger(next, false);
+        setSnapshot(snapshotFrom(next, false));
+      },
+      updateTransaction: async (transactionId: string, input: NewTransaction | NewTransaction[]) => {
+        const inputs = Array.isArray(input) ? input : [input];
+        const write = (rows: StoredRow[]) => {
+          const rest = dropTransaction(rows, transactionId);
+          if (inputs.length === 1) return appendTransaction(rest, inputs[0], transactionId);
+          return inputs.reduce((current, item) => appendTransaction(current, item), rest);
+        };
+        if (gate === "simulation") {
+          const next = write(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
+          writeSimulation(SIMULATION_REVISION, next);
+          setSnapshot(simulationSnapshot(next));
+          return;
+        }
+        if (sheet) {
+          if (!session) {
+            setAuthError("Sign in again before saving.");
+            return;
+          }
+          const rowNumbers = snapshot.rows.filter((row) => row.transactionId === transactionId).map((row) => row.rowNumber);
+          setBusy(true);
+          setAuthError(null);
+          try {
+            await deleteSheetRows(session.accessToken, sheet.id, rowNumbers);
+            const rows = inputs.length === 1
+              ? transactionRows(inputs[0], transactionId)
+              : inputs.flatMap((item) => transactionRows(item));
+            await appendTransactions(session.accessToken, sheet.id, rows);
+            await pullSheet(session.accessToken, sheet);
+          } catch (error: unknown) {
+            setAuthError(error instanceof Error ? error.message : "Could not update the transaction.");
+            throw error;
+          } finally {
+            setBusy(false);
+          }
+          return;
+        }
+        const stored = readStored();
+        const next = write(stored.rows);
+        replaceLedger(next, false);
+        setSnapshot(snapshotFrom(next, false));
       },
       clearLedger: () => {
         if (sheet) return;

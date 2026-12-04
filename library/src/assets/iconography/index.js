@@ -16,6 +16,8 @@ export { default as transferBasic } from "./type=basic, variants=transfer.svg?ra
 export { default as expenseBasic } from "./type=basic, variants=expense.svg?raw";
 export { default as incomeBasic } from "./type=basic, variants=income.svg?raw";
 export { default as close } from "./type=basic, variants=close.svg?raw";
+export { default as deleteBasic } from "./type=basic, variants=delete.svg?raw";
+export { default as edit } from "./type=basic, variants=edit.svg?raw";
 export { default as menu } from "./type=basic, variants=menu.svg?raw";
 export { default as trendUp } from "./type=basic, variants=trend_up.svg?raw";
 export { default as trendDown } from "./type=basic, variants=trend_down.svg?raw";

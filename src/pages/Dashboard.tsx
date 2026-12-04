@@ -18,6 +18,7 @@ export type LibraryDraft = {
   fromName?: string;
   toName?: string;
   people: string[];
+  transactionId?: string;
 };
 
 export function Dashboard({ onMenu = () => {} }: { onMenu?: () => void }) {
@@ -41,7 +42,8 @@ export function Dashboard({ onMenu = () => {} }: { onMenu?: () => void }) {
       syncDisabled={ledger.busy}
       notice={notice}
       onSeeMore={() => ledger.setView("transactions")}
-      onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft)}
+      onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft, ledger.updateTransaction)}
+      onDelete={ledger.deleteTransaction}
       addDisabled={!ledger.schema.ok || ledger.busy}
       loggedIn={Boolean(ledger.session)}
       onLogIn={ledger.signIn}
@@ -63,6 +65,8 @@ export function toLibraryRow(row: ParsedRow) {
     name: row.itemName || row.categoryL1,
     note: row.notes,
     beneficiary: row.beneficiary,
+    category_l2: row.categoryL2,
+    transaction_id: row.transactionId,
   };
 }
 
@@ -104,13 +108,24 @@ function walletName(id: string) {
   return id;
 }
 
-export function saveDraft(addTransaction: (input: NewTransaction | NewTransaction[]) => void, draft: LibraryDraft) {
+export function saveDraft(
+  addTransaction: (input: NewTransaction | NewTransaction[]) => void,
+  draft: LibraryDraft,
+  updateTransaction?: (transactionId: string, input: NewTransaction | NewTransaction[]) => Promise<void>,
+) {
   const amount = Number(draft.amount);
   if (!Number.isFinite(amount) || amount <= 0) return;
+  const save = (input: NewTransaction | NewTransaction[]) => {
+    if (draft.transactionId && updateTransaction) {
+      void updateTransaction(draft.transactionId, input);
+      return;
+    }
+    addTransaction(input);
+  };
   if (draft.type === "TRANSFER") {
     if (!draft.toAccount || draft.toAccount === draft.account) return;
     const shared = { date: draft.date, type: "TRANSFER" as const, notes: draft.notes, beneficiary: "" };
-    addTransaction([
+    save([
       {
         ...shared,
         walletId: draft.account,
@@ -125,7 +140,7 @@ export function saveDraft(addTransaction: (input: NewTransaction | NewTransactio
     return;
   }
   if (draft.type !== "INCOME" && draft.type !== "EXPENSE") return;
-  addTransaction({
+  save({
     date: draft.date,
     type: draft.type,
     notes: draft.notes,

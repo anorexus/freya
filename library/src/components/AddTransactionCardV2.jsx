@@ -135,7 +135,7 @@ function freshDraft(wallets, categories = CATEGORIES) {
   };
 }
 
-export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, categories = CATEGORIES, beneficiaries = PEOPLE }) {
+export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, categories = CATEGORIES, beneficiaries = PEOPLE, heading = "Add transaction", initial = null }) {
   const titleId = useId();
   const dialog = typeof open === "boolean";
   const onCloseRef = useRef(onClose);
@@ -156,13 +156,15 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const [query, setQuery] = useState("");
   const [openGroups, setOpenGroups] = useState(() => new Set());
   const [draft, setDraft] = useState(() => freshDraft(wallets));
+  const initialRef = useRef(initial);
+  initialRef.current = initial;
 
   useEffect(() => {
     if (!dialog || !open) return undefined;
     setPage("form");
     setDateOpen(false);
     setQuery("");
-    setDraft(freshDraft(walletsRef.current, categoriesRef.current));
+    setDraft(initialRef.current ?? freshDraft(walletsRef.current, categoriesRef.current));
     function onKey(event) {
       if (event.key !== "Escape") return;
       if (dateOpenRef.current) {
@@ -255,7 +257,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   });
 
   const titles = {
-    form: "Add transaction",
+    form: heading,
     category: "Select category",
     account: "Select accounts",
     beneficiary: "Select beneficiaries",
@@ -515,7 +517,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
             <div className="at2-footer">
               <Button variant="primary" icon={buttonIcons.add} className="at2-save" type="submit">
-                Add transaction
+                {heading === "Edit transaction" ? "Save" : "Add transaction"}
               </Button>
             </div>
           </>
