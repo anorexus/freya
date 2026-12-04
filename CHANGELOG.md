@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Account balances
+
+- Show each account balance in full rupiah, largest first, without wrapping.
+- Read wallet headers such as `balance`, `saldo`, and `colour`, and parse the amount the same way as other sheet cells.
+- Treat the accounts screen as part of the library layout.
+
 ## 2026-12-04 — Accounts and wallet color
 
 - Rebuild the accounts screen from the open ledger, and give each wallet a color from the sheet.

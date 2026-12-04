@@ -1,3 +1,5 @@
+import { parseAmount } from "../domain/parse";
+
 export type WalletOption = {
   id: string;
   name: string;
@@ -11,15 +13,14 @@ export type WalletOption = {
 
 /** Parses `Assets_Wallets` rows into wallet options, skipping rows without a name or id. */
 export function walletsFromSheet(headers: string[], rows: string[][]): WalletOption[] {
-  const index = (name: string) => headers.indexOf(name);
-  const idIndex = index("asset_id");
-  const nameIndex = index("name");
-  const classIndex = index("asset_class");
-  const valueIndex = index("current_value");
-  const updatedIndex = index("last_updated");
-  const notesIndex = index("notes");
-  const logoIndex = index("logo");
-  const colorIndex = index("color");
+  const idIndex = headerIndex(headers, ["asset_id"]);
+  const nameIndex = headerIndex(headers, ["name"]);
+  const classIndex = headerIndex(headers, ["asset_class"]);
+  const valueIndex = headerIndex(headers, ["current_value", "balance", "saldo"]);
+  const updatedIndex = headerIndex(headers, ["last_updated"]);
+  const notesIndex = headerIndex(headers, ["notes"]);
+  const logoIndex = headerIndex(headers, ["logo"]);
+  const colorIndex = headerIndex(headers, ["color", "colour"]);
   if (nameIndex < 0 && idIndex < 0) return [];
 
   const wallets: WalletOption[] = [];
@@ -27,7 +28,7 @@ export function walletsFromSheet(headers: string[], rows: string[][]): WalletOpt
     const name = cell(row, nameIndex);
     const id = cell(row, idIndex) || name;
     if (!id && !name) continue;
-    const rawValue = Number(cell(row, valueIndex).replace(/,/g, ""));
+    const rawValue = parseAmount(cell(row, valueIndex));
     wallets.push({
       id,
       name: name || id,
@@ -40,6 +41,15 @@ export function walletsFromSheet(headers: string[], rows: string[][]): WalletOpt
     });
   }
   return wallets;
+}
+
+function headerIndex(headers: string[], names: string[]): number {
+  const normalized = headers.map((header) => header.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  for (const name of names) {
+    const index = normalized.indexOf(name);
+    if (index >= 0) return index;
+  }
+  return -1;
 }
 
 function cell(row: string[], index: number): string {
