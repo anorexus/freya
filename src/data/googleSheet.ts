@@ -320,7 +320,7 @@ function categoryRows(): string[][] {
 }
 
 function walletRows(): string[][] {
-  return [["cash", "Main Cash", "Cash", "0", "", ""]];
+  return [["cash", "Main Cash", "Cash", "0", "", "", "#4CAF50"]];
 }
 
 function sheetRange(tab: string): string {

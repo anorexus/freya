@@ -3,6 +3,7 @@ import { Categories } from "./pages/Categories";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Accounts } from "../library/src/components/Accounts.jsx";
+import { toLibraryRow } from "./pages/Dashboard";
 import { LogDialog } from "./components/LogDialog";
 import { Shell } from "./components/Shell";
 import { Sidebar as LibrarySidebar } from "../library/src/components/Sidebar.jsx";
@@ -172,7 +173,7 @@ function Frame() {
       {ledger.view === "transactions" ? (
         <Transactions onMenu={() => setMenuOpen(true)} />
       ) : ledger.view === "accounts" ? (
-        <Accounts onMenu={() => setMenuOpen(true)} />
+        <Accounts onMenu={() => setMenuOpen(true)} transactions={ledger.rows.map(toLibraryRow)} wallets={ledger.wallets} />
       ) : ledger.view === "system" ? (
         <DesignSystem onMenu={() => setMenuOpen(true)} />
       ) : (

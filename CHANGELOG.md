@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Accounts and wallet color
+
+- Rebuild the accounts screen from the open ledger, and give each wallet a color from the sheet.
+- Share one segment bar for the monthly expense breakdown, and drop the primary button’s icon badge.
+
 ## 2026-12-04 — Mobile tab bar
 
 - Hide the floating add button on a phone and use the tab bar’s outline plus instead.
