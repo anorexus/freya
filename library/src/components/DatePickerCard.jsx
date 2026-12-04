@@ -16,8 +16,94 @@ function monthLabel(date) {
   return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 }
 
+const TIME_MASK = "##:##";
+const DATE_MASK = "## / ## / ####";
+
 function fieldLabel(date) {
-  return `${date.getMonth() + 1} / ${date.getDate()} / ${date.getFullYear()}`;
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${month} / ${day} / ${date.getFullYear()}`;
+}
+
+function timeLabel(date) {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function parseTime(text) {
+  const match = text.trim().match(/^(\d{2}):(\d{2})$/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return { hours, minutes };
+}
+
+function maskSlots(template) {
+  const slots = [];
+  for (let index = 0; index < template.length; index += 1) if (template[index] === "#") slots.push(index);
+  return slots;
+}
+
+function formatMask(template, digits) {
+  let index = 0;
+  return template.replace(/#/g, () => digits[index++] ?? "0");
+}
+
+function slotAt(slots, caret) {
+  const found = slots.findIndex((pos) => pos >= caret);
+  return found === -1 ? slots.length - 1 : found;
+}
+
+function slotBefore(slots, caret) {
+  let index = -1;
+  for (let i = 0; i < slots.length; i += 1) if (slots[i] < caret) index = i;
+  return index;
+}
+
+function editMask(event, template, current, accept, apply) {
+  const input = event.currentTarget;
+  const slots = maskSlots(template);
+  if (event.key === "Enter") {
+    input.blur();
+    return;
+  }
+  const digit = /^\d$/.test(event.key);
+  if (!digit && event.key !== "Backspace") {
+    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  const chars = current.replace(/\D/g, "").padStart(slots.length, "0").slice(-slots.length).split("");
+  if (digit) {
+    const index = slotAt(slots, input.selectionStart);
+    chars[index] = event.key;
+    const next = formatMask(template, chars.join(""));
+    if (!accept(next)) return;
+    apply(next);
+    const caret = slots[index + 1] ?? template.length;
+    requestAnimationFrame(() => input.setSelectionRange(caret, caret));
+    return;
+  }
+  const index = slotBefore(slots, input.selectionStart);
+  if (index < 0) return;
+  chars[index] = "0";
+  const next = formatMask(template, chars.join(""));
+  if (!accept(next)) return;
+  apply(next);
+  requestAnimationFrame(() => input.setSelectionRange(slots[index], slots[index]));
+}
+
+function pasteMask(text, template, accept, apply) {
+  const slots = maskSlots(template);
+  const next = formatMask(template, text.replace(/\D/g, "").slice(0, slots.length).padStart(slots.length, "0"));
+  if (!accept(next)) return;
+  apply(next);
+}
+
+function withTime(date, time) {
+  const next = startOfDay(date);
+  next.setHours(time.hours, time.minutes, 0, 0);
+  return next;
 }
 
 function parseField(text) {
@@ -49,11 +135,14 @@ function weeksFor(cursor) {
 }
 
 export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCancel }) {
-  const initial = startOfDay(value ?? defaultValue);
+  const source = value ?? defaultValue;
+  const initial = withTime(source, { hours: source.getHours(), minutes: source.getMinutes() });
   const [committed, setCommitted] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [cursor, setCursor] = useState(new Date(initial.getFullYear(), initial.getMonth(), 1));
   const [field, setField] = useState(fieldLabel(initial));
+  const [time, setTime] = useState({ hours: initial.getHours(), minutes: initial.getMinutes() });
+  const [timeField, setTimeField] = useState(timeLabel(initial));
 
   const shown = value ? startOfDay(value) : committed;
   const selected = value ? shown : draft;
@@ -78,19 +167,47 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
     choose(next);
   }
 
+  function commitTime() {
+    const next = parseTime(timeField);
+    if (!next) {
+      setTimeField(timeLabel(withTime(selected, time)));
+      return;
+    }
+    setTime(next);
+    setTimeField(timeLabel(withTime(selected, next)));
+  }
+
+  function editTime(event) {
+    editMask(event, TIME_MASK, timeField, parseTime, (next) => {
+      setTimeField(next);
+      setTime(parseTime(next));
+    });
+  }
+
+  function editDate(event) {
+    editMask(event, DATE_MASK, field, parseField, (next) => {
+      setField(next);
+      choose(parseField(next));
+    });
+  }
+
   function cancel() {
     if (value === undefined) {
       setDraft(committed);
       setField(fieldLabel(committed));
+      setTime({ hours: committed.getHours(), minutes: committed.getMinutes() });
+      setTimeField(timeLabel(committed));
       focusMonth(committed);
     }
     onCancel?.();
   }
 
   function apply() {
-    const next = parseField(field) ?? selected;
+    const next = withTime(parseField(field) ?? selected, parseTime(timeField) ?? time);
     if (value === undefined) setCommitted(next);
     setField(fieldLabel(next));
+    setTime({ hours: next.getHours(), minutes: next.getMinutes() });
+    setTimeField(timeLabel(next));
     onApply?.(next);
   }
 
@@ -119,14 +236,38 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
         </header>
         <div className="dp-tools">
           <input
+            className="dp-field dp-time"
+            aria-label="Time"
+            inputMode="numeric"
+            maxLength={5}
+            value={timeField}
+            onChange={() => {}}
+            onBlur={commitTime}
+            onPaste={(event) => {
+              event.preventDefault();
+              pasteMask(event.clipboardData.getData("text"), TIME_MASK, parseTime, (next) => {
+                setTimeField(next);
+                setTime(parseTime(next));
+              });
+            }}
+            onKeyDown={editTime}
+          />
+          <input
             className="dp-field"
             aria-label="Date"
+            inputMode="numeric"
+            maxLength={DATE_MASK.length}
             value={field}
-            onChange={(event) => setField(event.target.value)}
+            onChange={() => {}}
             onBlur={commitField}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur();
+            onPaste={(event) => {
+              event.preventDefault();
+              pasteMask(event.clipboardData.getData("text"), DATE_MASK, parseField, (next) => {
+                setField(next);
+                choose(parseField(next));
+              });
             }}
+            onKeyDown={editDate}
           />
           <Button
             variant="secondary"

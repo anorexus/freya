@@ -3,7 +3,8 @@ import { Categories } from "./pages/Categories";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Accounts } from "../library/src/components/Accounts.jsx";
-import { toLibraryRow } from "./pages/Dashboard";
+import { formatSynced } from "./domain/money";
+import { saveDraft, toLibraryRow, type LibraryDraft } from "./pages/Dashboard";
 import { LogDialog } from "./components/LogDialog";
 import { Shell } from "./components/Shell";
 import { Sidebar as LibrarySidebar } from "../library/src/components/Sidebar.jsx";
@@ -173,7 +174,20 @@ function Frame() {
       {ledger.view === "transactions" ? (
         <Transactions onMenu={() => setMenuOpen(true)} />
       ) : ledger.view === "accounts" ? (
-        <Accounts onMenu={() => setMenuOpen(true)} transactions={ledger.rows.map(toLibraryRow)} wallets={ledger.wallets} />
+        <Accounts
+          onMenu={() => setMenuOpen(true)}
+          transactions={ledger.rows.map(toLibraryRow)}
+          wallets={ledger.wallets}
+          syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
+          onSync={ledger.sync}
+          syncDisabled={ledger.busy}
+          onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft, ledger.updateTransaction)}
+          addDisabled={!ledger.schema.ok || ledger.busy}
+          loggedIn={Boolean(ledger.session)}
+          onLogIn={ledger.signIn}
+          categories={ledger.categories}
+          beneficiaries={ledger.beneficiaries}
+        />
       ) : ledger.view === "system" ? (
         <DesignSystem onMenu={() => setMenuOpen(true)} />
       ) : (

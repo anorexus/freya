@@ -1,10 +1,16 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { CATEGORIES } from "../../../src/data/categories.ts";
+
+/** @type {{ id: string, name: string }[]} */
+const NO_PEOPLE = [];
 import { wallet as walletIcon, scopeSvg } from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
+import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
+import { ActionToast } from "./TransactionDetails.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
 import { SegmentBar } from "./SegmentBar.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
@@ -38,8 +44,34 @@ function accountsFrom(wallets) {
   }));
 }
 
-export function Accounts({ onMenu = () => {}, transactions: transactionsProp, wallets }) {
+export function Accounts({
+  onMenu = () => {},
+  transactions: transactionsProp,
+  wallets,
+  syncedLabel = "Synced 22 Nov 2026, 08:33",
+  onSync,
+  syncDisabled = false,
+  onSave,
+  addDisabled = false,
+  loggedIn = false,
+  onLogIn,
+  categories = CATEGORIES,
+  beneficiaries = NO_PEOPLE,
+}) {
   const iconUid = useId().replace(/:/g, "");
+  const [logOpen, setLogOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+  useEffect(() => {
+    function onAdd() {
+      if (!loggedIn && onLogIn) {
+        onLogIn();
+        return;
+      }
+      setLogOpen(true);
+    }
+    window.addEventListener("freya-add-transaction", onAdd);
+    return () => window.removeEventListener("freya-add-transaction", onAdd);
+  }, [loggedIn, onLogIn]);
   const transactions = transactionsProp ?? sampleTransactions();
   const accounts = accountsFrom(wallets);
   const total = accounts.reduce((sum, account) => sum + account.balance, 0);
@@ -55,6 +87,20 @@ export function Accounts({ onMenu = () => {}, transactions: transactionsProp, wa
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(walletIcon, iconUid) }} />
           Accounts
         </h1>
+        <div className="dash-actions">
+          <div className="dash-sync">
+            <p>
+              <span className="dash-dot" />
+              {syncedLabel}
+            </p>
+            <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
+          </div>
+          {loggedIn ? (
+            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => setLogOpen(true)}>Add transaction</Button>
+          ) : (
+            <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
+          )}
+        </div>
       </header>
       <div className="dash-content">
         <TrendCardV4 transactions={transactions} kind="wealth" detail={`From ${accounts.length} wallets`} />
@@ -88,6 +134,19 @@ export function Accounts({ onMenu = () => {}, transactions: transactionsProp, wa
           </ul>
         </article>
       </div>
+      <AddTransactionCardV2
+        open={logOpen}
+        wallets={wallets?.length ? wallets : ACCOUNTS}
+        categories={categories}
+        beneficiaries={beneficiaries}
+        heading="Add transaction"
+        onClose={() => setLogOpen(false)}
+        onSave={async (draft) => {
+          await onSave?.(draft);
+          setToast("Added !");
+        }}
+      />
+      {toast ? <ActionToast onDone={() => setToast(null)}>{toast}</ActionToast> : null}
     </main>
   );
 }

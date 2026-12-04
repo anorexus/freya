@@ -7,9 +7,9 @@ import { transactions as transactionsIcon, searchBasic as searchIcon, scopeSvg }
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
-import { DeletedToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
+import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { monthOffsetFor } from "./Dashboard.jsx";
-import { Button, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
+import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
 import "./Dashboard.css";
@@ -66,8 +66,7 @@ function SortDropdown({ value, onChange }) {
       <Button variant="dropdown" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen((current) => !current)}>
         {value === "newest" ? "Sort by" : label}
       </Button>
-      {open ? (
-        <ul className="fy-wallet-menu tx-filter-menu" role="listbox">
+      <DropMenu open={open} className="tx-filter-menu">
           {SORTS.map(([id, name]) => (
             <li key={id}>
               <button type="button" role="option" aria-selected={id === value} onClick={() => choose(id)}>
@@ -75,8 +74,7 @@ function SortDropdown({ value, onChange }) {
               </button>
             </li>
           ))}
-        </ul>
-      ) : null}
+      </DropMenu>
     </div>
   );
 }
@@ -98,8 +96,7 @@ function CategoryDropdown({ categories, value, onChange }) {
       <Button variant="dropdown" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen((current) => !current)}>
         {label}
       </Button>
-      {open ? (
-        <ul className="fy-wallet-menu tx-filter-menu" role="listbox">
+      <DropMenu open={open} className="tx-filter-menu">
           <li>
             <button type="button" role="option" aria-selected={value === "all"} onClick={() => choose("all")}>
               All categories
@@ -112,8 +109,7 @@ function CategoryDropdown({ categories, value, onChange }) {
               </button>
             </li>
           ))}
-        </ul>
-      ) : null}
+      </DropMenu>
     </div>
   );
 }
@@ -139,7 +135,7 @@ export function Transactions({
   const [logOpen, setLogOpen] = useState(false);
   const [editDraft, setEditDraft] = useState(null);
   const [detail, setDetail] = useState(null);
-  const [deleted, setDeleted] = useState(false);
+  const [toast, setToast] = useState(null);
   useEffect(() => {
     function onAdd() {
       if (!loggedIn && onLogIn) {
@@ -247,7 +243,11 @@ export function Transactions({
         </div>
         <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />
       </div>
-      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={onSave} />
+      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={async (draft) => {
+        const adding = !editDraft;
+        await onSave?.(draft);
+        if (adding) setToast("Added !");
+      }} />
       <TransactionDetails
         row={detail}
         lines={linesFor(detail, transactions)}
@@ -258,7 +258,7 @@ export function Transactions({
           if (!detail?.transaction_id || !onDelete) return;
           await onDelete(detail.transaction_id);
           setDetail(null);
-          setDeleted(true);
+          setToast("Deleted !");
         }}
         onEdit={() => {
           setEditDraft(draftFromRow(detail, beneficiaries));
@@ -266,7 +266,7 @@ export function Transactions({
           setLogOpen(true);
         }}
       />
-      {deleted ? <DeletedToast onDone={() => setDeleted(false)} /> : null}
+      {toast ? <ActionToast onDone={() => setToast(null)}>{toast}</ActionToast> : null}
     </main>
   );
 }

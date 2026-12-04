@@ -23,8 +23,8 @@ import "./Sidebar.css";
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon, key: "D" },
-  { id: "transactions", label: "Transaction", icon: transactionsIcon, key: "T" },
-  { id: "accounts", label: "Wallets", icon: walletIcon, key: "W" },
+  { id: "transactions", label: "Transactions", icon: transactionsIcon, key: "T" },
+  { id: "accounts", label: "Accounts", icon: walletIcon, key: "W" },
   { id: "system", label: "Library", icon: systemIcon, key: "L" },
 ];
 
@@ -32,7 +32,7 @@ const TABS = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon },
   { id: "transactions", label: "Transactions", icon: hamburgerIcon },
   { id: "add", label: "Add transaction" },
-  { id: "accounts", label: "Wallets", icon: walletIcon },
+  { id: "accounts", label: "Accounts", icon: walletIcon },
   { id: "settings", label: "Profile", icon: profileIcon },
 ];
 

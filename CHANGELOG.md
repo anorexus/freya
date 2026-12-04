@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Time, accounts add, and toasts
+
+- Let the date picker set a time, with masked date and time entry.
+- Add and sync from the accounts page, and show a short toast after adding or deleting.
+- Rename the nav labels to Transactions and Accounts, and animate the filter menus.
+
 ## 2026-12-04 — Narrower add card
 
 - Cap the add-transaction card at 640px so it sits tighter on the page.

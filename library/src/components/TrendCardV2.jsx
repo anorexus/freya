@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button, buttonIcons, useDismiss } from "./Button.jsx";
+import { Button, DropMenu, buttonIcons, useDismiss } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { formatTrend } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
@@ -152,8 +152,7 @@ export function TrendCardV2({ transactions, today = new Date(), kind = "expense"
             <Button variant="dropdown" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
               {RANGES.find(([id]) => id === range)[1]}
             </Button>
-            {open ? (
-              <ul className="fy-wallet-menu" role="listbox">
+            <DropMenu open={open}>
                 {RANGES.map(([id, label]) => (
                   <li key={id}>
                     <button
@@ -171,8 +170,7 @@ export function TrendCardV2({ transactions, today = new Date(), kind = "expense"
                     </button>
                   </li>
                 ))}
-              </ul>
-            ) : null}
+            </DropMenu>
           </div>
         )}
       </header>
