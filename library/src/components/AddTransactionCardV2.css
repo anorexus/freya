@@ -20,7 +20,7 @@
 .at2 {
   display: flex;
   flex-direction: column;
-  width: min(720px, 100%);
+  width: min(640px, 100%);
   height: min(1024px, calc(100dvh - 96px));
   max-height: calc(100dvh - 96px);
   margin: auto;

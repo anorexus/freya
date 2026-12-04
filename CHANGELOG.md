@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 — Narrower add card
+
+- Cap the add-transaction card at 640px so it sits tighter on the page.
+
 ## 2026-12-04 — Transaction details
 
 - Open a transaction to see its lines, then edit or delete it from the dashboard and the transactions page.
