@@ -34,6 +34,22 @@ function todayIso() {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+function nowTime() {
+  const date = new Date();
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function dateWithTime(iso, time) {
+  const date = dateFromIso(iso);
+  const match = /^(\d{2}):(\d{2})$/.exec(time ?? "");
+  if (match) date.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  else {
+    const now = new Date();
+    date.setHours(now.getHours(), now.getMinutes(), 0, 0);
+  }
+  return date;
+}
+
 function dateFromIso(iso) {
   const [year, month, day] = iso.split("-").map(Number);
   return new Date(year, month - 1, day);
@@ -130,6 +146,7 @@ function freshDraft(wallets, categories = CATEGORIES) {
     account: wallets[0]?.id ?? "bca",
     toAccount: wallets[1]?.id ?? wallets[0]?.id ?? "",
     date: todayIso(),
+    time: nowTime(),
     notes: "",
     people: [],
   };
@@ -457,7 +474,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   <span>Date</span>
                   <span className="at2-value">
                     <Glyph svg={buttonIcons.calendar} className="at2-chevron" />
-                    {formatDate(draft.date)}
+                    {draft.time ? `${formatDate(draft.date)} ${draft.time}` : formatDate(draft.date)}
                     <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                   </span>
                 </button>
@@ -465,10 +482,12 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   ? createPortal(
                       <div className="at2-date-pop" ref={datePopRef} style={{ top: dateSpot.top, left: dateSpot.left }}>
                         <DatePickerCard
-                          defaultValue={dateFromIso(draft.date)}
+                          defaultValue={dateWithTime(draft.date, draft.time)}
                           onCancel={() => setDateOpen(false)}
                           onApply={(date) => {
-                            patch({ date: isoFromDate(date) });
+                            const hours = String(date.getHours()).padStart(2, "0");
+                            const minutes = String(date.getMinutes()).padStart(2, "0");
+                            patch({ date: isoFromDate(date), time: `${hours}:${minutes}` });
                             setDateOpen(false);
                           }}
                         />

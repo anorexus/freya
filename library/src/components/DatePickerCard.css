@@ -36,15 +36,19 @@
   gap: 8px;
 }
 
+.dp-tools .fy-btn {
+  padding: 8px 16px;
+}
+
 .dp-field {
   flex: 1;
   min-width: 0;
+  box-sizing: border-box;
   height: 40px;
   padding: 0 16px;
-  border: 0;
+  border: 1px solid var(--outline-low);
   border-radius: 12px;
-  background: var(--background-quaternary);
-  box-shadow: var(--liq-shadow-inner-low), var(--liq-glow-bottom-low);
+  background: var(--background-primary);
   color: var(--typography-body);
   font-family: var(--type-body-m-medium-family);
   font-size: var(--type-body-m-medium-size);
@@ -55,6 +59,12 @@
 
 .dp-field:focus {
   outline: none;
+}
+
+.dp-time {
+  flex: none;
+  width: 88px;
+  text-align: center;
 }
 
 .dp-well {

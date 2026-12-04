@@ -1,6 +1,6 @@
 .fy-copied {
   position: fixed;
-  z-index: 30;
+  z-index: 200;
   padding: 4px 12px;
   border-radius: 32px;
   background: var(--fill-primary);
@@ -13,6 +13,12 @@
   white-space: nowrap;
   pointer-events: none;
   animation: fy-copied-in var(--liq-duration) var(--liq-ease);
+}
+
+.fy-copied.is-banner {
+  top: 128px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 @keyframes fy-copied-in {

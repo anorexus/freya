@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
-import { Notification } from "./Notification.jsx";
+import { createPortal } from "react-dom";
+import "./CopyAmount.css";
 import { scopeSvg } from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
@@ -60,16 +61,15 @@ function peopleNames(value) {
     .filter((name) => name && name.toLowerCase() !== "self");
 }
 
-export function DeletedToast({ onDone }) {
+export function ActionToast({ children, onDone }) {
   useEffect(() => {
-    const timer = setTimeout(onDone, 3200);
+    const timer = setTimeout(onDone, 1200);
     return () => clearTimeout(timer);
     // shortcut: timer starts once per toast, parent clears it
   }, []);
-  return (
-    <div className="td-toast">
-      <Notification tone="positive" title="Transaction deleted.">It was removed from this ledger.</Notification>
-    </div>
+  return createPortal(
+    <span className="fy-copied is-banner" role="status">{children}</span>,
+    document.body,
   );
 }
 

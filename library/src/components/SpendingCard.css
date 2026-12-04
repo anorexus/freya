@@ -144,6 +144,10 @@
   padding: 10px 0;
 }
 
+.spend-pie path {
+  transition: opacity 0.2s ease-out;
+}
+
 .spend-row {
   display: flex;
   align-items: center;
@@ -156,6 +160,7 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
+  transition: opacity 0.2s ease-out;
 }
 
 .spend-row.is-dim {

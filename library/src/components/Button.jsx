@@ -71,6 +71,35 @@ function WalletMark({ id }) {
   );
 }
 
+export function DropMenu({ open, className, children }) {
+  const [mounted, setMounted] = useState(false);
+  const [state, setState] = useState("closed");
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      setState("open");
+    } else {
+      setState("closed");
+    }
+  }, [open]);
+
+  if (!mounted) return null;
+
+  return (
+    <ul
+      className={["fy-wallet-menu", className].filter(Boolean).join(" ")}
+      role="listbox"
+      data-state={state}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && !open) setMounted(false);
+      }}
+    >
+      {children}
+    </ul>
+  );
+}
+
 export function useDismiss(open, ref, close) {
   useEffect(() => {
     if (!open) return undefined;
@@ -114,8 +143,7 @@ export function WalletDropdown({ wallets, value: valueProp, onChange, className 
       >
         {label}
       </Button>
-      {open ? (
-        <ul className="fy-wallet-menu" role="listbox">
+      <DropMenu open={open}>
           <li>
             <button
               type="button"
@@ -140,8 +168,7 @@ export function WalletDropdown({ wallets, value: valueProp, onChange, className 
               </button>
             </li>
           ))}
-        </ul>
-      ) : null}
+      </DropMenu>
     </div>
   );
 }
