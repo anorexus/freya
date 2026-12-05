@@ -94,6 +94,7 @@ export function draftFromRow(row, beneficiaries = []) {
     account: row.wallet_id || "",
     toAccount: "",
     date: `${date.getFullYear()}-${month}-${day}`,
+    time: row.time || "",
     notes: row.note || "",
     people,
   };
@@ -202,6 +203,18 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 {formatDate(row.date)}
               </span>
             </div>
+            {row.time ? (
+              <>
+                <div className="at2-rule" />
+                <div className="at2-row">
+                  <span>Time</span>
+                  <span className="at2-value">
+                    <Glyph svg={buttonIcons.time} className="at2-chevron" />
+                    {row.time}
+                  </span>
+                </div>
+              </>
+            ) : null}
             {type === "EXPENSE" && people.length ? (
               <>
                 <div className="at2-rule" />

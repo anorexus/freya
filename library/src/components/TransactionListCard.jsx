@@ -29,10 +29,11 @@ function categoryColor(name, categories) {
   return categories.find((category) => category.l1 === name)?.color ?? "#9E9E9E";
 }
 
-function formatStamp(date) {
+function formatStamp(date, time = "") {
   const weekday = date.toLocaleDateString("en-GB", { weekday: "short" });
   const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  return `${weekday}, ${day}`;
+  const label = `${weekday}, ${day}`;
+  return time ? `${label}, ${time}` : label;
 }
 
 function rowsFor(transactions, today, limit) {
@@ -119,7 +120,7 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
             ) : null}
           </span>
           <span className="tx-meta">
-            <span className="tx-date">{formatStamp(row.date)}</span>
+            <span className="tx-date">{formatStamp(row.date, row.time)}</span>
             {item ? (
               <>
                 <span className="tx-dot" dangerouslySetInnerHTML={{ __html: dotIcon }} />

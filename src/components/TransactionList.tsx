@@ -69,7 +69,7 @@ function ReceiptRow({ receipt, initialOpen }: { receipt: Receipt; initialOpen: b
 }
 
 function receiptDetail(receipt: Receipt): string {
-  const parts = [formatDay(receipt.date)];
+  const parts = [receipt.time ? `${formatDay(receipt.date)}, ${receipt.time}` : formatDay(receipt.date)];
   if (receipt.notes) parts.push(receipt.notes);
   if (receipt.lines.length > 1) parts.push(`${receipt.lines.length} items`);
   return parts.join(" · ");

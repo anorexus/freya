@@ -11,6 +11,7 @@ export { default as searchBasic } from "./type=basic, variants=search.svg?raw";
 export { default as addOutline } from "./type=basic, variants=add_outline.svg?raw";
 export { default as user } from "./type=basic, variants=user.svg?raw";
 export { default as calendar } from "./type=basic, variants=calendar.svg?raw";
+export { default as time } from "./type=basic, variants=time.svg?raw";
 export { default as back } from "./type=basic, variants=back.svg?raw";
 export { default as transferBasic } from "./type=basic, variants=transfer.svg?raw";
 export { default as expenseBasic } from "./type=basic, variants=expense.svg?raw";

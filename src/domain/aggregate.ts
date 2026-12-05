@@ -38,6 +38,7 @@ export function groupReceipts(rows: ParsedRow[]): Receipt[] {
     receipts.push({
       transactionId,
       date: first.date,
+      time: first.time,
       type: first.type,
       notes: first.notes,
       lines,

@@ -24,6 +24,7 @@ export type ParsedRow = {
   rowNumber: number;
   transactionId: string;
   date: string;
+  time: string;
   type: TxType;
   amount: number;
   categoryL1: string;
@@ -42,6 +43,7 @@ export type RowIssue = {
 export type Receipt = {
   transactionId: string;
   date: string;
+  time: string;
   type: TxType;
   notes: string;
   lines: ParsedRow[];
