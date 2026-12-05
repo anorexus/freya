@@ -12,6 +12,7 @@ export type LibraryDraft = {
   categoryL1: string;
   categoryL2: string;
   date: string;
+  time?: string;
   notes: string;
   account: string;
   toAccount?: string;
@@ -55,8 +56,10 @@ export function Dashboard({ onMenu = () => {} }: { onMenu?: () => void }) {
 
 export function toLibraryRow(row: ParsedRow) {
   const [year, month, day] = row.date.split("-").map(Number);
+  const [hour, minute] = row.time ? row.time.split(":").map(Number) : [0, 0];
   return {
-    date: new Date(year, (month ?? 1) - 1, day ?? 1),
+    date: new Date(year, (month ?? 1) - 1, day ?? 1, hour, minute),
+    time: row.time,
     type: row.type,
     amount: Math.abs(row.amount),
     signed: row.amount,
@@ -101,6 +104,10 @@ export function walletsFrom(rows: ParsedRow[], options: WalletOption[] = []) {
   return wallets;
 }
 
+function ledgerStamp(date: string, time?: string): string {
+  return time && /^\d{2}:\d{2}$/.test(time) ? `${date} ${time}:00` : date;
+}
+
 function walletName(id: string) {
   if (id === "bca") return "BCA";
   if (id === "gopay") return "GoPay";
@@ -124,7 +131,7 @@ export function saveDraft(
   };
   if (draft.type === "TRANSFER") {
     if (!draft.toAccount || draft.toAccount === draft.account) return;
-    const shared = { date: draft.date, type: "TRANSFER" as const, notes: draft.notes, beneficiary: "" };
+    const shared = { date: ledgerStamp(draft.date, draft.time), type: "TRANSFER" as const, notes: draft.notes, beneficiary: "" };
     save([
       {
         ...shared,
@@ -141,7 +148,7 @@ export function saveDraft(
   }
   if (draft.type !== "INCOME" && draft.type !== "EXPENSE") return;
   save({
-    date: draft.date,
+    date: ledgerStamp(draft.date, draft.time),
     type: draft.type,
     notes: draft.notes,
     walletId: draft.account,

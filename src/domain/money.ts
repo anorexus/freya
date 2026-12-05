@@ -45,9 +45,10 @@ const MONTH_NAMES: Record<string, number> = {
  *   - Slash separated:    "30/11/26", "30/11/2026" → "2026-11-30"
  *   - Dot separated:      "30.11.26", "30.11.2026" → "2026-11-30"
  *   - Dash (D-M-Y):       "30-11-26", "30-11-2026" → "2026-11-30"
+ *   - US stamp:           "10/31/2026 18:57:00" → date via parseLedgerStamp
  * Returns the original string unchanged if it cannot be parsed.
  */
-export function parseFlexDate(raw: string): string {
+export function parseFlexDate(raw: string, monthFirst = false): string {
   const s = raw.trim();
   if (!s) return s;
 
@@ -66,19 +67,51 @@ export function parseFlexDate(raw: string): string {
     }
   }
 
-  // Numeric separated: D/M/Y, D.M.Y, D-M-Y (only when first part is 1-2 digits, so not YYYY-first)
+  // Numeric: D/M/Y by default. A clock time on the cell means the ledger's M/D/Y.
+  // If that reading is impossible (31 as a month), the other order is used.
   const numeric = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
   if (numeric) {
-    const day = Number(numeric[1]);
-    const month = Number(numeric[2]);
+    const first = Number(numeric[1]);
+    const second = Number(numeric[2]);
     const rawYear = Number(numeric[3]);
     const year = rawYear < 100 ? 2000 + rawYear : rawYear;
-    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    }
+    const preferred = monthFirst ? isoDate(year, first, second) : isoDate(year, second, first);
+    if (preferred) return preferred;
+    const flipped = monthFirst ? isoDate(year, second, first) : isoDate(year, first, second);
+    if (flipped) return flipped;
   }
 
   return s;
+}
+
+/** `10/31/2026 18:57:00` → date `2026-10-31`, time `18:57`. No clock time leaves time empty. */
+export function parseLedgerStamp(raw: string): { date: string; time: string } {
+  const s = raw.trim();
+  const timed = s.match(/^(.*?)[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (!timed) return { date: parseFlexDate(s), time: "" };
+  const hour = Number(timed[2]);
+  const minute = Number(timed[3]);
+  if (hour > 23 || minute > 59) return { date: parseFlexDate(s), time: "" };
+  const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  const date = parseFlexDate(timed[1].trim(), true);
+  // shortcut: 00:00 is the simulation file's "no clock", revisit if a real midnight stamp must show
+  if (time === "00:00") return { date, time: "" };
+  return { date, time };
+}
+
+function isoDate(year: number, month: number, day: number): string | null {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+if (import.meta.env?.DEV) {
+  const stamp = parseLedgerStamp("10/31/2026 18:57:00");
+  const midnight = parseLedgerStamp("12/2/2025 00:00:00");
+  if (stamp.date !== "2026-10-31" || stamp.time !== "18:57" || midnight.date !== "2025-12-02" || midnight.time !== "" || parseFlexDate("30/11/26") !== "2026-11-30") {
+    throw new Error("ledger stamp parse");
+  }
 }
 
 export function formatAmount(value: number): string {

@@ -129,6 +129,13 @@
   outline-offset: 2px;
 }
 
+@media (width < 1024px) {
+  .st3-col:focus,
+  .st3-col:focus-visible {
+    outline: none;
+  }
+}
+
 .st3-bar {
   position: relative;
   display: flex;

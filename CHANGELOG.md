@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — Ledger clock time
+
+- Read a clock time off the date cell, show it on the row and the details card, and write it back when saving.
+- Treat midnight `00:00` as no time, and keep day-first dates when the cell has no clock.
+- Add the PDF import brief so a statement can land as timed ledger rows.
+
 ## 2026-12-04 — Time, accounts add, and toasts
 
 - Let the date picker set a time, with masked date and time entry.

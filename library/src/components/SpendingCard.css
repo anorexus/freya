@@ -90,6 +90,10 @@
   cursor: pointer;
 }
 
+.spend-chart path:focus {
+  outline: none;
+}
+
 .spend-total {
   position: absolute;
   left: 50%;
