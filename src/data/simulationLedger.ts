@@ -27,6 +27,17 @@ const PRIMITIVE_50 = [
   "#607D8B",
 ] as const;
 
+const SIM_ICON: Record<string, string> = {
+  Salary: "income",
+  Housing: "household",
+  Food: "consumables",
+  Groceries: "shopping",
+  Transport: "transportation",
+  Utilities: "bills",
+  Health: "health",
+  Shopping: "shopping",
+};
+
 const CATEGORY_COLOR: Record<string, string> = {
   Salary: "#4CAF50",
   Housing: "#3F51B5",
@@ -56,7 +67,7 @@ function simulationCategories(source: StoredRow[]): CategoryOption[] {
       type,
       l1,
       l2,
-      icon: known?.icon ?? "bag",
+      icon: known?.icon ?? SIM_ICON[l1] ?? "expense",
       color: known?.color ?? CATEGORY_COLOR[l1] ?? PRIMITIVE_50[index % PRIMITIVE_50.length],
     };
   });

@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
-import barsIcon from "../assets/icon/tx-bars.svg?raw";
-import { arrowRight as seeMoreIcon } from "../assets/iconography/index.js";
+import { arrowRight as seeMoreIcon, scopeSvg } from "../assets/iconography/index.js";
 import dotIcon from "../assets/icon/tx-dots.svg?raw";
 import { user as userIcon } from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
@@ -13,20 +12,52 @@ import "./TransactionListCard.css";
 
 const ROW_LIMIT = 6;
 
-function tintIcon(svg, color, id) {
-  const hex = color.replace("#", "");
-  const channel = (start) => (Number.parseInt(hex.slice(start, start + 2), 16) / 255).toFixed(5);
-  const shadow = `0 0 0 0 ${channel(0)} 0 0 0 0 ${channel(2)} 0 0 0 0 ${channel(4)} 0 0 0 0.24 0`;
-  return svg
-    .replaceAll("#EC407A", color)
-    .replaceAll("0 0 0 0 0.92549 0 0 0 0 0.25098 0 0 0 0 0.478431 0 0 0 0.24 0", shadow)
-    .replaceAll("filter0_i_0_375", `${id}-f`)
-    .replaceAll("paint0_linear_0_375", `${id}-p0`)
-    .replaceAll("paint1_linear_0_375", `${id}-p1`);
+const CATEGORY_SVGS = Object.fromEntries(
+  Object.entries(import.meta.glob("../assets/iconography/category/*.svg", { query: "?raw", import: "default", eager: true })).map(
+    ([path, svg]) => [path.match(/variants=(.+)\.svg$/)?.[1] ?? "", svg],
+  ),
+);
+
+const ICON_ALIAS = {
+  food: "consumables",
+  groceries: "shopping",
+  housing: "household",
+  utilities: "bills",
+  transport: "transportation",
+  salary: "income",
+  withdrawal: "cashout",
+  tax: "tax_fees",
+};
+
+function iconKey(icon) {
+  const raw = String(icon || "").trim().toLowerCase();
+  const file = raw.match(/variants=([^./\s]+)/)?.[1];
+  return (file || raw).replace(/\.svg$/, "").replace(/\s+/g, "_");
 }
 
-function categoryColor(name, categories) {
-  return categories.find((category) => category.l1 === name)?.color ?? "#9E9E9E";
+function categorySvg(icon, name) {
+  const keys = [iconKey(icon), ICON_ALIAS[iconKey(icon)], iconKey(name), ICON_ALIAS[iconKey(name)]];
+  return keys.map((key) => CATEGORY_SVGS[key]).find(Boolean) || CATEGORY_SVGS.expense;
+}
+
+function categoryMark(icon, name, color, id) {
+  const svg = categorySvg(icon, name);
+  const hex = color.replace("#", "");
+  const full = hex.length === 3 ? hex.split("").map((char) => char + char).join("") : hex;
+  const channel = (start) => (Number.parseInt(full.slice(start, start + 2), 16) / 255).toFixed(5);
+  const shadow = `0 0 0 0 ${channel(0)} 0 0 0 0 ${channel(2)} 0 0 0 0 ${channel(4)} 0 0 0 0.24 0`;
+  return scopeSvg(
+    svg
+      .replaceAll("#E8E8E8", color)
+      .replaceAll('stop-color="white"', `stop-color="${color}"`)
+      .replaceAll("0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.24 0", shadow),
+    id,
+  );
+}
+
+function categoryPaint(name, categories) {
+  const match = categories.find((category) => category.l1 === name);
+  return { color: match?.color || "#9E9E9E", icon: match?.icon || "expense" };
 }
 
 function formatStamp(date, time = "") {
@@ -98,7 +129,8 @@ function AccountMark({ id }) {
 }
 
 export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
-  const color = categoryColor(row.category_l1, categories);
+  const paint = categoryPaint(row.category_l1, categories);
+  const color = paint.color;
   const credit = row.type === "INCOME";
   const category = row.category_l1 || "";
   const item = row.name && row.name !== category ? row.name : "";
@@ -107,7 +139,7 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
   return (
     <button type="button" className="tx-row" onClick={() => onOpen?.(row)}>
       <div className="tx-main">
-        <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: tintIcon(barsIcon, color, iconId) }} />
+        <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, category, color, iconId) }} />
         <span className="tx-copy">
           <span className="tx-title">
             <span className="tx-name">{category}</span>
