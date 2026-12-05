@@ -7,6 +7,7 @@ import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
+import { accountMarkSvg } from "./accountMark.js";
 import "./Button.css";
 import "./TransactionListCard.css";
 
@@ -40,7 +41,7 @@ function categorySvg(icon, name) {
   return keys.map((key) => CATEGORY_SVGS[key]).find(Boolean) || CATEGORY_SVGS.expense;
 }
 
-function categoryMark(icon, name, color, id) {
+export function categoryMark(icon, name, color, id) {
   const svg = categorySvg(icon, name);
   const hex = color.replace("#", "");
   const full = hex.length === 3 ? hex.split("").map((char) => char + char).join("") : hex;
@@ -55,7 +56,7 @@ function categoryMark(icon, name, color, id) {
   );
 }
 
-function categoryPaint(name, categories) {
+export function categoryPaint(name, categories) {
   const match = categories.find((category) => category.l1 === name);
   return { color: match?.color || "#9E9E9E", icon: match?.icon || "expense" };
 }
@@ -119,7 +120,10 @@ function beneficiaryLabel(value) {
   return `${names.length} people`;
 }
 
-function AccountMark({ id }) {
+function AccountMark({ id, icon }) {
+  const uid = useId().replace(/:/g, "");
+  const svg = accountMarkSvg(icon, id, uid);
+  if (svg) return <span className="tx-account-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;
   const kind = WALLET_MARKS[id] ? id : "cash";
   return (
     <span className={`tx-account-mark is-${kind}`}>
@@ -170,7 +174,7 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
           {account ? (
             <span className="tx-account">
               <span className="tx-account-name">{account.name}</span>
-              <AccountMark id={account.id} />
+              <AccountMark id={account.id} icon={account.icon} />
             </span>
           ) : null}
         </span>

@@ -8,6 +8,7 @@ import { parseLedger, withRowNumbers } from "../domain/parse";
 import type { NewTransaction, ParsedRow, RowIssue, StoredRow } from "../domain/types";
 
 const STORAGE_KEY = "freya.ledger.v2";
+const CATEGORY_KEY = "freya.categories.v1";
 const SIMULATION_KEY = "freya.simulation.v1";
 
 export type LedgerSnapshot = {
@@ -90,9 +91,33 @@ export function readStored(): { rows: StoredRow[]; sample: boolean } {
   }
 }
 
+export function writeCategoryCache(headers: string[], rows: string[][]) {
+  if (!rows.length) return;
+  localStorage.setItem(CATEGORY_KEY, JSON.stringify({ headers, rows }));
+}
+
 export function snapshotFrom(rows: StoredRow[], sample: boolean): LedgerSnapshot {
-  const snapshot = snapshotFromGrid([...TRANSACTION_HEADERS], rows.map(storedToCells), [...SHEET_TABS], sample, [...CATEGORY_HEADERS], []);
+  const cached = readCategoryCache();
+  const snapshot = snapshotFromGrid(
+    [...TRANSACTION_HEADERS],
+    rows.map(storedToCells),
+    [...SHEET_TABS],
+    sample,
+    cached.headers.length ? cached.headers : [...CATEGORY_HEADERS],
+    cached.rows,
+  );
+  if (cached.rows.length) return snapshot;
   return { ...snapshot, categories: CATEGORIES };
+}
+
+function readCategoryCache(): { headers: string[]; rows: string[][] } {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CATEGORY_KEY) || "") as { headers?: string[]; rows?: string[][] };
+    if (!Array.isArray(parsed.rows) || !parsed.rows.length) return { headers: [], rows: [] };
+    return { headers: parsed.headers ?? [], rows: parsed.rows };
+  } catch {
+    return { headers: [], rows: [] };
+  }
 }
 
 export function snapshotFromGrid(

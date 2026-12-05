@@ -71,13 +71,17 @@
   box-shadow: var(--liq-glow-top-low);
 }
 
-.acct-rows img,
+.acct-rows img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
 .acct-mark {
   flex: none;
   width: 40px;
   height: 40px;
   border-radius: 32px;
-  object-fit: cover;
 }
 
 .acct-copy {

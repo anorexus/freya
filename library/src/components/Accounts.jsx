@@ -4,9 +4,7 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
 import { wallet as walletIcon, scopeSvg } from "../assets/iconography/index.js";
-import bcaMark from "../assets/wallets/bca.svg";
-import cashMark from "../assets/wallets/cash.svg";
-import gopayMark from "../assets/wallets/gopay.png";
+import { accountMarkUrl } from "./accountMark.js";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
@@ -16,8 +14,6 @@ import { SegmentBar } from "./SegmentBar.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
 import "./Accounts.css";
-
-const MARKS = { bca: bcaMark, cash: cashMark, gopay: gopayMark };
 
 const FALLBACK = ["#66BB6A", "#42A5F5", "#9E9E9E", "#EF5350", "#81C784", "#E57373", "#EC407A", "#AB47BC", "#7E57C2"];
 
@@ -41,7 +37,14 @@ function accountsFrom(wallets) {
     type: wallet.assetClass || "Account",
     balance: wallet.currentValue ?? 0,
     color: wallet.color || FALLBACK[index % FALLBACK.length],
+    icon: wallet.icon || "",
   }));
+}
+
+function AccountGlyph({ account }) {
+  const src = accountMarkUrl(account.icon, account.id);
+  if (src) return <img src={src} alt="" />;
+  return <span className="acct-mark" style={{ background: account.color }} />;
 }
 
 export function Accounts({
@@ -119,7 +122,7 @@ export function Accounts({
           <ul className="acct-rows">
             {rows.map((account) => (
               <li key={account.id}>
-                {MARKS[account.id] ? <img src={MARKS[account.id]} alt="" /> : <span className="acct-mark" style={{ background: account.color }} />}
+                <AccountGlyph account={account} />
                 <span className="acct-copy">
                   <span className="acct-name">
                     {account.name}

@@ -23,6 +23,7 @@ import {
   search as searchIcon,
   searchBasic as searchBasicIcon,
 } from "../assets/iconography/index.js";
+import { accountMarkSvg } from "./accountMark.js";
 import bcaMark from "../assets/wallets/bca.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import cashMark from "../assets/wallets/cash.svg";
@@ -46,11 +47,13 @@ export function Button({ variant = "secondary", icon, iconOnly = false, classNam
   );
 }
 
-function WalletMark({ id }) {
+function WalletMark({ id, icon }) {
   const uid = useId().replace(/:/g, "");
   if (id === "all") {
     return <span className="fy-wallet-mark is-all" dangerouslySetInnerHTML={{ __html: scopeSvg(allIcon, uid) }} />;
   }
+  const svg = accountMarkSvg(icon, id, uid);
+  if (svg) return <span className="fy-wallet-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;
   if (id === "bca") {
     return (
       <span className="fy-wallet-mark is-bca">
@@ -164,7 +167,7 @@ export function WalletDropdown({ wallets, value: valueProp, onChange, className 
                 aria-selected={wallet.id === value}
                 onClick={() => choose(wallet.id)}
               >
-                <WalletMark id={wallet.id} />
+                <WalletMark id={wallet.id} icon={wallet.icon} />
                 {wallet.name}
               </button>
             </li>

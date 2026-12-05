@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — Account marks and color fills
+
+- Show each account from its sheet icon, using the new account marks.
+- Read a blank color cell from the sheet fill, and keep the last category rows on this machine.
+- Drop the unused extra transfer icon.
+
 ## 2026-12-05 — Category icons
 
 - Paint each transaction row with its category icon, tinted to the category color.

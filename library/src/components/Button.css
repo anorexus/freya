@@ -244,8 +244,11 @@
   color: var(--typography-title);
 }
 
-.fy-wallet-mark.is-all svg {
+.fy-wallet-mark.is-all svg,
+.fy-wallet-mark.is-sheet svg {
   display: block;
+  width: 24px;
+  height: 24px;
 }
 
 .fy-wallet-mark.is-bca,
