@@ -197,12 +197,19 @@
 }
 
 .at2-amount.is-details .at2-cat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 64px;
   height: 64px;
   margin-bottom: 8px;
   border-width: 1px;
   border-radius: 32px;
-  background: var(--swatch);
+}
+
+.at2-amount.is-details .at2-cat svg {
+  width: 32px;
+  height: 32px;
 }
 
 .at2-amount input {
@@ -358,6 +365,12 @@ div.at2-row {
   height: 24px;
   overflow: hidden;
   border-radius: 32px;
+}
+
+.at2-mark.is-sheet svg {
+  display: block;
+  width: 24px;
+  height: 24px;
 }
 
 .at2-mark img {

@@ -6,7 +6,9 @@ import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import { formatRupiah } from "../money.js";
+import { accountMarkSvg } from "./accountMark.js";
 import { Button, buttonIcons } from "./Button.jsx";
+import { categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import "./AddTransactionCardV2.css";
 
 const TYPES = [
@@ -20,7 +22,10 @@ function Glyph({ svg, className = "at2-glyph" }) {
   return <span className={className} dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
-function WalletMark({ id }) {
+function WalletMark({ id, icon }) {
+  const uid = useId().replace(/:/g, "");
+  const svg = accountMarkSvg(icon, id, uid);
+  if (svg) return <span className="at2-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;
   if (id === "bca") {
     return (
       <span className="at2-mark is-bca">
@@ -131,7 +136,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const receipt = lines?.length ? lines : [row];
   const type = TYPES.some((item) => item.id === row.type) ? row.type : "EXPENSE";
   const categoryName = row.category_l1 || "";
-  const color = categories.find((category) => category.l1 === categoryName)?.color ?? "#9E9E9E";
+  const paint = categoryPaint(categoryName, categories);
   const title = row.name && row.name !== categoryName ? row.name : categoryName;
   const account = wallets.find((wallet) => wallet.id === row.wallet_id);
   const people = peopleNames(row.beneficiary);
@@ -155,7 +160,11 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
         </header>
         <div className="at2-shell">
           <div className="at2-amount is-details">
-            <span className="at2-swatch at2-cat" style={{ "--swatch": color }} />
+            <span
+              className="at2-swatch at2-cat"
+              style={{ "--swatch": paint.color }}
+              dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, categoryName, paint.color, titleId) }}
+            />
             <label className="is-filled">{formatRupiah(total)}</label>
             <span className="at2-amount-name">{categoryName || "Transaction"}</span>
           </div>
@@ -171,7 +180,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               <div className="at2-row">
                 <span>Account</span>
                 <span className="at2-value">
-                  {account ? <WalletMark id={account.id} /> : null}
+                  {account ? <WalletMark id={account.id} icon={account.icon} /> : null}
                   {account?.name || "Cash"}
                 </span>
               </div>
@@ -189,7 +198,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 <div className="at2-row">
                   <span>Account</span>
                   <span className="at2-value">
-                    {account ? <WalletMark id={account.id} /> : null}
+                    {account ? <WalletMark id={account.id} icon={account.icon} /> : null}
                     {account?.name || "Cash"}
                   </span>
                 </div>

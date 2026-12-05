@@ -6,6 +6,7 @@ import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import { scopeSvg } from "../assets/iconography/index.js";
+import { accountMarkSvg } from "./accountMark.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
@@ -76,7 +77,10 @@ function formatAmount(digits) {
   return `Rp${Number(digits).toLocaleString("en-US")}`;
 }
 
-function WalletMark({ id }) {
+function WalletMark({ id, icon }) {
+  const uid = useId().replace(/:/g, "");
+  const svg = accountMarkSvg(icon, id, uid);
+  if (svg) return <span className="at2-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;
   if (id === "bca") {
     return (
       <span className="at2-mark is-bca">
@@ -420,7 +424,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   <button type="button" className="at2-row" onClick={() => openPicker("account", "from")}>
                     <span>From</span>
                     <span className="at2-value">
-                      {account ? <WalletMark id={account.id} /> : null}
+                      {account ? <WalletMark id={account.id} icon={account.icon} /> : null}
                       {account?.name}
                       <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                     </span>
@@ -429,7 +433,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   <button type="button" className="at2-row" onClick={() => openPicker("account", "to")}>
                     <span>To</span>
                     <span className="at2-value">
-                      {toAccount ? <WalletMark id={toAccount.id} /> : null}
+                      {toAccount ? <WalletMark id={toAccount.id} icon={toAccount.icon} /> : null}
                       {toAccount?.name}
                       <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                     </span>
@@ -454,7 +458,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   <button type="button" className="at2-row" onClick={() => openPicker("account", "from")}>
                     <span>Account</span>
                     <span className="at2-value">
-                      {account ? <WalletMark id={account.id} /> : null}
+                      {account ? <WalletMark id={account.id} icon={account.icon} /> : null}
                       {account?.name}
                       <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                     </span>
@@ -636,7 +640,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                       back();
                     }}
                   >
-                    <WalletMark id={wallet.id} />
+                    <WalletMark id={wallet.id} icon={wallet.icon} />
                     <span className="at2-pick-name">{wallet.name}</span>
                     <Radio state={selected ? "selected" : "unselected"} />
                   </button>

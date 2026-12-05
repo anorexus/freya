@@ -8,6 +8,7 @@ export type WalletOption = {
   lastUpdated: string;
   notes: string;
   logo: string;
+  icon: string;
   color: string;
 };
 
@@ -20,6 +21,7 @@ export function walletsFromSheet(headers: string[], rows: string[][]): WalletOpt
   const updatedIndex = headerIndex(headers, ["last_updated"]);
   const notesIndex = headerIndex(headers, ["notes"]);
   const logoIndex = headerIndex(headers, ["logo"]);
+  const iconIndex = headerIndex(headers, ["icon"]);
   const colorIndex = headerIndex(headers, ["color", "colour"]);
   if (nameIndex < 0 && idIndex < 0) return [];
 
@@ -37,6 +39,7 @@ export function walletsFromSheet(headers: string[], rows: string[][]): WalletOpt
       lastUpdated: cell(row, updatedIndex),
       notes: cell(row, notesIndex),
       logo: cell(row, logoIndex),
+      icon: cell(row, iconIndex) || cell(row, logoIndex),
       color: normalizeColor(cell(row, colorIndex)),
     });
   }

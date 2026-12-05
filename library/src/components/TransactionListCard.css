@@ -274,7 +274,9 @@
   border-radius: 21px;
 }
 
+.tx-account-mark.is-sheet svg,
 .tx-account-mark img {
+  display: block;
   width: 16px;
   height: 16px;
   object-fit: cover;

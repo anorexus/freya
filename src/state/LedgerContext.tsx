@@ -5,7 +5,7 @@ import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
 import { appendTransactions, clearSheetLink, createFreyaSheet, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, writeSheetLink, type LedgerCandidate, type SheetLink } from "../data/googleSheet";
-import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, writeSimulation, type LedgerSnapshot } from "../data/localLedger";
+import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation, type LedgerSnapshot } from "../data/localLedger";
 import { SIMULATION_REVISION, SIMULATION_ROWS, simulationSnapshot } from "../data/simulationLedger";
 
 export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "settings";
@@ -71,6 +71,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const nextLink = { id: link.id, title: grid.title };
     writeSheetLink(nextLink);
     setSheet((current) => (current?.id === nextLink.id && current.title === nextLink.title ? current : nextLink));
+    writeCategoryCache(grid.categoryHeaders, grid.categoryRows);
     setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows));
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }

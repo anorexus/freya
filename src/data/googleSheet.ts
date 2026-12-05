@@ -245,8 +245,8 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${ranges.map((range) => `ranges=${encodeURIComponent(sheetRange(range))}`).join("&")}&majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&_=${Date.now()}`,
   );
   const transactions = batch.valueRanges?.[0]?.values ?? [];
-  const categories = batch.valueRanges?.[1]?.values ?? [];
-  const wallets = batch.valueRanges?.[2]?.values ?? [];
+  const categories = await withColorFills(accessToken, spreadsheetId, batch.valueRanges?.[1]?.values ?? [], "Config_Categories", "A1:F");
+  const wallets = await withColorFills(accessToken, spreadsheetId, batch.valueRanges?.[2]?.values ?? [], "Assets_Wallets", "A1:Z");
   const beneficiaries = peopleTab ? batch.valueRanges?.[3]?.values ?? [] : [];
   return {
     title: meta.properties?.title || "Freya Ledger",
@@ -338,6 +338,46 @@ function walletRows(): string[][] {
 
 function sheetRange(tab: string): string {
   return `'${tab.replace(/'/g, "''")}'`;
+}
+
+type ColorCell = {
+  formattedValue?: string;
+  effectiveFormat?: { backgroundColor?: { red?: number; green?: number; blue?: number } };
+};
+
+/** A blank color cell still carries the swatch as its fill. */
+async function withColorFills(accessToken: string, spreadsheetId: string, rows: string[][], tab: string, columns: string): Promise<string[][]> {
+  const colorIndex = headerCells(rows[0]).findIndex((header) => header.toLowerCase() === "color");
+  if (colorIndex < 0) return rows;
+  const paint = await googleJson<{ sheets?: { data?: { rowData?: { values?: ColorCell[] }[] }[] }[] }>(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?ranges=${encodeURIComponent(`${sheetRange(tab)}!${columns}`)}&includeGridData=true&fields=sheets.data.rowData.values(formattedValue,effectiveFormat.backgroundColor)`,
+  );
+  const painted = paint.sheets?.[0]?.data?.[0]?.rowData ?? [];
+  return rows.map((row, index) => {
+    if (index === 0 || isHex(row[colorIndex])) return row;
+    const fill = fillHex(painted[index]?.values?.[colorIndex]?.effectiveFormat?.backgroundColor);
+    if (!fill) return row;
+    const next = row.slice();
+    next[colorIndex] = fill;
+    return next;
+  });
+}
+
+function isHex(value: string | undefined): boolean {
+  const hex = String(value ?? "").trim().replace(/^#/, "");
+  return /^[\da-fA-F]{3}$/.test(hex) || /^[\da-fA-F]{6}$/.test(hex);
+}
+
+function fillHex(color: { red?: number; green?: number; blue?: number } | undefined): string {
+  if (!color) return "";
+  const channel = (part = 0) => Math.round(Math.min(1, Math.max(0, part)) * 255);
+  const red = channel(color.red);
+  const green = channel(color.green);
+  const blue = channel(color.blue);
+  if (red === 255 && green === 255 && blue === 255) return "";
+  const hex = (part: number) => part.toString(16).padStart(2, "0");
+  return `#${hex(red)}${hex(green)}${hex(blue)}`.toUpperCase();
 }
 
 function headerCells(row: string[] | undefined): string[] {
