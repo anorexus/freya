@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — Category icons
+
+- Paint each transaction row with its category icon, tinted to the category color.
+- Point the seeded categories and the simulation ledger at those icon names.
+- Color the spending-ring dots from the same category color.
+
 ## 2026-12-05 — Ledger clock time
 
 - Read a clock time off the date cell, show it on the row and the details card, and write it back when saving.

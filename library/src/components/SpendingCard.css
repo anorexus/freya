@@ -172,10 +172,39 @@
 }
 
 .spend-dot {
+  position: relative;
   width: 12px;
   height: 12px;
   flex: none;
-  border-radius: 50%;
+  border-radius: 32px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--seg) 48%, transparent),
+    color-mix(in srgb, var(--seg) 8%, transparent)
+  );
+  box-shadow: inset -2px 0 4px color-mix(in srgb, var(--seg) 24%, transparent);
+}
+
+.spend-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0.5px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--seg) 16%, transparent),
+    color-mix(in srgb, var(--seg) 72%, transparent)
+  );
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
 .spend-meta {

@@ -326,7 +326,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                       }}
                       onClick={() => pick(slice.name)}
                     >
-                      <span className="spend-dot" style={{ background: slice.color }} />
+                      <span className="spend-dot" style={{ "--seg": slice.color }} />
                       <span className="spend-meta">
                         <span className="spend-name">{slice.name}</span>
                         <i />
