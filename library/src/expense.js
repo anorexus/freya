@@ -1,22 +1,13 @@
-function startOfDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
+import { inLabeledMonth } from "./period.js";
 
-function inMonthToDate(date, today) {
-  const day = startOfDay(date).getTime();
-  const end = startOfDay(today).getTime();
-  const start = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
-  return day >= start && day <= end;
-}
-
-export function expenseBreakdown(transactions, categories, today = new Date()) {
+export function expenseBreakdown(transactions, categories, today = new Date(), startDay = 25) {
   const colors = new Map(
     categories.filter((category) => category.type === "EXPENSE").map((category) => [category.l1, category.color]),
   );
   const totals = new Map();
 
   for (const transaction of transactions) {
-    if (transaction.type !== "EXPENSE" || !inMonthToDate(transaction.date, today)) continue;
+    if (transaction.type !== "EXPENSE" || !inLabeledMonth(transaction.date, today, startDay)) continue;
     const name = transaction.category_l1 || "Other";
     totals.set(name, (totals.get(name) || 0) + transaction.amount);
   }

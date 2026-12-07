@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { expenseBreakdown, formatShare } from "../expense.js";
 import { formatRupiah } from "../money.js";
+import { inLabeledMonth } from "../period.js";
 import { formatCompactRupiah } from "../trend.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
@@ -48,23 +49,19 @@ if (Math.abs(used - Math.PI * 2) > 1e-6 || closed.some((span) => span < MIN_SPAN
   throw new Error("slice spans do not close the ring");
 }
 
-function biggestExpense(transactions, today, category) {
+function biggestExpense(transactions, today, category, startDay) {
   let best = null;
   for (const row of transactions) {
     if (row.type !== "EXPENSE") continue;
     if (category && row.category_l1 !== category) continue;
     const date = row.date instanceof Date ? row.date : new Date(row.date);
     if (Number.isNaN(date.getTime())) continue;
-    if (date.getFullYear() !== today.getFullYear() || date.getMonth() !== today.getMonth()) continue;
-    if (startOfDay(date) > startOfDay(today)) continue;
+    if (!inLabeledMonth(date, today, startDay)) continue;
     if (!best || row.amount > best.amount) best = row;
   }
   return best;
 }
 
-function startOfDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
 const TAP_QUERY = "(width < 1024px), (hover: none), (pointer: coarse)";
 
 function useTapDetails() {
@@ -151,8 +148,8 @@ function wedge(start, end, ring) {
   ].join(" ");
 }
 
-export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect }) {
-  const summary = expenseBreakdown(transactions, categories, today);
+export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, startDay = 25 }) {
+  const summary = expenseBreakdown(transactions, categories, today, startDay);
   const cardRef = useRef(null);
   const [active, setActive] = useState(null);
   const tap = useTapDetails();
@@ -186,7 +183,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const pageCount = Math.max(1, Math.ceil(arcs.length / PAGE));
   const safePage = Math.min(page, pageCount - 1);
   const listed = landscape ? arcs.slice(safePage * PAGE, safePage * PAGE + PAGE) : arcs;
-  const lead = landscape ? biggestExpense(transactions, today, hovered?.name) : null;
+  const lead = landscape ? biggestExpense(transactions, today, hovered?.name, startDay) : null;
 
   useEffect(() => {
     if (!tap) setActive(null);
