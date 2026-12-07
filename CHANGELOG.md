@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-07 — Payday month
+
+- Treat the open month as the 25th through the 24th, and keep day 1 as a calendar month.
+- Remember the start day on this machine. The default is 25.
+
 ## 2026-12-05 — Account marks and color fills
 
 - Show each account from its sheet icon, using the new account marks.

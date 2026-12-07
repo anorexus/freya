@@ -10,8 +10,8 @@ import "./ExpenseCard.css";
 const LIMIT = 6;
 const OTHERS = "#5D5D5F";
 
-export function ExpenseCard({ transactions, categories, today = new Date() }) {
-  const summary = expenseBreakdown(transactions, categories, today);
+export function ExpenseCard({ transactions, categories, today = new Date(), startDay = 25 }) {
+  const summary = expenseBreakdown(transactions, categories, today, startDay);
   const top = summary.top;
   const ranked = summary.slices;
   const slices = ranked.length <= LIMIT

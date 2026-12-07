@@ -10,6 +10,23 @@ import type { NewTransaction, ParsedRow, RowIssue, StoredRow } from "../domain/t
 const STORAGE_KEY = "freya.ledger.v2";
 const CATEGORY_KEY = "freya.categories.v1";
 const SIMULATION_KEY = "freya.simulation.v1";
+const MONTH_START_KEY = "freya.monthStartDay.v1";
+
+export function monthStartDay(): number {
+  try {
+    const day = Number(localStorage.getItem(MONTH_START_KEY));
+    if (!Number.isInteger(day) || day < 1 || day > 28) return 25;
+    return day;
+  } catch {
+    return 25;
+  }
+}
+
+export function setMonthStartDay(day: number) {
+  const next = Math.trunc(Number(day));
+  if (!Number.isInteger(next) || next < 1 || next > 28) return;
+  localStorage.setItem(MONTH_START_KEY, String(next));
+}
 
 export type LedgerSnapshot = {
   rows: ParsedRow[];

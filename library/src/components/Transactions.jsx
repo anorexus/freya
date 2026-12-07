@@ -4,11 +4,13 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
 import { transactions as transactionsIcon, searchBasic as searchIcon, scopeSvg } from "../assets/iconography/index.js";
+import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { monthOffsetFor } from "./Dashboard.jsx";
+import { inLabeledMonth, labeledPeriod } from "../period.js";
 import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
@@ -152,23 +154,21 @@ export function Transactions({
   const [categoryId, setCategoryId] = useState("all");
   const [sort, setSort] = useState("newest");
   const now = new Date();
+  const startDay = monthStartDay();
   const transactions = useMemo(
     () => transactionsProp ?? sampleTransactions(now),
     [transactionsProp, now.getFullYear(), now.getMonth(), now.getDate()],
   );
   useEffect(() => {
     if (monthChosen || transactionsProp === undefined) return;
-    const offset = monthOffsetFor(transactionsProp, now);
+    const offset = monthOffsetFor(transactionsProp, now, startDay);
     if (offset !== 0) setMonthOffset(offset);
-  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth()]);
+  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth(), startDay]);
   const wallets = walletsProp ?? WALLETS;
-  const view = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
-  const monthEnd = new Date(view.getFullYear(), view.getMonth() + 1, 0);
-  const today = monthOffset === 0 ? now : monthEnd;
-  const rangeStart = new Date(view.getFullYear(), view.getMonth(), 1);
-  const rangeEnd = monthOffset === 0 ? now : monthEnd;
+  const { start: rangeStart, end: rangeEnd, asOf: today } = labeledPeriod(now, monthOffset, startDay);
+  const view = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth(), 1);
   const monthRows = transactions.filter(
-    (row) => row.date.getFullYear() === view.getFullYear() && row.date.getMonth() === view.getMonth() && (row.type === "INCOME" || row.type === "EXPENSE"),
+    (row) => inLabeledMonth(row.date, today, startDay) && (row.type === "INCOME" || row.type === "EXPENSE"),
   );
   const monthCategoryNames = [...new Set(monthRows.map((row) => row.category_l1).filter(Boolean))];
   const monthWalletIds = new Set(monthRows.map((row) => row.wallet_id));
@@ -222,6 +222,7 @@ export function Transactions({
           categories={categories}
           wallets={wallets}
           today={today}
+          startDay={startDay}
           onSelect={(name) => setCategoryId((current) => (current === name ? "all" : name))}
         />
         <div className="tx-filters">
@@ -241,7 +242,7 @@ export function Transactions({
             <WalletDropdown className="tx-filter" wallets={filterWallets} value={walletId} onChange={setWalletId} />
           </div>
         </div>
-        <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />
+        <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} startDay={startDay} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />
       </div>
       <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={async (draft) => {
         const adding = !editDraft;

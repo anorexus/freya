@@ -7,6 +7,7 @@ import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
+import { inLabeledMonth } from "../period.js";
 import { accountMarkSvg } from "./accountMark.js";
 import "./Button.css";
 import "./TransactionListCard.css";
@@ -68,11 +69,9 @@ function formatStamp(date, time = "") {
   return time ? `${label}, ${time}` : label;
 }
 
-function rowsFor(transactions, today, limit) {
-  const month = today.getMonth();
-  const year = today.getFullYear();
+function rowsFor(transactions, today, limit, startDay) {
   const rows = transactions
-    .filter((row) => row.date.getMonth() === month && row.date.getFullYear() === year)
+    .filter((row) => inLabeledMonth(row.date, today, startDay))
     .filter((row) => row.type === "INCOME" || row.type === "EXPENSE")
     .sort((a, b) => b.date - a.date || b.amount - a.amount);
   return limit ? rows.slice(0, limit) : rows;
@@ -183,9 +182,9 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
   );
 }
 
-export function TransactionListCard({ transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, onOpen, grouped = false, sort = "newest", sortLabel = "" }) {
+export function TransactionListCard({ transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, onOpen, grouped = false, sort = "newest", sortLabel = "", startDay = 25 }) {
   const baseId = useId().replace(/:/g, "");
-  const rows = sortedRows(rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT), sort);
+  const rows = sortedRows(rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT, startDay), sort);
 
   if (!grouped) {
     return (

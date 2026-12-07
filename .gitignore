@@ -7,3 +7,4 @@ restart-vite.bat
 *.local
 .env
 client_secret*.json
+code.gs

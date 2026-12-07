@@ -1,6 +1,6 @@
 import { CopyAmount } from "./CopyAmount.jsx";
 import { availableLiquidity, countsTowardLiquidity, formatRupiah } from "../money.js";
-import { formatDay, liquidityPeriod } from "../period.js";
+import { PERIOD_START_DAY, formatDay, liquidityPeriod } from "../period.js";
 import { Pill } from "./Pill.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
 import "./LiquidityCard.css";
@@ -22,7 +22,7 @@ function liquidityLevel(daysLeft) {
   return "negative";
 }
 
-export function LiquidityCard({ wallets, periodStartDay = 1, today = new Date() }) {
+export function LiquidityCard({ wallets, periodStartDay = PERIOD_START_DAY, today = new Date() }) {
   const creditOnly = wallets.length > 0 && wallets.every((wallet) => !countsTowardLiquidity(wallet));
   const liquid = creditOnly ? wallets : wallets.filter(countsTowardLiquidity);
   const total = creditOnly

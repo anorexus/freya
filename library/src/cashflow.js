@@ -1,11 +1,7 @@
+import { activeMonth, labeledPeriod, periodForMonth, utcDay } from "./period.js";
+
 function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function sameDateLastMonth(today) {
-  const day = today.getDate();
-  const lastDay = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
-  return new Date(today.getFullYear(), today.getMonth() - 1, Math.min(day, lastDay));
 }
 
 function inWindow(date, start, end) {
@@ -33,20 +29,23 @@ function sumWindow(transactions, start, end, includeTransfers) {
 /**
  * Net cashflow is income minus expense.
  * Transfers count only when `includeTransfers` is set (a single wallet). All wallets leaves them out.
- * Both windows run from the 1st through the same day of the month.
+ * Both windows run the same payday cycle through the same elapsed day.
  * Average spending is expense so far divided by the days elapsed, including today.
  */
-export function cashflowSummary(transactions, today = new Date(), includeTransfers = false) {
-  const currentEnd = startOfDay(today);
-  const currentStart = new Date(currentEnd.getFullYear(), currentEnd.getMonth(), 1);
-  const previousEnd = sameDateLastMonth(currentEnd);
-  const previousStart = new Date(previousEnd.getFullYear(), previousEnd.getMonth(), 1);
+export function cashflowSummary(transactions, today = new Date(), includeTransfers = false, startDay = 25) {
+  const label = activeMonth(today, startDay);
+  const period = periodForMonth(label.getFullYear(), label.getMonth(), startDay);
+  const currentStart = period.start;
+  const currentEnd = utcDay(today) < utcDay(period.end) ? startOfDay(today) : period.end;
+  const daysElapsed = Math.round((utcDay(currentEnd) - utcDay(currentStart)) / 86400000) + 1;
+  const prior = labeledPeriod(today, -1, startDay);
+  const previousStart = prior.start;
+  const previousEnd = new Date(previousStart.getFullYear(), previousStart.getMonth(), previousStart.getDate() + daysElapsed - 1);
 
   const current = sumWindow(transactions, currentStart, currentEnd, includeTransfers);
   const previous = sumWindow(transactions, previousStart, previousEnd, includeTransfers);
   const net = current.income - current.expense;
   const previousNet = previous.income - previous.expense;
-  const daysElapsed = currentEnd.getDate();
   const flow = current.income + current.expense;
 
   return {

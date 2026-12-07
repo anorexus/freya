@@ -4,7 +4,9 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
 import { dashboard as dashboardIcon, scopeSvg } from "../assets/iconography/index.js";
+import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
+import { activeMonth, labeledPeriod } from "../period.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
@@ -89,12 +91,13 @@ export function Dashboard({
   }, []);
   const [walletId, setWalletId] = useState("all");
   const now = new Date();
+  const startDay = monthStartDay();
   const transactions = transactionsProp ?? sampleTransactions(now);
   useEffect(() => {
     if (monthChosen || transactionsProp === undefined) return;
-    const offset = monthOffsetFor(transactionsProp, now);
+    const offset = monthOffsetFor(transactionsProp, now, startDay);
     if (offset !== 0) setMonthOffset(offset);
-  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth()]);
+  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth(), startDay]);
   const wallets = walletsProp ?? WALLETS;
   const canFilter = transactions.some((row) => row.wallet_id);
   const visible = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
@@ -104,11 +107,8 @@ export function Dashboard({
     ? listed.map((wallet) => ({ ...wallet, balance: balances.get(wallet.id) ?? 0 }))
     : listed;
   const banner = notice === undefined && transactionsProp === undefined ? SAMPLE_NOTICE : notice;
-  const view = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
-  const monthEnd = new Date(view.getFullYear(), view.getMonth() + 1, 0);
-  const today = monthOffset === 0 ? now : monthEnd;
-  const rangeStart = new Date(view.getFullYear(), view.getMonth(), 1);
-  const rangeEnd = monthOffset === 0 ? now : monthEnd;
+  const { start: rangeStart, end: rangeEnd, asOf: today } = labeledPeriod(now, monthOffset, startDay);
+  const view = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth(), 1);
 
   return (
     <main className="dash">
@@ -153,12 +153,12 @@ export function Dashboard({
           </Notification>
         ) : null}
         <section className="dash-grid" aria-label="Summary">
-          <LiquidityCard wallets={visibleWallets} today={today} />
-          <CashflowCard transactions={visible} today={today} includeTransfers={walletId !== "all"} />
-          <ExpenseCard transactions={visible} categories={categories} today={today} />
+          <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} />
+          <CashflowCard transactions={visible} today={today} includeTransfers={walletId !== "all"} startDay={startDay} />
+          <ExpenseCard transactions={visible} categories={categories} today={today} startDay={startDay} />
         </section>
         <section className="dash-grid is-trends" aria-label="Spending by category">
-          <SpendingCard transactions={visible} categories={categories} today={today} />
+          <SpendingCard transactions={visible} categories={categories} today={today} startDay={startDay} />
           <TrendCardV3 transactions={visible} today={now} focus={today} />
         </section>
         <section className="dash-span" aria-label="Calendar">
@@ -174,6 +174,7 @@ export function Dashboard({
             categories={categories}
             wallets={wallets}
             today={today}
+            startDay={startDay}
             onSeeMore={onSeeMore ?? (() => { window.location.hash = "transactions"; })}
             onOpen={setDetail}
           />
@@ -207,7 +208,7 @@ export function Dashboard({
   );
 }
 
-export function monthOffsetFor(transactions, now) {
+export function monthOffsetFor(transactions, now, startDay = 25) {
   let latest = null;
   for (const row of transactions) {
     const date = row.date instanceof Date ? row.date : new Date(row.date);
@@ -215,5 +216,7 @@ export function monthOffsetFor(transactions, now) {
     if (!latest || date > latest) latest = date;
   }
   if (!latest) return 0;
-  return (latest.getFullYear() - now.getFullYear()) * 12 + (latest.getMonth() - now.getMonth());
+  const latestMonth = activeMonth(latest, startDay);
+  const nowMonth = activeMonth(now, startDay);
+  return (latestMonth.getFullYear() - nowMonth.getFullYear()) * 12 + (latestMonth.getMonth() - nowMonth.getMonth());
 }
