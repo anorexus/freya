@@ -152,9 +152,10 @@ export function snapshotFromGrid(
   walletRows: Array<string>[] = [],
   beneficiaryHeaders: Array<string> = [],
   beneficiaryRows: Array<string>[] = [],
+  rowNumbers: Array<number> = [],
 ): LedgerSnapshot {
   const stored = dataRows.map((cells) => rowFromCells(headers, cells));
-  const parsed = parseLedger(withRowNumbers(stored));
+  const parsed = parseLedger(withRowNumbers(stored, rowNumbers));
   return {
     rows: parsed.rows,
     issues: parsed.issues,

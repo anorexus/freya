@@ -1,0 +1,3 @@
+Control: button "Transactions" in the sidebar.
+URL: http://localhost:5173/ (address bar did not show #transactions).
+Heading "Transactions". Search textbox named "Search" in the sidebar and "Search transactions" on the page. Receipt list includes Salary Wed, 2 Dec.

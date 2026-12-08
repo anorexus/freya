@@ -1,0 +1,2 @@
+URL: http://localhost:5173/
+Month before: December 2026 (25 Nov – 24 Dec 2026). Heading "Net cashflow" present. Next month disabled.

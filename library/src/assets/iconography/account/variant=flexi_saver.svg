@@ -50,11 +50,11 @@
 </linearGradient>
 <linearGradient id="paint1_linear_468_4714" x1="12" y1="18.6667" x2="12" y2="5.33334" gradientUnits="userSpaceOnUse">
 <stop stop-color="#AFB42B" stop-opacity="0.24"/>
-<stop offset="1" stop-color="#AFB42B" stop-opacity="0.04"/>
+<stop offset="1" stop-color="#AFB42B" stop-opacity="0.12"/>
 </linearGradient>
 <linearGradient id="paint2_linear_468_4714" x1="12" y1="5.33334" x2="12" y2="18.6667" gradientUnits="userSpaceOnUse">
-<stop stop-color="#AFB42B" stop-opacity="0.04"/>
-<stop offset="1" stop-color="#AFB42B" stop-opacity="0.72"/>
+<stop stop-color="#AFB42B" stop-opacity="0.72"/>
+<stop offset="1" stop-color="#AFB42B" stop-opacity="0"/>
 </linearGradient>
 <linearGradient id="paint3_linear_468_4714" x1="6.5" y1="17.1667" x2="6.5" y2="5.54167" gradientUnits="userSpaceOnUse">
 <stop stop-color="#AFB42B" stop-opacity="0.72"/>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 — Sheet edits and wealth
+
+- Update a transaction on its existing sheet rows, and keep the real row number when blank lines sit above it.
+- Read the stored amount, so a rounded zero on screen does not become a zero in the total.
+- Draw the wealth chart from the current net worth, and sort a picked spending category by highest amount.
+
 ## 2026-12-08 — Pages lockfile
 
 - Pin esbuild 0.28.2 in the lockfile so `npm ci` on GitHub Pages can install.

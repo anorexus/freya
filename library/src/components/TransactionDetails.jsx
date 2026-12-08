@@ -112,13 +112,13 @@ export function linesFor(row, transactions) {
   return lines.length ? lines : [row];
 }
 
-export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit }) {
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, preview = false }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (!row) {return undefined;}
+    if (!row || preview) {return undefined;}
     function onKey(event) {
       if (event.key === "Escape") {onCloseRef.current?.();}
     }
@@ -129,7 +129,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
-  }, [row]);
+  }, [row, preview]);
 
   if (!row) {return null;}
 
@@ -143,12 +143,11 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const total = receipt.reduce((sum, line) => sum + (line.amount || 0), 0);
   const skus = receipt.length > 1 ? receipt : [];
 
-  return (
-    <div className="at2-overlay" onMouseDown={onClose}>
+  const section = (
       <section
         className="at2"
-        role="dialog"
-        aria-modal="true"
+        role={preview ? undefined : "dialog"}
+        aria-modal={preview ? undefined : "true"}
         aria-labelledby={titleId}
         onMouseDown={(event) => event.stopPropagation()}
       >
@@ -257,6 +256,13 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
           </div>
         </div>
       </section>
+  );
+
+  if (preview) {return section;}
+
+  return (
+    <div className="at2-overlay" onMouseDown={onClose}>
+      {section}
     </div>
   );
 }

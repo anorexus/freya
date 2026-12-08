@@ -106,7 +106,7 @@ export function Accounts({
         </div>
       </header>
       <div className="dash-content">
-        <TrendCardV4 transactions={transactions} kind="wealth" detail={`From ${accounts.length} wallets`} />
+        <TrendCardV4 transactions={transactions} kind="wealth" netWorth={total} detail={`From ${accounts.length} wallets`} />
         <article className="acct-card">
           <header className="acct-head">
             <h2>Accounts</h2>
