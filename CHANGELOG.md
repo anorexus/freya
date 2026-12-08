@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 — Pages lockfile
+
+- Pin esbuild 0.28.2 in the lockfile so `npm ci` on GitHub Pages can install.
+
 ## 2026-12-08 — Oxlint
 
 - Run oxlint through Vite, and reformat the files it flagged.
