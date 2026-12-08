@@ -26,7 +26,7 @@ function previousLabel(date, monthly) {
 function pageLabel(points, monthly) {
   const first = points[0];
   const last = points.at(-1);
-  if (!first || !last) return "";
+  if (!first || !last) {return "";}
   const side = (point) => {
     const month = point.date.toLocaleDateString("en-GB", { month: "short" });
     return monthly ? `${point.weekday} ${point.day}` : `${point.weekday}, ${point.day} ${month}`;
@@ -35,7 +35,7 @@ function pageLabel(points, monthly) {
 }
 
 function compactLabel(amount) {
-  if (Math.abs(amount) < 1000) return formatRupiah(amount);
+  if (Math.abs(amount) < 1000) {return formatRupiah(amount);}
   return formatCompactRupiah(amount).replace(".", ",");
 }
 
@@ -45,11 +45,11 @@ function formatChange(ratio) {
 
 function dayOffset(today, end) {
   const anchor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  return Math.round((anchor - end) / 86400000);
+  return Math.round((anchor - end) / 86_400_000);
 }
 
 function TrendPill({ change }) {
-  if (change == null) return <Pill>—</Pill>;
+  if (change == null) {return <Pill>—</Pill>;}
   const rose = change > 0;
   return (
     <Pill tone={rose ? "negative" : "positive"}>

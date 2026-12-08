@@ -12,13 +12,13 @@ function inWindow(date, start, end) {
 function sumWindow(transactions, start, end, includeTransfers) {
   return transactions.reduce(
     (totals, transaction) => {
-      if (!inWindow(transaction.date, start, end)) return totals;
-      if (transaction.type === "INCOME") totals.income += transaction.amount;
-      if (transaction.type === "EXPENSE") totals.expense += transaction.amount;
+      if (!inWindow(transaction.date, start, end)) {return totals;}
+      if (transaction.type === "INCOME") {totals.income += transaction.amount;}
+      if (transaction.type === "EXPENSE") {totals.expense += transaction.amount;}
       if (includeTransfers && transaction.type === "TRANSFER") {
         const signed = typeof transaction.signed === "number" ? transaction.signed : transaction.amount;
-        if (signed >= 0) totals.income += Math.abs(signed);
-        else totals.expense += Math.abs(signed);
+        if (signed >= 0) {totals.income += Math.abs(signed);}
+        else {totals.expense += Math.abs(signed);}
       }
       return totals;
     },
@@ -37,7 +37,7 @@ export function cashflowSummary(transactions, today = new Date(), includeTransfe
   const period = periodForMonth(label.getFullYear(), label.getMonth(), startDay);
   const currentStart = period.start;
   const currentEnd = utcDay(today) < utcDay(period.end) ? startOfDay(today) : period.end;
-  const daysElapsed = Math.round((utcDay(currentEnd) - utcDay(currentStart)) / 86400000) + 1;
+  const daysElapsed = Math.round((utcDay(currentEnd) - utcDay(currentStart)) / 86_400_000) + 1;
   const prior = labeledPeriod(today, -1, startDay);
   const previousStart = prior.start;
   const previousEnd = new Date(previousStart.getFullYear(), previousStart.getMonth(), previousStart.getDate() + daysElapsed - 1);
@@ -60,9 +60,9 @@ export function cashflowSummary(transactions, today = new Date(), includeTransfe
 }
 
 export function formatTrend(ratio) {
-  if (ratio == null) return "—";
+  if (ratio == null) {return "—";}
   const percent = Math.round(ratio * 100);
-  if (percent > 0) return `+${percent}%`;
+  if (percent > 0) {return `+${percent}%`;}
   return `${percent}%`;
 }
 
@@ -81,10 +81,10 @@ function mulberry32(seed) {
   let state = seed >>> 0;
   return () => {
     state |= 0;
-    state = (state + 0x6d2b79f5) | 0;
+    state = (state + 0x6d_2b_79_f5) | 0;
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
@@ -103,9 +103,9 @@ function randomExpense(category, rand) {
 
 function weightedExtras(rand) {
   const roll = rand();
-  if (roll < 0.45) return 0;
-  if (roll < 0.75) return 1;
-  if (roll < 0.93) return 2;
+  if (roll < 0.45) {return 0;}
+  if (roll < 0.75) {return 1;}
+  if (roll < 0.93) {return 2;}
   return 3;
 }
 
@@ -117,10 +117,10 @@ export function sampleTransactions(today = new Date()) {
   const end = startOfDay(today);
   const start = new Date(end);
   start.setDate(start.getDate() - 364);
-  const rand = mulberry32(end.getFullYear() * 10000 + (end.getMonth() + 1) * 100 + end.getDate());
+  const rand = mulberry32(end.getFullYear() * 10_000 + (end.getMonth() + 1) * 100 + end.getDate());
   const rows = [];
 
-  for (let cursor = new Date(start); cursor <= end; cursor.setDate(cursor.getDate() + 1)) {
+  for (const cursor = new Date(start); cursor <= end; cursor.setDate(cursor.getDate() + 1)) {
     const date = startOfDay(cursor);
     const day = date.getDate();
     const month = date.getMonth();

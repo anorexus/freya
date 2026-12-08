@@ -3,7 +3,7 @@ import { useId } from "react";
 import { searchBasic, dashboard, transactions, trendUp, calendar, scopeSvg } from "../../library/src/assets/iconography/index.js";
 
 function Mark({ svg }: { svg: string }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   return <span className="fy-asset" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} aria-hidden="true" />;
 }
 

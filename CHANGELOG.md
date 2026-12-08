@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 — Oxlint
+
+- Run oxlint through Vite, and reformat the files it flagged.
+- Add the product brief and the verify notes for the dashboard, transactions, and accounts.
+
 ## 2026-12-07 — Payday month
 
 - Treat the open month as the 25th through the 24th, and keep day 1 as a calendar month.

@@ -6,7 +6,7 @@ const CLOSE_PATH =
 
 export function Notification({ tone = "notice", title, children }) {
   const [open, setOpen] = useState(true);
-  if (!open) return null;
+  if (!open) {return null;}
 
   return (
     <div className={`note is-${tone}`} role="status">

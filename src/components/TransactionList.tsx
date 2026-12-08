@@ -8,7 +8,7 @@ export function TransactionList({
   expandFirst = false,
   emptyLabel = "No receipts in this view.",
 }: {
-  receipts: Receipt[];
+  receipts: Array<Receipt>;
   expandFirst?: boolean;
   emptyLabel?: string;
 }) {
@@ -30,7 +30,7 @@ function ReceiptRow({ receipt, initialOpen }: { receipt: Receipt; initialOpen: b
   const expandable = receipt.lines.length > 1 || receipt.lines.some((line) => line.itemName || line.categoryL2);
 
   useEffect(() => {
-    if (initialOpen && ref.current) ref.current.open = true;
+    if (initialOpen && ref.current) {ref.current.open = true;}
   }, [initialOpen]);
 
   const body = (
@@ -70,8 +70,8 @@ function ReceiptRow({ receipt, initialOpen }: { receipt: Receipt; initialOpen: b
 
 function receiptDetail(receipt: Receipt): string {
   const parts = [receipt.time ? `${formatDay(receipt.date)}, ${receipt.time}` : formatDay(receipt.date)];
-  if (receipt.notes) parts.push(receipt.notes);
-  if (receipt.lines.length > 1) parts.push(`${receipt.lines.length} items`);
+  if (receipt.notes) {parts.push(receipt.notes);}
+  if (receipt.lines.length > 1) {parts.push(`${receipt.lines.length} items`);}
   return parts.join(" · ");
 }
 

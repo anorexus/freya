@@ -10,15 +10,15 @@ function startOfDay(date) {
 }
 
 function daysLabel(daysLeft, passed) {
-  if (passed) return "Passed";
-  if (daysLeft === 0) return "Last day";
-  if (daysLeft === 1) return "1 day";
+  if (passed) {return "Passed";}
+  if (daysLeft === 0) {return "Last day";}
+  if (daysLeft === 1) {return "1 day";}
   return `${daysLeft} days`;
 }
 
 function liquidityLevel(daysLeft) {
-  if (daysLeft <= 7) return "positive";
-  if (daysLeft <= 14) return "warning";
+  if (daysLeft <= 7) {return "positive";}
+  if (daysLeft <= 14) {return "warning";}
   return "negative";
 }
 

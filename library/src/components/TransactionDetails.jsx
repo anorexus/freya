@@ -18,14 +18,14 @@ const TYPES = [
 ];
 
 function Glyph({ svg, className = "at2-glyph" }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   return <span className={className} dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
 function WalletMark({ id, icon }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   const svg = accountMarkSvg(icon, id, uid);
-  if (svg) return <span className="at2-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;
+  if (svg) {return <span className="at2-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;}
   if (id === "bca") {
     return (
       <span className="at2-mark is-bca">
@@ -106,8 +106,8 @@ export function draftFromRow(row, beneficiaries = []) {
 }
 
 export function linesFor(row, transactions) {
-  if (!row) return [];
-  if (!row.transaction_id) return [row];
+  if (!row) {return [];}
+  if (!row.transaction_id) {return [row];}
   const lines = transactions.filter((item) => item.transaction_id === row.transaction_id);
   return lines.length ? lines : [row];
 }
@@ -118,9 +118,9 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (!row) return undefined;
+    if (!row) {return undefined;}
     function onKey(event) {
-      if (event.key === "Escape") onCloseRef.current?.();
+      if (event.key === "Escape") {onCloseRef.current?.();}
     }
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -131,7 +131,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
     };
   }, [row]);
 
-  if (!row) return null;
+  if (!row) {return null;}
 
   const receipt = lines?.length ? lines : [row];
   const type = TYPES.some((item) => item.id === row.type) ? row.type : "EXPENSE";

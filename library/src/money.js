@@ -2,7 +2,7 @@ export function countsTowardLiquidity(wallet) {
   const kind = String(wallet.assetClass ?? "")
     .trim()
     .toLowerCase()
-    .replace(/[_-]+/g, " ");
+    .replaceAll(/[_-]+/g, " ");
   return kind !== "credit card";
 }
 
@@ -12,11 +12,11 @@ export function availableLiquidity(wallets) {
 
 export function formatRupiah(amount) {
   const rounded = Math.round(amount);
-  const body = Math.abs(rounded).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const body = Math.abs(rounded).toString().replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `Rp${rounded < 0 ? "-" : ""}${body}`;
 }
 
 export function formatSignedRupiah(amount) {
-  if (amount > 0) return `+${formatRupiah(amount)}`;
+  if (amount > 0) {return `+${formatRupiah(amount)}`;}
   return formatRupiah(amount);
 }

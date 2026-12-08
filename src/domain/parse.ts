@@ -1,24 +1,25 @@
 import { isISODate, parseLedgerStamp } from "./money";
-import { TX_TYPES, type ParsedRow, type RawRow, type RowIssue, type StoredRow, type TxType } from "./types";
+import { TX_TYPES } from './types';
+import type { ParsedRow, RawRow, RowIssue, StoredRow, TxType } from './types';
 
-export function withRowNumbers(rows: StoredRow[]): RawRow[] {
+export function withRowNumbers(rows: Array<StoredRow>): Array<RawRow> {
   return rows.map((row, index) => ({ ...row, rowNumber: index + 2 }));
 }
 
-export function parseLedger(rows: RawRow[]): { rows: ParsedRow[]; issues: RowIssue[] } {
-  const parsed: ParsedRow[] = [];
-  const issues: RowIssue[] = [];
+export function parseLedger(rows: Array<RawRow>): { rows: Array<ParsedRow>; issues: Array<RowIssue> } {
+  const parsed: Array<ParsedRow> = [];
+  const issues: Array<RowIssue> = [];
 
   for (const row of rows) {
-    const reasons: string[] = [];
+    const reasons: Array<string> = [];
     const stamp = parseLedgerStamp(row.date);
     const normalizedDate = stamp.date;
-    if (!row.transaction_id.trim()) reasons.push("missing transaction id");
-    if (!isISODate(normalizedDate)) reasons.push("invalid date");
-    if (!isTxType(row.type)) reasons.push("invalid type");
+    if (!row.transaction_id.trim()) {reasons.push("missing transaction id");}
+    if (!isISODate(normalizedDate)) {reasons.push("invalid date");}
+    if (!isTxType(row.type)) {reasons.push("invalid type");}
     const amount = parseAmount(row.amount);
-    if (!Number.isFinite(amount) || amount === 0) reasons.push("invalid amount");
-    if (!row.category_l1.trim()) reasons.push("missing category");
+    if (!Number.isFinite(amount) || amount === 0) {reasons.push("invalid amount");}
+    if (!row.category_l1.trim()) {reasons.push("missing category");}
 
     if (reasons.length > 0 || !isTxType(row.type)) {
       issues.push({ rowNumber: row.rowNumber, reasons: reasons.length > 0 ? reasons : ["invalid row"] });
@@ -45,7 +46,7 @@ export function parseLedger(rows: RawRow[]): { rows: ParsedRow[]; issues: RowIss
 }
 
 function isTxType(value: string): value is TxType {
-  return (TX_TYPES as readonly string[]).includes(value.trim());
+  return (TX_TYPES as ReadonlyArray<string>).includes(value.trim());
 }
 
 /**
@@ -55,11 +56,11 @@ function isTxType(value: string): value is TxType {
 export function parseAmount(raw: string): number {
   const text = raw
     .trim()
-    .replace(/\s/g, "")
-    .replace(/[()]/g, "")
-    .replace(/[^\d.,+−–-]/g, "")
+    .replaceAll(/\s/g, "")
+    .replaceAll(/[()]/g, "")
+    .replaceAll(/[^\d.,+−–-]/g, "")
     .replace(/[-−–]+$/, "");
-  if (!text || text === "-" || text === "+") return Number.NaN;
+  if (!text || text === "-" || text === "+") {return Number.NaN;}
   const lastDot = text.lastIndexOf(".");
   const lastComma = text.lastIndexOf(",");
   let normalized = text;
@@ -67,7 +68,7 @@ export function parseAmount(raw: string): number {
     const decimal = lastDot > lastComma ? "." : ",";
     const thousands = decimal === "." ? "," : ".";
     normalized = text.split(thousands).join("");
-    if (decimal === ",") normalized = normalized.replace(",", ".");
+    if (decimal === ",") {normalized = normalized.replace(",", ".");}
   } else if (lastComma >= 0) {
     const tail = text.length - lastComma - 1;
     normalized = tail === 3 ? text.split(",").join("") : text.replace(",", ".");

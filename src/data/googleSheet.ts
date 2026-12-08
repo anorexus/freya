@@ -19,21 +19,21 @@ export type LedgerCandidate = {
 
 export type SheetGrid = {
   title: string;
-  tabs: string[];
-  headers: string[];
-  dataRows: string[][];
-  categoryHeaders: string[];
-  categoryRows: string[][];
-  walletHeaders: string[];
-  walletRows: string[][];
-  beneficiaryHeaders: string[];
-  beneficiaryRows: string[][];
+  tabs: Array<string>;
+  headers: Array<string>;
+  dataRows: Array<string>[];
+  categoryHeaders: Array<string>;
+  categoryRows: Array<string>[];
+  walletHeaders: Array<string>;
+  walletRows: Array<string>[];
+  beneficiaryHeaders: Array<string>;
+  beneficiaryRows: Array<string>[];
 };
 
 export function readSheetLink(): SheetLink | null {
   try {
     const raw = localStorage.getItem(SHEET_KEY);
-    if (!raw) return null;
+    if (!raw) {return null;}
     const link = JSON.parse(raw) as SheetLink;
     return link.id ? link : null;
   } catch {
@@ -53,7 +53,7 @@ export function sheetUrl(id: string): string {
   return `https://docs.google.com/spreadsheets/d/${id}`;
 }
 
-export function transactionRows(input: NewTransaction, transactionId: string = crypto.randomUUID()): StoredRow[] {
+export function transactionRows(input: NewTransaction, transactionId: string = crypto.randomUUID()): Array<StoredRow> {
   return input.lines.map((line) => ({
     transaction_id: transactionId,
     date: input.date,
@@ -79,12 +79,12 @@ export async function createFreyaSheet(accessToken: string): Promise<SheetLink> 
   });
 
   try {
-    const meta = await googleJson<{ sheets?: { properties?: { sheetId?: number; title?: string } }[] }>(
+    const meta = await googleJson<{ sheets?: Array<{ properties?: { sheetId?: number; title?: string } }> }>(
       accessToken,
       `https://sheets.googleapis.com/v4/spreadsheets/${created.id}?fields=sheets.properties`,
     );
     const firstSheetId = meta.sheets?.[0]?.properties?.sheetId ?? 0;
-    const setup = await googleJson<{ replies?: { addSheet?: { properties?: { sheetId?: number } } }[] }>(
+    const setup = await googleJson<{ replies?: Array<{ addSheet?: { properties?: { sheetId?: number } } }> }>(
       accessToken,
       `https://sheets.googleapis.com/v4/spreadsheets/${created.id}:batchUpdate`,
       {
@@ -179,7 +179,7 @@ export async function createFreyaSheet(accessToken: string): Promise<SheetLink> 
   return link;
 }
 
-export async function listFreyaLedgers(accessToken: string): Promise<LedgerCandidate[]> {
+export async function listFreyaLedgers(accessToken: string): Promise<Array<LedgerCandidate>> {
   const query = [
     "mimeType='application/vnd.google-apps.spreadsheet'",
     "trashed=false",
@@ -192,7 +192,7 @@ export async function listFreyaLedgers(accessToken: string): Promise<LedgerCandi
     pageSize: "20",
     spaces: "drive",
   });
-  const body = await googleJson<{ files?: { id?: string; name?: string; modifiedTime?: string }[] }>(
+  const body = await googleJson<{ files?: Array<{ id?: string; name?: string; modifiedTime?: string }> }>(
     accessToken,
     `https://www.googleapis.com/drive/v3/files?${params}`,
   );
@@ -214,7 +214,7 @@ export async function ledgerFileOpen(accessToken: string, spreadsheetId: string)
     return file.trashed !== true;
   } catch (error: unknown) {
     const status = (error as { status?: number }).status;
-    if (status === 403 || status === 404) return false;
+    if (status === 403 || status === 404) {return false;}
     throw error;
   }
 }
@@ -229,7 +229,7 @@ export async function stampFreyaLedger(accessToken: string, spreadsheetId: strin
 export async function readFreyaSheet(accessToken: string, spreadsheetId: string): Promise<SheetGrid> {
   const meta = await googleJson<{
     properties?: { title?: string };
-    sheets?: { properties?: { title?: string } }[];
+    sheets?: Array<{ properties?: { title?: string } }>;
   }>(
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=properties.title,sheets.properties.title`,
@@ -239,8 +239,8 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     return tab.trim().toLowerCase().includes("beneficiar");
   });
   const ranges = ["Transactions", "Config_Categories", "Assets_Wallets"];
-  if (peopleTab) ranges.push(peopleTab);
-  const batch = await googleJson<{ valueRanges?: { values?: string[][] }[] }>(
+  if (peopleTab) {ranges.push(peopleTab);}
+  const batch = await googleJson<{ valueRanges?: Array<{ values?: string[][] }> }>(
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${ranges.map((range) => `ranges=${encodeURIComponent(sheetRange(range))}`).join("&")}&majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&_=${Date.now()}`,
   );
@@ -262,8 +262,8 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
   };
 }
 
-export async function deleteSheetRows(accessToken: string, spreadsheetId: string, rowNumbers: number[]) {
-  if (!rowNumbers.length) return;
+export async function deleteSheetRows(accessToken: string, spreadsheetId: string, rowNumbers: Array<number>) {
+  if (!rowNumbers.length) {return;}
   const sheetId = await transactionsSheetId(accessToken, spreadsheetId);
   const requests = [...rowNumbers].sort((a, b) => b - a).map((row) => ({
     deleteDimension: {
@@ -276,7 +276,7 @@ export async function deleteSheetRows(accessToken: string, spreadsheetId: string
   });
 }
 
-export async function appendTransactions(accessToken: string, spreadsheetId: string, rows: StoredRow[]) {
+export async function appendTransactions(accessToken: string, spreadsheetId: string, rows: Array<StoredRow>) {
   const sheetId = await transactionsSheetId(accessToken, spreadsheetId);
   await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
     method: "POST",
@@ -314,30 +314,30 @@ function amountNumberFormat(sheetId: number) {
 }
 
 async function transactionsSheetId(accessToken: string, spreadsheetId: string): Promise<number> {
-  const meta = await googleJson<{ sheets?: { properties?: { sheetId?: number; title?: string } }[] }>(
+  const meta = await googleJson<{ sheets?: Array<{ properties?: { sheetId?: number; title?: string } }> }>(
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties(sheetId,title)`,
   );
   const id = meta.sheets?.find((sheet) => sheet.properties?.title === SHEET_TABS[0])?.properties?.sheetId;
-  if (typeof id !== "number") throw new Error("The sheet is missing the Transactions tab.");
+  if (typeof id !== "number") {throw new Error("The sheet is missing the Transactions tab.");}
   return id;
 }
 
-function categoryRows(): string[][] {
-  const rows: string[][] = [];
+function categoryRows(): Array<string>[] {
+  const rows: Array<string>[] = [];
   for (const category of CATEGORIES) {
     rows.push([category.type, category.l1, "", category.icon, category.color, ""]);
-    for (const sub of category.l2) rows.push([category.type, category.l1, sub, "", "", ""]);
+    for (const sub of category.l2) {rows.push([category.type, category.l1, sub, "", "", ""]);}
   }
   return rows;
 }
 
-function walletRows(): string[][] {
+function walletRows(): Array<string>[] {
   return [["cash", "Main Cash", "Cash", "0", "", "", "#4CAF50"]];
 }
 
 function sheetRange(tab: string): string {
-  return `'${tab.replace(/'/g, "''")}'`;
+  return `'${tab.replaceAll('\'', "''")}'`;
 }
 
 type ColorCell = {
@@ -346,18 +346,18 @@ type ColorCell = {
 };
 
 /** A blank color cell still carries the swatch as its fill. */
-async function withColorFills(accessToken: string, spreadsheetId: string, rows: string[][], tab: string, columns: string): Promise<string[][]> {
+async function withColorFills(accessToken: string, spreadsheetId: string, rows: Array<string>[], tab: string, columns: string): Promise<Array<string>[]> {
   const colorIndex = headerCells(rows[0]).findIndex((header) => header.toLowerCase() === "color");
-  if (colorIndex < 0) return rows;
-  const paint = await googleJson<{ sheets?: { data?: { rowData?: { values?: ColorCell[] }[] }[] }[] }>(
+  if (colorIndex < 0) {return rows;}
+  const paint = await googleJson<{ sheets?: Array<{ data?: { rowData?: { values?: ColorCell[] }[] }[] }> }>(
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?ranges=${encodeURIComponent(`${sheetRange(tab)}!${columns}`)}&includeGridData=true&fields=sheets.data.rowData.values(formattedValue,effectiveFormat.backgroundColor)`,
   );
   const painted = paint.sheets?.[0]?.data?.[0]?.rowData ?? [];
   return rows.map((row, index) => {
-    if (index === 0 || isHex(row[colorIndex])) return row;
+    if (index === 0 || isHex(row[colorIndex])) {return row;}
     const fill = fillHex(painted[index]?.values?.[colorIndex]?.effectiveFormat?.backgroundColor);
-    if (!fill) return row;
+    if (!fill) {return row;}
     const next = row.slice();
     next[colorIndex] = fill;
     return next;
@@ -370,21 +370,21 @@ function isHex(value: string | undefined): boolean {
 }
 
 function fillHex(color: { red?: number; green?: number; blue?: number } | undefined): string {
-  if (!color) return "";
+  if (!color) {return "";}
   const channel = (part = 0) => Math.round(Math.min(1, Math.max(0, part)) * 255);
   const red = channel(color.red);
   const green = channel(color.green);
   const blue = channel(color.blue);
-  if (red === 255 && green === 255 && blue === 255) return "";
+  if (red === 255 && green === 255 && blue === 255) {return "";}
   const hex = (part: number) => part.toString(16).padStart(2, "0");
   return `#${hex(red)}${hex(green)}${hex(blue)}`.toUpperCase();
 }
 
-function headerCells(row: string[] | undefined): string[] {
+function headerCells(row: Array<string> | undefined): Array<string> {
   return (row ?? []).map((cell) => String(cell ?? "").trim());
 }
 
-function bodyRows(grid: string[][]): string[][] {
+function bodyRows(grid: Array<string>[]): Array<string>[] {
   return grid
     .slice(1)
     .map((row) => row.map((cell) => String(cell ?? "")))

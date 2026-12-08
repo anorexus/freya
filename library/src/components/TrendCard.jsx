@@ -19,8 +19,8 @@ const COLUMN_GAP = 8;
 function pageLabel(points, monthly) {
   const first = points[0];
   const last = points.at(-1);
-  if (!first || !last) return "";
-  if (monthly) return `${first.weekday} ${first.day} – ${last.weekday} ${last.day}`;
+  if (!first || !last) {return "";}
+  if (monthly) {return `${first.weekday} ${first.day} – ${last.weekday} ${last.day}`;}
   const side = (point, withComma) => {
     const month = point.date.toLocaleDateString("en-GB", { month: "short" });
     return withComma ? `${point.weekday}, ${point.day} ${month}` : `${point.weekday} ${point.day} ${month}`;
@@ -46,7 +46,7 @@ export function TrendCard({ transactions, today = new Date() }) {
 
   useLayoutEffect(() => {
     const node = rowRef.current;
-    if (!node) return undefined;
+    if (!node) {return undefined;}
     const measure = () => {
       const minimum = 7;
       const fit = Math.max(1, Math.floor((node.clientWidth + COLUMN_GAP) / (COLUMN + COLUMN_GAP)));

@@ -18,7 +18,7 @@ export type LibraryDraft = {
   toAccount?: string;
   fromName?: string;
   toName?: string;
-  people: string[];
+  people: Array<string>;
   transactionId?: string;
 };
 
@@ -73,7 +73,7 @@ export function toLibraryRow(row: ParsedRow) {
   };
 }
 
-export function walletsFrom(rows: ParsedRow[], options: WalletOption[] = []) {
+export function walletsFrom(rows: Array<ParsedRow>, options: Array<WalletOption> = []) {
   const totals = new Map<string, number>();
   for (const row of rows) {
     const id = row.walletId || "cash";
@@ -90,7 +90,7 @@ export function walletsFrom(rows: ParsedRow[], options: WalletOption[] = []) {
     };
   });
   for (const [id, balance] of totals) {
-    if (seen.has(id)) continue;
+    if (seen.has(id)) {continue;}
     wallets.push({
       id,
       name: walletName(id),
@@ -109,20 +109,20 @@ function ledgerStamp(date: string, time?: string): string {
 }
 
 function walletName(id: string) {
-  if (id === "bca") return "BCA";
-  if (id === "gopay") return "GoPay";
-  if (id === "cash") return "Main Cash";
+  if (id === "bca") {return "BCA";}
+  if (id === "gopay") {return "GoPay";}
+  if (id === "cash") {return "Main Cash";}
   return id;
 }
 
 export function saveDraft(
-  addTransaction: (input: NewTransaction | NewTransaction[]) => void,
+  addTransaction: (input: NewTransaction | Array<NewTransaction>) => void,
   draft: LibraryDraft,
-  updateTransaction?: (transactionId: string, input: NewTransaction | NewTransaction[]) => Promise<void>,
+  updateTransaction?: (transactionId: string, input: NewTransaction | Array<NewTransaction>) => Promise<void>,
 ) {
   const amount = Number(draft.amount);
-  if (!Number.isFinite(amount) || amount <= 0) return;
-  const save = (input: NewTransaction | NewTransaction[]) => {
+  if (!Number.isFinite(amount) || amount <= 0) {return;}
+  const save = (input: NewTransaction | Array<NewTransaction>) => {
     if (draft.transactionId && updateTransaction) {
       void updateTransaction(draft.transactionId, input);
       return;
@@ -130,7 +130,7 @@ export function saveDraft(
     addTransaction(input);
   };
   if (draft.type === "TRANSFER") {
-    if (!draft.toAccount || draft.toAccount === draft.account) return;
+    if (!draft.toAccount || draft.toAccount === draft.account) {return;}
     const shared = { date: ledgerStamp(draft.date, draft.time), type: "TRANSFER" as const, notes: draft.notes, beneficiary: "" };
     save([
       {
@@ -146,7 +146,7 @@ export function saveDraft(
     ]);
     return;
   }
-  if (draft.type !== "INCOME" && draft.type !== "EXPENSE") return;
+  if (draft.type !== "INCOME" && draft.type !== "EXPENSE") {return;}
   save({
     date: ledgerStamp(draft.date, draft.time),
     type: draft.type,

@@ -31,22 +31,22 @@ function timeLabel(date) {
 
 function parseTime(text) {
   const match = text.trim().match(/^(\d{2}):(\d{2})$/);
-  if (!match) return null;
+  if (!match) {return null;}
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
-  if (hours > 23 || minutes > 59) return null;
+  if (hours > 23 || minutes > 59) {return null;}
   return { hours, minutes };
 }
 
 function maskSlots(template) {
   const slots = [];
-  for (let index = 0; index < template.length; index += 1) if (template[index] === "#") slots.push(index);
+  for (let index = 0; index < template.length; index += 1) {if (template[index] === "#") slots.push(index);}
   return slots;
 }
 
 function formatMask(template, digits) {
   let index = 0;
-  return template.replace(/#/g, () => digits[index++] ?? "0");
+  return template.replaceAll('#', () => digits[index++] ?? "0");
 }
 
 function slotAt(slots, caret) {
@@ -56,7 +56,7 @@ function slotAt(slots, caret) {
 
 function slotBefore(slots, caret) {
   let index = -1;
-  for (let i = 0; i < slots.length; i += 1) if (slots[i] < caret) index = i;
+  for (let i = 0; i < slots.length; i += 1) {if (slots[i] < caret) index = i;}
   return index;
 }
 
@@ -69,34 +69,34 @@ function editMask(event, template, current, accept, apply) {
   }
   const digit = /^\d$/.test(event.key);
   if (!digit && event.key !== "Backspace") {
-    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) event.preventDefault();
+    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {event.preventDefault();}
     return;
   }
   event.preventDefault();
-  const chars = current.replace(/\D/g, "").padStart(slots.length, "0").slice(-slots.length).split("");
+  const chars = current.replaceAll(/\D/g, "").padStart(slots.length, "0").slice(-slots.length).split("");
   if (digit) {
     const index = slotAt(slots, input.selectionStart);
     chars[index] = event.key;
     const next = formatMask(template, chars.join(""));
-    if (!accept(next)) return;
+    if (!accept(next)) {return;}
     apply(next);
     const caret = slots[index + 1] ?? template.length;
     requestAnimationFrame(() => input.setSelectionRange(caret, caret));
     return;
   }
   const index = slotBefore(slots, input.selectionStart);
-  if (index < 0) return;
+  if (index < 0) {return;}
   chars[index] = "0";
   const next = formatMask(template, chars.join(""));
-  if (!accept(next)) return;
+  if (!accept(next)) {return;}
   apply(next);
   requestAnimationFrame(() => input.setSelectionRange(slots[index], slots[index]));
 }
 
 function pasteMask(text, template, accept, apply) {
   const slots = maskSlots(template);
-  const next = formatMask(template, text.replace(/\D/g, "").slice(0, slots.length).padStart(slots.length, "0"));
-  if (!accept(next)) return;
+  const next = formatMask(template, text.replaceAll(/\D/g, "").slice(0, slots.length).padStart(slots.length, "0"));
+  if (!accept(next)) {return;}
   apply(next);
 }
 
@@ -108,12 +108,12 @@ function withTime(date, time) {
 
 function parseField(text) {
   const match = text.trim().match(/^(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})$/);
-  if (!match) return null;
+  if (!match) {return null;}
   const month = Number(match[1]);
   const day = Number(match[2]);
   const year = Number(match[3]);
   const date = new Date(year, month - 1, day);
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {return null;}
   return date;
 }
 
@@ -129,7 +129,7 @@ function weeksFor(cursor) {
       day.setDate(start.getDate() + week * 7 + index);
       return day;
     });
-    if (days.some((day) => day.getMonth() === month)) weeks.push(days);
+    if (days.some((day) => day.getMonth() === month)) {weeks.push(days);}
   }
   return weeks;
 }
@@ -153,7 +153,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
 
   function choose(date) {
     const next = startOfDay(date);
-    if (value === undefined) setDraft(next);
+    if (value === undefined) {setDraft(next);}
     setField(fieldLabel(next));
     focusMonth(next);
   }
@@ -204,7 +204,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
 
   function apply() {
     const next = withTime(parseField(field) ?? selected, parseTime(timeField) ?? time);
-    if (value === undefined) setCommitted(next);
+    if (value === undefined) {setCommitted(next);}
     setField(fieldLabel(next));
     setTime({ hours: next.getHours(), minutes: next.getMinutes() });
     setTimeField(timeLabel(next));

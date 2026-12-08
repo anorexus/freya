@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { categoriesFor } from "../data/categories";
 import { parseAmountInput, todayISO } from "../domain/money";
 import type { NewLine } from "../domain/types";
@@ -17,11 +18,11 @@ export function LogDialog() {
   const [date, setDate] = useState(todayISO());
   const [type, setType] = useState<"INCOME" | "EXPENSE">("EXPENSE");
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<LineDraft[]>([blankLine("EXPENSE", categories)]);
+  const [lines, setLines] = useState<Array<LineDraft>>([blankLine("EXPENSE", categories)]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!logOpen) return;
+    if (!logOpen) {return;}
     setDate(todayISO());
     setType("EXPENSE");
     setNotes("");
@@ -31,15 +32,15 @@ export function LogDialog() {
   }, [logOpen, categories]);
 
   useEffect(() => {
-    if (!logOpen) return;
+    if (!logOpen) {return;}
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setLogOpen(false);
+      if (event.key === "Escape") {setLogOpen(false);}
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [logOpen, setLogOpen]);
 
-  if (!logOpen) return null;
+  if (!logOpen) {return null;}
 
   const options = categoriesFor(type, categories);
   const activeLines = mode === "single" ? lines.slice(0, 1) : lines;
@@ -56,8 +57,8 @@ export function LogDialog() {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!schema.ok) return;
-    const parsed: NewLine[] = [];
+    if (!schema.ok) {return;}
+    const parsed: Array<NewLine> = [];
     for (const line of activeLines) {
       const amount = parseAmountInput(line.amount);
       if (amount === null) {

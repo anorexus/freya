@@ -25,7 +25,7 @@ function balancesFor(transactions) {
   const totals = new Map();
   let signed = false;
   for (const row of transactions) {
-    if (typeof row.signed !== "number" || !row.wallet_id) continue;
+    if (typeof row.signed !== "number" || !row.wallet_id) {continue;}
     signed = true;
     totals.set(row.wallet_id, (totals.get(row.wallet_id) ?? 0) + row.signed);
   }
@@ -33,9 +33,9 @@ function balancesFor(transactions) {
 }
 
 const WALLETS = [
-  { id: "bca", name: "BCA", balance: 12400000 },
-  { id: "cash", name: "Main Cash", balance: 4820000 },
-  { id: "gopay", name: "GoPay", balance: 1280000 },
+  { id: "bca", name: "BCA", balance: 12_400_000 },
+  { id: "cash", name: "Main Cash", balance: 4_820_000 },
+  { id: "gopay", name: "GoPay", balance: 1_280_000 },
 ];
 
 function formatMonth(date) {
@@ -75,7 +75,7 @@ export function Dashboard({
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
 }) {
-  const iconUid = useId().replace(/:/g, "");
+  const iconUid = useId().replaceAll(':', "");
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
@@ -94,9 +94,9 @@ export function Dashboard({
   const startDay = monthStartDay();
   const transactions = transactionsProp ?? sampleTransactions(now);
   useEffect(() => {
-    if (monthChosen || transactionsProp === undefined) return;
+    if (monthChosen || transactionsProp === undefined) {return;}
     const offset = monthOffsetFor(transactionsProp, now, startDay);
-    if (offset !== 0) setMonthOffset(offset);
+    if (offset !== 0) {setMonthOffset(offset);}
   }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth(), startDay]);
   const wallets = walletsProp ?? WALLETS;
   const canFilter = transactions.some((row) => row.wallet_id);
@@ -183,7 +183,7 @@ export function Dashboard({
       <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={async (draft) => {
         const adding = !editDraft;
         await onSave?.(draft);
-        if (adding) setToast("Added !");
+        if (adding) {setToast("Added !");}
       }} />
       <TransactionDetails
         row={detail}
@@ -192,7 +192,7 @@ export function Dashboard({
         wallets={wallets}
         onClose={() => setDetail(null)}
         onDelete={async () => {
-          if (!detail?.transaction_id || !onDelete) return;
+          if (!detail?.transaction_id || !onDelete) {return;}
           await onDelete(detail.transaction_id);
           setDetail(null);
           setToast("Deleted !");
@@ -212,10 +212,10 @@ export function monthOffsetFor(transactions, now, startDay = 25) {
   let latest = null;
   for (const row of transactions) {
     const date = row.date instanceof Date ? row.date : new Date(row.date);
-    if (Number.isNaN(date.getTime())) continue;
-    if (!latest || date > latest) latest = date;
+    if (Number.isNaN(date.getTime())) {continue;}
+    if (!latest || date > latest) {latest = date;}
   }
-  if (!latest) return 0;
+  if (!latest) {return 0;}
   const latestMonth = activeMonth(latest, startDay);
   const nowMonth = activeMonth(now, startDay);
   return (latestMonth.getFullYear() - nowMonth.getFullYear()) * 12 + (latestMonth.getMonth() - nowMonth.getMonth());

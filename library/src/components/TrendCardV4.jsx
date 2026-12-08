@@ -21,20 +21,20 @@ function startOfDay(date) {
 }
 
 function dayCount(start, end) {
-  return Math.max(1, Math.round((startOfDay(end) - startOfDay(start)) / 86400000) + 1);
+  return Math.max(1, Math.round((startOfDay(end) - startOfDay(start)) / 86_400_000) + 1);
 }
 
 function axisMax(value) {
   const padded = Math.max(value * 1.2, 1);
   const power = 10 ** Math.floor(Math.log10(padded));
   for (const step of [1, 2, 2.5, 5, 10]) {
-    if (step * power >= padded) return step * power;
+    if (step * power >= padded) {return step * power;}
   }
   return 10 * power;
 }
 
 function curve(points) {
-  if (points.length === 0) return "";
+  if (points.length === 0) {return "";}
   let path = `M ${points[0].x} ${points[0].y}`;
   for (let index = 0; index < points.length - 1; index += 1) {
     const current = points[index];
@@ -52,7 +52,7 @@ function accumulate(points, invert) {
     return { ...point, value: invert ? -running : running };
   });
   const first = points[0];
-  if (!first) return [];
+  if (!first) {return [];}
   const origin = new Date(first.date.getFullYear(), first.date.getMonth(), first.date.getDate() - 1);
   return [{ date: origin, weekday: "", day: "", value: 0, label: "" }, ...values];
 }
@@ -76,7 +76,7 @@ function yearSeries(transactions, focus, metric) {
 }
 
 function seriesFor(transactions, range, focus, customStart, customEnd, metric) {
-  if (range === "MAX") return yearSeries(transactions, focus, metric);
+  if (range === "MAX") {return yearSeries(transactions, focus, metric);}
   if (range === "1Y") {
     return expenseTrend(transactions, "month", focus, 0, 12, metric).points.map((point) => ({
       ...point,
@@ -113,18 +113,18 @@ function isoDate(date) {
 }
 
 function tipDate(point, range) {
-  if (range === "MAX" && point.label) return point.label;
-  if (point.day > 31) return `${point.weekday} ${point.day}`;
+  if (range === "MAX" && point.label) {return point.label;}
+  if (point.day > 31) {return `${point.weekday} ${point.day}`;}
   const month = point.date.toLocaleDateString("en-GB", { month: "short" });
   return `${point.date.getDate()} ${month} ${point.date.getFullYear()}`;
 }
 
 function axisLabels(points) {
   const marked = points.map((point, index) => ({ index, label: point.label })).filter((item) => item.label);
-  if (marked.length <= 8) return marked;
+  if (marked.length <= 8) {return marked;}
   const last = marked.length - 1;
   const picks = new Set([0, last]);
-  for (let step = 1; step < 6; step += 1) picks.add(Math.round((last * step) / 6));
+  for (let step = 1; step < 6; step += 1) {picks.add(Math.round((last * step) / 6));}
   return [...picks].sort((a, b) => a - b).map((index) => marked[index]);
 }
 
@@ -135,12 +135,12 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
   const [plotWidth, setPlotWidth] = useState(0);
   const [hover, setHover] = useState(null);
   const plotRef = useRef(null);
-  const areaId = useId().replace(/:/g, "");
+  const areaId = useId().replaceAll(':', "");
   const glowId = `${areaId}-glow`;
 
   useLayoutEffect(() => {
     const node = plotRef.current;
-    if (!node) return undefined;
+    if (!node) {return undefined;}
     const measure = () => setPlotWidth(node.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
@@ -171,7 +171,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
 
   function onPlotMove(event) {
     const node = plotRef.current;
-    if (!node || points.length === 0) return;
+    if (!node || points.length === 0) {return;}
     const x = ((event.clientX - node.getBoundingClientRect().left) / node.clientWidth) * width;
     let nearest = 0;
     let distance = Infinity;

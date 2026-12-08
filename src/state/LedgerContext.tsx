@@ -1,11 +1,15 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { clearSession, readSession, refreshProfile, signInWithGoogle, tokenIncludesDriveFile, type GoogleSession } from "../auth/google";
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { clearSession, readSession, refreshProfile, signInWithGoogle, tokenIncludesDriveFile } from '../auth/google';
+import type { GoogleSession } from '../auth/google';
 import { buildSeed } from "../domain/seed";
 import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
-import { appendTransactions, clearSheetLink, createFreyaSheet, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, writeSheetLink, type LedgerCandidate, type SheetLink } from "../data/googleSheet";
-import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation, type LedgerSnapshot } from "../data/localLedger";
+import { appendTransactions, clearSheetLink, createFreyaSheet, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, writeSheetLink } from '../data/googleSheet';
+import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
+import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
+import type { LedgerSnapshot } from '../data/localLedger';
 import { SIMULATION_REVISION, SIMULATION_ROWS, simulationSnapshot } from "../data/simulationLedger";
 
 export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "settings";
@@ -21,14 +25,14 @@ type LedgerState = LedgerSnapshot & {
   session: GoogleSession | null;
   sheet: SheetLink | null;
   gate: Gate;
-  choices: LedgerCandidate[];
+  choices: Array<LedgerCandidate>;
   setQuery: (query: string) => void;
   setView: (view: AppView) => void;
   setLogOpen: (open: boolean) => void;
   sync: () => void;
-  addTransaction: (input: NewTransaction | NewTransaction[]) => void;
+  addTransaction: (input: NewTransaction | Array<NewTransaction>) => void;
   deleteTransaction: (transactionId: string) => Promise<void>;
-  updateTransaction: (transactionId: string, input: NewTransaction | NewTransaction[]) => Promise<void>;
+  updateTransaction: (transactionId: string, input: NewTransaction | Array<NewTransaction>) => Promise<void>;
   clearLedger: () => void;
   loadSample: () => void;
   signIn: () => void;
@@ -64,7 +68,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [gate, setGate] = useState<Gate>(initialGate);
-  const [choices, setChoices] = useState<LedgerCandidate[]>([]);
+  const [choices, setChoices] = useState<Array<LedgerCandidate>>([]);
 
   async function pullSheet(accessToken: string, link: SheetLink) {
     const grid = await readFreyaSheet(accessToken, link.id);
@@ -99,7 +103,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           setGate("app");
           return;
         } catch (error: unknown) {
-          if (!sheetGone(error)) throw error;
+          if (!sheetGone(error)) {throw error;}
         }
       }
       clearSheetLink();
@@ -110,21 +114,21 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const existing = readSession();
-    if (!existing) return;
+    if (!existing) {return;}
     let cancelled = false;
     setBusy(true);
     setGate("opening");
     refreshProfile(existing)
       .then((next) => {
-        if (!cancelled) setSession(next);
+        if (!cancelled) {setSession(next);}
       })
       .catch(() => {});
     resumeLedger(existing.accessToken)
       .catch((error: unknown) => {
-        if (!cancelled) setAuthError(error instanceof Error ? error.message : "Could not read the sheet.");
+        if (!cancelled) {setAuthError(error instanceof Error ? error.message : "Could not read the sheet.");}
       })
       .finally(() => {
-        if (!cancelled) setBusy(false);
+        if (!cancelled) {setBusy(false);}
       });
     return () => {
       cancelled = true;
@@ -134,12 +138,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (gate !== "app" || !sheet || !session) return;
+    if (gate !== "app" || !sheet || !session) {return;}
     const accessToken = session.accessToken;
     const link = sheet;
     let pending = false;
     const refresh = () => {
-      if (document.visibilityState === "hidden" || pending) return;
+      if (document.visibilityState === "hidden" || pending) {return;}
       pending = true;
       pullSheet(accessToken, link)
         .catch(() => undefined)
@@ -148,7 +152,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         });
     };
     const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible") {refresh();}
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", refresh);
@@ -209,7 +213,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         const stored = readStored();
         setSnapshot(snapshotFrom(stored.rows, stored.sample));
       },
-      addTransaction: (input: NewTransaction | NewTransaction[]) => {
+      addTransaction: (input: NewTransaction | Array<NewTransaction>) => {
         const inputs = Array.isArray(input) ? input : [input];
         if (gate === "simulation") {
           const next = inputs.reduce((rows, item) => appendTransaction(rows, item), readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
@@ -220,7 +224,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (sheet) {
-          if (!snapshot.schema.ok) return;
+          if (!snapshot.schema.ok) {return;}
           if (!session) {
             setAuthError("Sign in again before logging.");
             return;
@@ -274,11 +278,11 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         replaceLedger(next, false);
         setSnapshot(snapshotFrom(next, false));
       },
-      updateTransaction: async (transactionId: string, input: NewTransaction | NewTransaction[]) => {
+      updateTransaction: async (transactionId: string, input: NewTransaction | Array<NewTransaction>) => {
         const inputs = Array.isArray(input) ? input : [input];
-        const write = (rows: StoredRow[]) => {
+        const write = (rows: Array<StoredRow>) => {
           const rest = dropTransaction(rows, transactionId);
-          if (inputs.length === 1) return appendTransaction(rest, inputs[0], transactionId);
+          if (inputs.length === 1) {return appendTransaction(rest, inputs[0], transactionId);}
           return inputs.reduce((current, item) => appendTransaction(current, item), rest);
         };
         if (gate === "simulation") {
@@ -316,7 +320,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         setSnapshot(snapshotFrom(next, false));
       },
       clearLedger: () => {
-        if (sheet) return;
+        if (sheet) {return;}
         if (gate === "simulation") {
           writeSimulation(SIMULATION_REVISION, []);
           setSnapshot(simulationSnapshot([]));
@@ -326,7 +330,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         setSnapshot(snapshotFrom([], false));
       },
       loadSample: () => {
-        if (sheet) return;
+        if (sheet) {return;}
         if (gate === "simulation") {
           writeSimulation(SIMULATION_REVISION, SIMULATION_ROWS);
           setSnapshot(simulationSnapshot(SIMULATION_ROWS));
@@ -374,7 +378,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           return;
         }
         const choice = choices.find((item) => item.id === id);
-        if (!choice) return;
+        if (!choice) {return;}
         const current = session;
         setBusy(true);
         setAuthError(null);
@@ -426,12 +430,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
 export function useLedger(): LedgerState {
   const value = useContext(LedgerContext);
-  if (!value) throw new Error("useLedger must be used inside LedgerProvider");
+  if (!value) {throw new Error("useLedger must be used inside LedgerProvider");}
   return value;
 }
 
-export function issueSummary(issues: RowIssue[]): { title: string; detail: string } | null {
-  if (issues.length === 0) return null;
+export function issueSummary(issues: Array<RowIssue>): { title: string; detail: string } | null {
+  if (issues.length === 0) {return null;}
   if (issues.length === 1) {
     const issue = issues[0];
     const reason = issue.reasons.includes("invalid amount") ? "Invalid amount." : `Invalid ${issue.reasons[0].replace(/^invalid /, "")}.`;

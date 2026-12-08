@@ -22,15 +22,15 @@ export type CategorySlice = {
   share: number;
 };
 
-export function groupReceipts(rows: ParsedRow[]): Receipt[] {
-  const groups = new Map<string, ParsedRow[]>();
+export function groupReceipts(rows: Array<ParsedRow>): Array<Receipt> {
+  const groups = new Map<string, Array<ParsedRow>>();
   for (const row of rows) {
     const list = groups.get(row.transactionId);
-    if (list) list.push(row);
-    else groups.set(row.transactionId, [row]);
+    if (list) {list.push(row);}
+    else {groups.set(row.transactionId, [row]);}
   }
 
-  const receipts: Receipt[] = [];
+  const receipts: Array<Receipt> = [];
   for (const [transactionId, lines] of groups) {
     lines.sort((a, b) => a.rowNumber - b.rowNumber);
     const first = lines[0];
@@ -51,20 +51,20 @@ export function groupReceipts(rows: ParsedRow[]): Receipt[] {
   return receipts;
 }
 
-export function groupByMonth(receipts: Receipt[]): { key: string; receipts: Receipt[] }[] {
-  const groups: { key: string; receipts: Receipt[] }[] = [];
+export function groupByMonth(receipts: Array<Receipt>): Array<{ key: string; receipts: Receipt[] }> {
+  const groups: Array<{ key: string; receipts: Receipt[] }> = [];
   for (const receipt of receipts) {
     const key = receipt.date.slice(0, 7);
-    const current = groups[groups.length - 1];
-    if (current?.key === key) current.receipts.push(receipt);
-    else groups.push({ key, receipts: [receipt] });
+    const current = groups.at(-1);
+    if (current?.key === key) {current.receipts.push(receipt);}
+    else {groups.push({ key, receipts: [receipt] });}
   }
   return groups;
 }
 
 export function receiptMatches(receipt: Receipt, query: string): boolean {
   const needle = query.trim().toLowerCase();
-  if (!needle) return true;
+  if (!needle) {return true;}
   const haystack = [
     receipt.notes,
     receipt.type,
@@ -76,7 +76,7 @@ export function receiptMatches(receipt: Receipt, query: string): boolean {
   return haystack.includes(needle);
 }
 
-export function monthTotals(rows: ParsedRow[], month: string) {
+export function monthTotals(rows: Array<ParsedRow>, month: string) {
   const inMonth = rows.filter((row) => row.date.startsWith(month) && row.type !== "TRANSFER");
   const income = sum(inMonth.filter((row) => row.type === "INCOME"));
   const expense = sum(inMonth.filter((row) => row.type === "EXPENSE"));
@@ -89,9 +89,9 @@ export function monthTotals(rows: ParsedRow[], month: string) {
   };
 }
 
-export function trailingMonthSeries(rows: ParsedRow[], anchor: string, count = 6): MonthPoint[] {
+export function trailingMonthSeries(rows: Array<ParsedRow>, anchor: string, count = 6): Array<MonthPoint> {
   const current = anchor.slice(0, 7);
-  const points: MonthPoint[] = [];
+  const points: Array<MonthPoint> = [];
   for (let offset = count - 1; offset >= 0; offset -= 1) {
     const key = shiftMonth(`${current}-01`, -offset);
     const totals = monthTotals(rows, key);
@@ -107,8 +107,8 @@ export function trailingMonthSeries(rows: ParsedRow[], anchor: string, count = 6
   return points;
 }
 
-export function trailingExpenseDays(rows: ParsedRow[], anchor: string, count = 7): DayPoint[] {
-  const points: DayPoint[] = [];
+export function trailingExpenseDays(rows: Array<ParsedRow>, anchor: string, count = 7): Array<DayPoint> {
+  const points: Array<DayPoint> = [];
   for (let offset = count - 1; offset >= 0; offset -= 1) {
     const key = addUtcDays(anchor, -offset);
     const amount = rows
@@ -124,7 +124,7 @@ export function trailingExpenseDays(rows: ParsedRow[], anchor: string, count = 7
   return points;
 }
 
-export function categoryBreakdown(rows: ParsedRow[], from: string, to: string): CategorySlice[] {
+export function categoryBreakdown(rows: Array<ParsedRow>, from: string, to: string): Array<CategorySlice> {
   const expenses = rows.filter((row) => row.type === "EXPENSE" && row.date >= from && row.date <= to);
   const buckets = new Map<string, CategorySlice>();
   for (const row of expenses) {
@@ -132,8 +132,8 @@ export function categoryBreakdown(rows: ParsedRow[], from: string, to: string): 
     const key = `${row.categoryL1}\u0000${categoryL2}`;
     const current = buckets.get(key);
     const amount = Math.abs(row.amount);
-    if (current) current.amount += amount;
-    else buckets.set(key, { categoryL1: row.categoryL1, categoryL2, amount, share: 0 });
+    if (current) {current.amount += amount;}
+    else {buckets.set(key, { categoryL1: row.categoryL1, categoryL2, amount, share: 0 });}
   }
   const total = [...buckets.values()].reduce((sum, slice) => sum + slice.amount, 0);
   return [...buckets.values()]
@@ -143,12 +143,12 @@ export function categoryBreakdown(rows: ParsedRow[], from: string, to: string): 
 
 export function rangeForPreset(preset: "month" | "six" | "all", anchor: string): { from: string; to: string } {
   const month = anchor.slice(0, 7);
-  if (preset === "all") return { from: "0000-01-01", to: "9999-12-31" };
-  if (preset === "six") return { from: `${shiftMonth(`${month}-01`, -5)}-01`, to: monthEnd(month) };
+  if (preset === "all") {return { from: "0000-01-01", to: "9999-12-31" };}
+  if (preset === "six") {return { from: `${shiftMonth(`${month}-01`, -5)}-01`, to: monthEnd(month) };}
   return { from: `${month}-01`, to: monthEnd(month) };
 }
 
-function sum(rows: ParsedRow[]): number {
+function sum(rows: Array<ParsedRow>): number {
   return rows.reduce((total, row) => total + Math.abs(row.amount), 0);
 }
 

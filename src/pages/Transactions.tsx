@@ -1,7 +1,8 @@
 import { formatSynced } from "../domain/money";
 import { useLedger } from "../state/LedgerContext";
 import { Transactions as LibraryTransactions } from "../../library/src/components/Transactions.jsx";
-import { saveDraft, toLibraryRow, walletsFrom, type LibraryDraft } from "./Dashboard";
+import { saveDraft, toLibraryRow, walletsFrom } from './Dashboard';
+import type { LibraryDraft } from './Dashboard';
 
 export function Transactions({ onMenu = () => {} }: { onMenu?: () => void }) {
   const ledger = useLedger();

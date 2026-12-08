@@ -34,7 +34,7 @@ const ICON_ALIAS = {
 function iconKey(icon) {
   const raw = String(icon || "").trim().toLowerCase();
   const file = raw.match(/variants=([^./\s]+)/)?.[1];
-  return (file || raw).replace(/\.svg$/, "").replace(/\s+/g, "_");
+  return (file || raw).replace(/\.svg$/, "").replaceAll(/\s+/g, "_");
 }
 
 function categorySvg(icon, name) {
@@ -83,11 +83,11 @@ function dayKey(date) {
 
 function sortedRows(rows, sort) {
   const copy = [...rows];
-  if (sort === "oldest") copy.sort((a, b) => a.date - b.date || a.amount - b.amount);
-  else if (sort === "highest") copy.sort((a, b) => b.amount - a.amount || b.date - a.date);
-  else if (sort === "lowest") copy.sort((a, b) => a.amount - b.amount || a.date - b.date);
-  else if (sort === "az") copy.sort((a, b) => (a.category_l1 || "").localeCompare(b.category_l1 || "") || b.date - a.date);
-  else if (sort === "za") copy.sort((a, b) => (b.category_l1 || "").localeCompare(a.category_l1 || "") || b.date - a.date);
+  if (sort === "oldest") {copy.sort((a, b) => a.date - b.date || a.amount - b.amount);}
+  else if (sort === "highest") {copy.sort((a, b) => b.amount - a.amount || b.date - a.date);}
+  else if (sort === "lowest") {copy.sort((a, b) => a.amount - b.amount || a.date - b.date);}
+  else if (sort === "az") {copy.sort((a, b) => (a.category_l1 || "").localeCompare(b.category_l1 || "") || b.date - a.date);}
+  else if (sort === "za") {copy.sort((a, b) => (b.category_l1 || "").localeCompare(a.category_l1 || "") || b.date - a.date);}
   return copy;
 }
 
@@ -101,8 +101,8 @@ function groupsFor(rows) {
       groups.push(group);
     }
     group.rows.push(row);
-    if (row.type === "EXPENSE") group.spent += row.amount;
-    if (row.type === "INCOME") group.income += row.amount;
+    if (row.type === "EXPENSE") {group.spent += row.amount;}
+    if (row.type === "INCOME") {group.income += row.amount;}
   });
   return groups;
 }
@@ -114,15 +114,15 @@ function beneficiaryLabel(value) {
     .split(",")
     .map((name) => name.trim())
     .filter((name) => name && name.toLowerCase() !== "self");
-  if (names.length === 0) return "";
-  if (names.length === 1) return names[0];
+  if (names.length === 0) {return "";}
+  if (names.length === 1) {return names[0];}
   return `${names.length} people`;
 }
 
 function AccountMark({ id, icon }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   const svg = accountMarkSvg(icon, id, uid);
-  if (svg) return <span className="tx-account-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;
+  if (svg) {return <span className="tx-account-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;}
   const kind = WALLET_MARKS[id] ? id : "cash";
   return (
     <span className={`tx-account-mark is-${kind}`}>
@@ -183,7 +183,7 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
 }
 
 export function TransactionListCard({ transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, onOpen, grouped = false, sort = "newest", sortLabel = "", startDay = 25 }) {
-  const baseId = useId().replace(/:/g, "");
+  const baseId = useId().replaceAll(':', "");
   const rows = sortedRows(rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT, startDay), sort);
 
   if (!grouped) {

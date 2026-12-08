@@ -20,24 +20,24 @@ function sliceSpans(amounts, sweep) {
   const count = amounts.length;
   const total = amounts.reduce((sum, amount) => sum + amount, 0);
   const available = sweep - count * GAP;
-  if (count === 0 || total <= 0 || available <= 0) return amounts.map(() => 0);
+  if (count === 0 || total <= 0 || available <= 0) {return amounts.map(() => 0);}
   const floor = Math.min(MIN_SPAN, available / count);
   const spans = amounts.map((amount) => (amount / total) * available);
   const frozen = Array(count).fill(false);
   for (let pass = 0; pass < count; pass += 1) {
     let deficit = 0;
     for (let index = 0; index < count; index += 1) {
-      if (frozen[index] || spans[index] >= floor) continue;
+      if (frozen[index] || spans[index] >= floor) {continue;}
       deficit += floor - spans[index];
       spans[index] = floor;
       frozen[index] = true;
     }
-    if (deficit === 0) break;
+    if (deficit === 0) {break;}
     let flex = 0;
-    for (let index = 0; index < count; index += 1) if (!frozen[index]) flex += spans[index];
-    if (flex <= 0) break;
+    for (let index = 0; index < count; index += 1) {if (!frozen[index]) flex += spans[index];}
+    if (flex <= 0) {break;}
     for (let index = 0; index < count; index += 1) {
-      if (!frozen[index]) spans[index] -= deficit * (spans[index] / flex);
+      if (!frozen[index]) {spans[index] -= deficit * (spans[index] / flex);}
     }
   }
   return spans;
@@ -52,12 +52,12 @@ if (Math.abs(used - Math.PI * 2) > 1e-6 || closed.some((span) => span < MIN_SPAN
 function biggestExpense(transactions, today, category, startDay) {
   let best = null;
   for (const row of transactions) {
-    if (row.type !== "EXPENSE") continue;
-    if (category && row.category_l1 !== category) continue;
+    if (row.type !== "EXPENSE") {continue;}
+    if (category && row.category_l1 !== category) {continue;}
     const date = row.date instanceof Date ? row.date : new Date(row.date);
-    if (Number.isNaN(date.getTime())) continue;
-    if (!inLabeledMonth(date, today, startDay)) continue;
-    if (!best || row.amount > best.amount) best = row;
+    if (Number.isNaN(date.getTime())) {continue;}
+    if (!inLabeledMonth(date, today, startDay)) {continue;}
+    if (!best || row.amount > best.amount) {best = row;}
   }
   return best;
 }
@@ -112,7 +112,7 @@ function wedge(start, end, ring) {
   };
   const fmt = (xy) => `${xy[0].toFixed(2)} ${xy[1].toFixed(2)}`;
   const span = start - end;
-  if (span <= 0.012) return "";
+  if (span <= 0.012) {return "";}
   const thickness = outer - inner;
   let cr = Math.min(CORNER, thickness / 2 - 0.5);
   let betaOuter = Math.asin(Math.min(1, cr / (outer - cr)));
@@ -167,7 +167,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       ];
   const month = today.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const shape = ring(landscape);
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   const spans = sliceSpans(slices.map((slice) => slice.amount), shape.sweep);
   let cursor = (landscape ? Math.PI / 2 : Math.PI) - GAP / 2;
   const arcs = slices.map((slice, index) => {
@@ -186,13 +186,13 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const lead = landscape ? biggestExpense(transactions, today, hovered?.name, startDay) : null;
 
   useEffect(() => {
-    if (!tap) setActive(null);
+    if (!tap) {setActive(null);}
   }, [tap]);
 
   useEffect(() => {
-    if (!tap || !active) return undefined;
+    if (!tap || !active) {return undefined;}
     const close = (event) => {
-      if (!cardRef.current?.contains(event.target)) setActive(null);
+      if (!cardRef.current?.contains(event.target)) {setActive(null);}
     };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
@@ -203,8 +203,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   }
 
   function pick(name) {
-    if (name !== "Others") onSelect?.(name);
-    if (tap) reveal(name);
+    if (name !== "Others") {onSelect?.(name);}
+    if (tap) {reveal(name);}
   }
 
   return (
@@ -212,7 +212,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       ref={cardRef}
       className={landscape ? "spend-card is-landscape" : "spend-card"}
       onClick={(event) => {
-        if (!tap || event.target.closest("path, .spend-row, .spend-biggest")) return;
+        if (!tap || event.target.closest("path, .spend-row, .spend-biggest")) {return;}
         setActive(null);
       }}
     >
@@ -224,7 +224,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
           <div
             className="spend-chart"
             onPointerLeave={(event) => {
-              if (!tap && !event.relatedTarget?.closest?.(".spend-biggest")) setActive(null);
+              if (!tap && !event.relatedTarget?.closest?.(".spend-biggest")) {setActive(null);}
             }}
           >
             <div className="spend-pie">
@@ -232,7 +232,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
               <defs>
                 {arcs.flatMap((slice) => {
                   const [r, g, b] = rgbUnit(slice.color);
-                  const id = slice.name.replace(/\s+/g, "-");
+                  const id = slice.name.replaceAll(/\s+/g, "-");
                   return [
                     <linearGradient key={`fill-${id}`} id={`spend-fill-${uid}-${id}`} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0" stopColor={slice.color} stopOpacity="0.48" />
@@ -256,7 +256,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                 })}
               </defs>
               {arcs.map((slice) => {
-                const id = slice.name.replace(/\s+/g, "-");
+                const id = slice.name.replaceAll(/\s+/g, "-");
                 return slice.d ? (
                   <path
                     key={slice.name}
@@ -271,11 +271,11 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     aria-pressed={tap ? active === slice.name : undefined}
                     aria-label={tap ? `${slice.name}, ${formatShare(slice.share)}` : undefined}
                     onPointerEnter={() => {
-                      if (!tap) setActive(slice.name);
+                      if (!tap) {setActive(slice.name);}
                     }}
                     onClick={() => pick(slice.name)}
                     onKeyDown={(event) => {
-                      if (!tap || (event.key !== "Enter" && event.key !== " ")) return;
+                      if (!tap || (event.key !== "Enter" && event.key !== " ")) {return;}
                       event.preventDefault();
                       reveal(slice.name);
                     }}
@@ -294,7 +294,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
           <div
             className="spend-rows"
             onPointerLeave={() => {
-              if (!tap) setActive(null);
+              if (!tap) {setActive(null);}
             }}
           >
             {landscape ? (
@@ -319,7 +319,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                       className={active && active !== slice.name ? "spend-row is-dim" : "spend-row"}
                       aria-pressed={tap ? active === slice.name : undefined}
                       onPointerEnter={() => {
-                        if (!tap) setActive(slice.name);
+                        if (!tap) {setActive(slice.name);}
                       }}
                       onClick={() => pick(slice.name)}
                     >

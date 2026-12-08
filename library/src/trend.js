@@ -19,7 +19,7 @@ function weekStart(date) {
 
 function signedAmount(transaction, kind) {
   if (kind === "cashflow") {
-    if (transaction.type === "TRANSFER") return 0;
+    if (transaction.type === "TRANSFER") {return 0;}
     return transaction.type === "EXPENSE" ? -transaction.amount : transaction.amount;
   }
   return transaction.type === "EXPENSE" ? transaction.amount : 0;
@@ -32,16 +32,16 @@ function totalsByDay(transactions, start, end, kind) {
   const first = startOfDay(start).getTime();
   const last = startOfDay(end).getTime();
   for (const transaction of transactions) {
-    if (transaction.type === "TRANSFER") continue;
+    if (transaction.type === "TRANSFER") {continue;}
     const day = startOfDay(transaction.date).getTime();
-    if (day < first || day > last) continue;
+    if (day < first || day > last) {continue;}
     if (kind === "cashflow") {
-      if (transaction.type === "INCOME") income.set(day, (income.get(day) || 0) + transaction.amount);
-      if (transaction.type === "EXPENSE") expense.set(day, (expense.get(day) || 0) + transaction.amount);
+      if (transaction.type === "INCOME") {income.set(day, (income.get(day) || 0) + transaction.amount);}
+      if (transaction.type === "EXPENSE") {expense.set(day, (expense.get(day) || 0) + transaction.amount);}
       continue;
     }
     const amount = signedAmount(transaction, kind);
-    if (amount === 0) continue;
+    if (amount === 0) {continue;}
     totals.set(day, (totals.get(day) || 0) + amount);
   }
   return { totals, income, expense };
@@ -65,8 +65,8 @@ function monthPoint(transactions, monthDate, today, kind) {
   if (kind === "cashflow") {
     let income = 0;
     let expense = 0;
-    for (const value of maps.income.values()) income += value;
-    for (const value of maps.expense.values()) expense += value;
+    for (const value of maps.income.values()) {income += value;}
+    for (const value of maps.expense.values()) {expense += value;}
     return {
       date: monthDate,
       weekday: MONTHS[monthDate.getMonth()],
@@ -77,7 +77,7 @@ function monthPoint(transactions, monthDate, today, kind) {
     };
   }
   let amount = 0;
-  for (const value of maps.totals.values()) amount += value;
+  for (const value of maps.totals.values()) {amount += value;}
   return {
     date: monthDate,
     weekday: MONTHS[monthDate.getMonth()],
@@ -89,11 +89,11 @@ function monthPoint(transactions, monthDate, today, kind) {
 export function earliestTrendDate(transactions, kind = "expense") {
   let earliest = null;
   for (const transaction of transactions) {
-    if (transaction.type === "TRANSFER") continue;
-    if (kind === "expense" && transaction.type !== "EXPENSE") continue;
-    if (kind === "cashflow" && transaction.type !== "INCOME" && transaction.type !== "EXPENSE") continue;
+    if (transaction.type === "TRANSFER") {continue;}
+    if (kind === "expense" && transaction.type !== "EXPENSE") {continue;}
+    if (kind === "cashflow" && transaction.type !== "INCOME" && transaction.type !== "EXPENSE") {continue;}
     const day = startOfDay(transaction.date);
-    if (!earliest || day < earliest) earliest = day;
+    if (!earliest || day < earliest) {earliest = day;}
   }
   return earliest;
 }
@@ -133,17 +133,17 @@ export function expenseTrend(transactions, range, today = new Date(), page = 0, 
 
 export function trendChange(points, selected) {
   const index = points.findIndex((point) => point.date.getTime() === selected.getTime());
-  if (index <= 0) return null;
+  if (index <= 0) {return null;}
   const previous = points[index - 1].amount;
-  if (previous === 0) return null;
+  if (previous === 0) {return null;}
   return (points[index].amount - previous) / previous;
 }
 
 export function formatCompactRupiah(amount) {
   const sign = amount < 0 ? "-" : "";
   const value = Math.abs(amount);
-  if (value >= 1000000) {
-    const millions = value / 1000000;
+  if (value >= 1_000_000) {
+    const millions = value / 1_000_000;
     const body = millions >= 10 ? String(Math.round(millions)) : millions.toFixed(1).replace(/\.0$/, "");
     return `${sign}Rp${body}M`;
   }

@@ -24,7 +24,7 @@ const PEOPLE = [
 ];
 
 function Glyph({ svg, className = "at2-glyph" }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   return <span className={className} dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
@@ -43,7 +43,7 @@ function nowTime() {
 function dateWithTime(iso, time) {
   const date = dateFromIso(iso);
   const match = /^(\d{2}):(\d{2})$/.exec(time ?? "");
-  if (match) date.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  if (match) {date.setHours(Number(match[1]), Number(match[2]), 0, 0);}
   else {
     const now = new Date();
     date.setHours(now.getHours(), now.getMinutes(), 0, 0);
@@ -73,14 +73,14 @@ function formatDate(iso) {
 }
 
 function formatAmount(digits) {
-  if (!digits) return "Rp";
+  if (!digits) {return "Rp";}
   return `Rp${Number(digits).toLocaleString("en-US")}`;
 }
 
 function WalletMark({ id, icon }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   const svg = accountMarkSvg(icon, id, uid);
-  if (svg) return <span className="at2-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;
+  if (svg) {return <span className="at2-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;}
   if (id === "bca") {
     return (
       <span className="at2-mark is-bca">
@@ -181,13 +181,13 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   initialRef.current = initial;
 
   useEffect(() => {
-    if (!dialog || !open) return undefined;
+    if (!dialog || !open) {return undefined;}
     setPage("form");
     setDateOpen(false);
     setQuery("");
     setDraft(initialRef.current ?? freshDraft(walletsRef.current, categoriesRef.current));
     function onKey(event) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape") {return;}
       if (dateOpenRef.current) {
         setDateOpen(false);
         return;
@@ -204,16 +204,16 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   }, [dialog, open]);
 
   useLayoutEffect(() => {
-    if (!dateOpen) return undefined;
+    if (!dateOpen) {return undefined;}
     function place() {
       const row = dateRef.current?.getBoundingClientRect();
       const pop = datePopRef.current?.getBoundingClientRect();
-      if (!row) return;
+      if (!row) {return;}
       const width = pop?.width || 328;
       const height = pop?.height || 420;
       const gap = 8;
       let top = row.bottom + gap;
-      if (top + height > window.innerHeight - gap) top = Math.max(gap, row.top - height - gap);
+      if (top + height > window.innerHeight - gap) {top = Math.max(gap, row.top - height - gap);}
       let left = row.right - width;
       left = Math.max(gap, Math.min(left, window.innerWidth - width - gap));
       setDateSpot((current) => (current.top === top && current.left === left ? current : { top, left }));
@@ -228,13 +228,13 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   }, [dateOpen]);
 
   useEffect(() => {
-    if (!dateOpen) return undefined;
+    if (!dateOpen) {return undefined;}
     function onPointer(event) {
-      if (dateRef.current?.contains(event.target) || datePopRef.current?.contains(event.target)) return;
+      if (dateRef.current?.contains(event.target) || datePopRef.current?.contains(event.target)) {return;}
       setDateOpen(false);
     }
     function onKey(event) {
-      if (event.key === "Escape") setDateOpen(false);
+      if (event.key === "Escape") {setDateOpen(false);}
     }
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -255,7 +255,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   function openPicker(nextPage, target) {
     setQuery("");
-    if (target) setAccountTarget(target);
+    if (target) {setAccountTarget(target);}
     setPage(nextPage);
   }
 
@@ -273,7 +273,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const filteredWallets = wallets.filter((wallet) => wallet.name.toLowerCase().includes(query.trim().toLowerCase()));
   const filteredCategories = expenseCategories.filter((item) => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return true;
+    if (!needle) {return true;}
     return item.l1.toLowerCase().includes(needle) || item.l2.some((child) => child.toLowerCase().includes(needle));
   });
 
@@ -297,10 +297,10 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       toName: toAccount?.name ?? "",
       people: picked,
     });
-    if (dialog) onClose?.();
+    if (dialog) {onClose?.();}
   }
 
-  if (dialog && !open) return null;
+  if (dialog && !open) {return null;}
 
   const card = (
     <form
@@ -370,9 +370,9 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   inputMode="numeric"
                   aria-label="Transaction amount"
                   value={formatAmount(draft.amount)}
-                  onChange={(event) => patch({ amount: event.target.value.replace(/\D/g, "").replace(/^0+/, "") })}
+                  onChange={(event) => patch({ amount: event.target.value.replaceAll(/\D/g, "").replace(/^0+/, "") })}
                   onMouseDown={(event) => {
-                    if (draft.amount) return;
+                    if (draft.amount) {return;}
                     event.preventDefault();
                     const input = event.currentTarget;
                     input.focus();
@@ -380,7 +380,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                     input.setSelectionRange(end, end);
                   }}
                   onFocus={(event) => {
-                    if (draft.amount) return;
+                    if (draft.amount) {return;}
                     const input = event.currentTarget;
                     const end = input.value.length;
                     requestAnimationFrame(() => input.setSelectionRange(end, end));
@@ -573,11 +573,11 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                       className="at2-pick-name"
                       aria-expanded={item.l2.length ? open : undefined}
                       onClick={() => {
-                        if (!item.l2.length) return;
+                        if (!item.l2.length) {return;}
                         setOpenGroups((current) => {
                           const next = new Set(current);
-                          if (next.has(item.l1)) next.delete(item.l1);
-                          else next.add(item.l1);
+                          if (next.has(item.l1)) {next.delete(item.l1);}
+                          else {next.add(item.l1);}
                           return next;
                         });
                       }}
@@ -696,7 +696,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     </form>
   );
 
-  if (!dialog) return card;
+  if (!dialog) {return card;}
 
   return (
     <div className="at2-overlay" onMouseDown={onClose}>
