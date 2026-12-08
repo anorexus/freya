@@ -8,7 +8,7 @@ export const PERIOD_START_DAY = 25;
 
 function clampDay(startDay) {
   const day = Math.trunc(Number(startDay));
-  if (!Number.isFinite(day)) return PERIOD_START_DAY;
+  if (!Number.isFinite(day)) {return PERIOD_START_DAY;}
   return Math.min(28, Math.max(1, day));
 }
 
@@ -56,8 +56,8 @@ export function liquidityPeriod(today = new Date(), startDay = PERIOD_START_DAY)
   const { start, end } = periodForMonth(label.getFullYear(), label.getMonth(), day);
   const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
-  const totalDays = Math.round((utcDay(end) - utcDay(start)) / 86400000) + 1;
-  const daysLeft = Math.max(0, Math.round((utcDay(end) - utcDay(todayDate)) / 86400000));
+  const totalDays = Math.round((utcDay(end) - utcDay(start)) / 86_400_000) + 1;
+  const daysLeft = Math.max(0, Math.round((utcDay(end) - utcDay(todayDate)) / 86_400_000));
   const elapsedDays = Math.min(totalDays, totalDays - daysLeft);
 
   return { startDate: start, endDate: end, totalDays, daysLeft, elapsedDays, calendarMonth: day === 1 };
@@ -91,7 +91,7 @@ if (march.start.getMonth() !== 2 || march.start.getDate() !== 1 || march.end.get
 const mid = new Date(2026, 2, 18);
 const currentCycle = labeledPeriod(mid, 0, 10);
 const previousCycle = labeledPeriod(mid, -1, 10);
-const elapsed = Math.round((utcDay(currentCycle.asOf) - utcDay(currentCycle.start)) / 86400000) + 1;
+const elapsed = Math.round((utcDay(currentCycle.asOf) - utcDay(currentCycle.start)) / 86_400_000) + 1;
 const previousEnd = new Date(previousCycle.start.getFullYear(), previousCycle.start.getMonth(), previousCycle.start.getDate() + elapsed - 1);
 if (previousEnd.getMonth() !== 1 || previousEnd.getDate() !== 18 || currentCycle.start.getDate() !== 10) {
   throw new Error("previous cycle ends on the same elapsed day");

@@ -13,7 +13,7 @@ export type WalletOption = {
 };
 
 /** Parses `Assets_Wallets` rows into wallet options, skipping rows without a name or id. */
-export function walletsFromSheet(headers: string[], rows: string[][]): WalletOption[] {
+export function walletsFromSheet(headers: Array<string>, rows: Array<string>[]): Array<WalletOption> {
   const idIndex = headerIndex(headers, ["asset_id"]);
   const nameIndex = headerIndex(headers, ["name"]);
   const classIndex = headerIndex(headers, ["asset_class"]);
@@ -23,13 +23,13 @@ export function walletsFromSheet(headers: string[], rows: string[][]): WalletOpt
   const logoIndex = headerIndex(headers, ["logo"]);
   const iconIndex = headerIndex(headers, ["icon"]);
   const colorIndex = headerIndex(headers, ["color", "colour"]);
-  if (nameIndex < 0 && idIndex < 0) return [];
+  if (nameIndex < 0 && idIndex < 0) {return [];}
 
-  const wallets: WalletOption[] = [];
+  const wallets: Array<WalletOption> = [];
   for (const row of rows) {
     const name = cell(row, nameIndex);
     const id = cell(row, idIndex) || name;
-    if (!id && !name) continue;
+    if (!id && !name) {continue;}
     const rawValue = parseAmount(cell(row, valueIndex));
     wallets.push({
       id,
@@ -46,23 +46,23 @@ export function walletsFromSheet(headers: string[], rows: string[][]): WalletOpt
   return wallets;
 }
 
-function headerIndex(headers: string[], names: string[]): number {
-  const normalized = headers.map((header) => header.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+function headerIndex(headers: Array<string>, names: Array<string>): number {
+  const normalized = headers.map((header) => header.trim().toLowerCase().replaceAll(/[\s-]+/g, "_"));
   for (const name of names) {
     const index = normalized.indexOf(name);
-    if (index >= 0) return index;
+    if (index >= 0) {return index;}
   }
   return -1;
 }
 
-function cell(row: string[], index: number): string {
-  if (index < 0) return "";
+function cell(row: Array<string>, index: number): string {
+  if (index < 0) {return "";}
   return String(row[index] ?? "").trim();
 }
 
 function normalizeColor(value: string): string {
   const hex = value.trim().replace(/^#/, "");
-  if (!/^[\da-fA-F]{6}$/.test(hex) && !/^[\da-fA-F]{3}$/.test(hex)) return "";
+  if (!/^[\da-fA-F]{6}$/.test(hex) && !/^[\da-fA-F]{3}$/.test(hex)) {return "";}
   const full = hex.length === 3 ? hex.split("").map((char) => char + char).join("") : hex;
   return `#${full.toUpperCase()}`;
 }

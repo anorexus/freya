@@ -12,8 +12,8 @@ const PAGES = new Set(["dashboard", "transactions", "accounts", "categories", "s
 
 function readPage() {
   const id = window.location.hash.replace(/^#/, "");
-  if (id === "library") return "system";
-  if (id === "wallets") return "accounts";
+  if (id === "library") {return "system";}
+  if (id === "wallets") {return "accounts";}
   return PAGES.has(id) ? id : "dashboard";
 }
 
@@ -45,7 +45,7 @@ export default function App() {
   useEffect(() => {
     const main = document.querySelector("main.dash");
     const bar = main?.querySelector(".dash-bar");
-    if (!main || !bar) return undefined;
+    if (!main || !bar) {return undefined;}
     function onScroll() {
       bar.classList.toggle("is-scrolled", main.scrollTop > 0);
     }
@@ -56,10 +56,10 @@ export default function App() {
 
   useEffect(() => {
     function onKey(event) {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {setMenuOpen(false);}
     }
     function onResize() {
-      if (window.innerWidth >= 1024) setMenuOpen(false);
+      if (window.innerWidth >= 1024) {setMenuOpen(false);}
     }
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
@@ -71,7 +71,7 @@ export default function App() {
 
   const navigate = useCallback((id) => {
     const next = id === "dashboard" ? "#dashboard" : `#${id}`;
-    if (window.location.hash !== next) window.history.pushState(null, "", next);
+    if (window.location.hash !== next) {window.history.pushState(null, "", next);}
     setPage(id);
     setMenuOpen(false);
   }, []);

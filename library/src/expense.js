@@ -7,7 +7,7 @@ export function expenseBreakdown(transactions, categories, today = new Date(), s
   const totals = new Map();
 
   for (const transaction of transactions) {
-    if (transaction.type !== "EXPENSE" || !inLabeledMonth(transaction.date, today, startDay)) continue;
+    if (transaction.type !== "EXPENSE" || !inLabeledMonth(transaction.date, today, startDay)) {continue;}
     const name = transaction.category_l1 || "Other";
     totals.set(name, (totals.get(name) || 0) + transaction.amount);
   }

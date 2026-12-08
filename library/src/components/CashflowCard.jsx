@@ -7,8 +7,8 @@ import "./LiquidityCard.css";
 import "./CashflowCard.css";
 
 function cashflowLevel(share) {
-  if (share < 1 / 3) return "negative";
-  if (share < 2 / 3) return "warning";
+  if (share < 1 / 3) {return "negative";}
+  if (share < 2 / 3) {return "warning";}
   return "positive";
 }
 

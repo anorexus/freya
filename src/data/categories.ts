@@ -1,7 +1,7 @@
 export type CategoryOption = {
   type: "INCOME" | "EXPENSE" | "TRANSFER";
   l1: string;
-  l2: string[];
+  l2: Array<string>;
   icon: string;
   color: string;
 };
@@ -10,7 +10,7 @@ export const DEFAULT_ICON = "expense";
 export const DEFAULT_COLOR = "#9E9E9E";
 
 /** Seeded from the Spending Category sheet. A row is a parent when Category equals L1. */
-export const CATEGORIES: CategoryOption[] = [
+export const CATEGORIES: Array<CategoryOption> = [
   { type: "INCOME", l1: "Debt", l2: [], icon: "debt", color: "#4CAF50" },
   { type: "INCOME", l1: "Debt Collection", l2: [], icon: "debt", color: "#66BB6A" },
   { type: "INCOME", l1: "Gifts", l2: [], icon: "gift", color: "#81C784" },
@@ -53,28 +53,28 @@ export const CATEGORIES: CategoryOption[] = [
   { type: "TRANSFER", l1: "Internal Transfer", l2: [], icon: "internal_transfer", color: "#607D8B" },
 ];
 
-export function categoriesFor(type: "INCOME" | "EXPENSE", source: CategoryOption[] = CATEGORIES): CategoryOption[] {
+export function categoriesFor(type: "INCOME" | "EXPENSE", source: Array<CategoryOption> = CATEGORIES): Array<CategoryOption> {
   return source.filter((category) => category.type === type);
 }
 
 /** Parent row (empty category_l2) owns icon and color. Sub-category rows only add names. */
-export function categoriesFromSheet(headers: string[], rows: string[][]): CategoryOption[] {
+export function categoriesFromSheet(headers: Array<string>, rows: Array<string>[]): Array<CategoryOption> {
   const index = (name: string) => headers.findIndex((header) => header.toLowerCase() === name);
   const typeIndex = index("type");
   const l1Index = index("category_l1");
   const l2Index = index("category_l2");
   const iconIndex = index("icon");
   const colorIndex = index("color");
-  if (l1Index < 0) return [];
+  if (l1Index < 0) {return [];}
 
-  const order: CategoryOption[] = [];
+  const order: Array<CategoryOption> = [];
   const byKey = new Map<string, CategoryOption>();
 
   for (const row of rows) {
     const type = cell(row, typeIndex);
-    if (type !== "INCOME" && type !== "EXPENSE" && type !== "TRANSFER") continue;
+    if (type !== "INCOME" && type !== "EXPENSE" && type !== "TRANSFER") {continue;}
     const l1 = cell(row, l1Index);
-    if (!l1) continue;
+    if (!l1) {continue;}
     const l2 = cell(row, l2Index);
     const key = `${type}\0${l1}`;
     let category = byKey.get(key);
@@ -89,7 +89,7 @@ export function categoriesFromSheet(headers: string[], rows: string[][]): Catego
       category.color = paint.color;
       continue;
     }
-    if (!category.l2.includes(l2)) category.l2.push(l2);
+    if (!category.l2.includes(l2)) {category.l2.push(l2);}
   }
 
   return order;
@@ -99,19 +99,19 @@ export function categoriesFromSheet(headers: string[], rows: string[][]): Catego
 function paintFrom(iconCell: string, colorCell: string): { icon: string; color: string } {
   const color = normalizeColor(colorCell);
   const iconColor = normalizeColor(iconCell);
-  if (iconColor && !color) return { icon: DEFAULT_ICON, color: iconColor };
+  if (iconColor && !color) {return { icon: DEFAULT_ICON, color: iconColor };}
   return { icon: iconCell || DEFAULT_ICON, color: color || DEFAULT_COLOR };
 }
 
 function normalizeColor(value: string): string {
   const trimmed = value.trim();
   const hex = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
-  if (!/^[\da-fA-F]{3}$/.test(hex) && !/^[\da-fA-F]{6}$/.test(hex)) return "";
+  if (!/^[\da-fA-F]{3}$/.test(hex) && !/^[\da-fA-F]{6}$/.test(hex)) {return "";}
   const full = hex.length === 3 ? hex.split("").map((char) => char + char).join("") : hex;
   return `#${full.toUpperCase()}`;
 }
 
-function cell(row: string[], index: number): string {
-  if (index < 0) return "";
+function cell(row: Array<string>, index: number): string {
+  if (index < 0) {return "";}
   return String(row[index] ?? "").trim();
 }

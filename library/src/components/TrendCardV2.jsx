@@ -17,7 +17,7 @@ const WINDOW = 7;
 function pageLabel(points, monthly) {
   const first = points[0];
   const last = points.at(-1);
-  if (!first || !last) return "";
+  if (!first || !last) {return "";}
   const side = (point) => {
     const month = point.date.toLocaleDateString("en-GB", { month: "short" });
     return monthly ? `${point.weekday} ${point.day}` : `${point.weekday}, ${point.day} ${month}`;
@@ -74,7 +74,7 @@ function ExpenseColumn({ point, active, ratio, minimum, onSelect }) {
 
 function shareHeight(value, max, floor, inset = 0) {
   const ratio = max > 0 ? value / max : 0;
-  if (inset === 0) return `max(${floor}px, ${ratio * 100}%)`;
+  if (inset === 0) {return `max(${floor}px, ${ratio * 100}%)`;}
   return `max(${floor}px, calc(${ratio * 100}% - ${inset}px))`;
 }
 

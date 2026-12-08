@@ -13,7 +13,7 @@ const PLOT = 220;
 const MIN_BAR = 48;
 
 function windowSpan(width) {
-  if (!width) return WINDOW;
+  if (!width) {return WINDOW;}
   return Math.min(12, Math.max(WINDOW, Math.floor(width / SLOT)));
 }
 
@@ -24,33 +24,33 @@ function previousMonth(date) {
 function rangeLabel(points) {
   const first = points[0];
   const last = points.at(-1);
-  if (!first || !last) return "";
+  if (!first || !last) {return "";}
   return `${first.weekday} ${first.day} - ${last.weekday} ${last.day}`;
 }
 
 function compactCash(amount) {
   const sign = amount < 0 ? "-" : "";
   const value = Math.abs(amount);
-  if (value >= 1000000) {
-    const millions = value / 1000000;
+  if (value >= 1_000_000) {
+    const millions = value / 1_000_000;
     const body = millions >= 100 ? String(Math.round(millions)) : millions.toFixed(1).replace(".", ",");
     return `${sign}Rp${body}M`;
   }
   if (value >= 1000) {
     const [whole, frac] = (value / 1000).toFixed(1).split(".");
-    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    const grouped = whole.replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
     return `${sign}Rp${grouped},${frac}K`;
   }
   return formatRupiah(amount);
 }
 
 function changeRatio(current, previous) {
-  if (previous == null || previous === 0) return null;
+  if (previous == null || previous === 0) {return null;}
   return (current - previous) / previous;
 }
 
 function TrendPill({ change }) {
-  if (change == null) return <Pill>—</Pill>;
+  if (change == null) {return <Pill>—</Pill>;}
   const rose = change > 0;
   return (
     <Pill tone={rose ? "positive" : "negative"}>
@@ -96,7 +96,7 @@ export function CashflowCardV2({ transactions, today = new Date(), focus = today
 
   useLayoutEffect(() => {
     const node = chartRef.current;
-    if (!node) return undefined;
+    if (!node) {return undefined;}
     const measure = () => setChartWidth(node.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);

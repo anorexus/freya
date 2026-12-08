@@ -18,9 +18,9 @@ import "./Dashboard.css";
 import "./Transactions.css";
 
 const WALLETS = [
-  { id: "bca", name: "BCA", balance: 12400000 },
-  { id: "cash", name: "Main Cash", balance: 4820000 },
-  { id: "gopay", name: "GoPay", balance: 1280000 },
+  { id: "bca", name: "BCA", balance: 12_400_000 },
+  { id: "cash", name: "Main Cash", balance: 4_820_000 },
+  { id: "gopay", name: "GoPay", balance: 1_280_000 },
 ];
 
 function formatMonth(date) {
@@ -131,7 +131,7 @@ export function Transactions({
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
 }) {
-  const iconUid = useId().replace(/:/g, "");
+  const iconUid = useId().replaceAll(':', "");
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
@@ -160,9 +160,9 @@ export function Transactions({
     [transactionsProp, now.getFullYear(), now.getMonth(), now.getDate()],
   );
   useEffect(() => {
-    if (monthChosen || transactionsProp === undefined) return;
+    if (monthChosen || transactionsProp === undefined) {return;}
     const offset = monthOffsetFor(transactionsProp, now, startDay);
-    if (offset !== 0) setMonthOffset(offset);
+    if (offset !== 0) {setMonthOffset(offset);}
   }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth(), startDay]);
   const wallets = walletsProp ?? WALLETS;
   const { start: rangeStart, end: rangeEnd, asOf: today } = labeledPeriod(now, monthOffset, startDay);
@@ -247,7 +247,7 @@ export function Transactions({
       <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={async (draft) => {
         const adding = !editDraft;
         await onSave?.(draft);
-        if (adding) setToast("Added !");
+        if (adding) {setToast("Added !");}
       }} />
       <TransactionDetails
         row={detail}
@@ -256,7 +256,7 @@ export function Transactions({
         wallets={wallets}
         onClose={() => setDetail(null)}
         onDelete={async () => {
-          if (!detail?.transaction_id || !onDelete) return;
+          if (!detail?.transaction_id || !onDelete) {return;}
           await onDelete(detail.transaction_id);
           setDetail(null);
           setToast("Deleted !");

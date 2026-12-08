@@ -4,7 +4,8 @@ import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Accounts } from "../library/src/components/Accounts.jsx";
 import { formatSynced } from "./domain/money";
-import { saveDraft, toLibraryRow, type LibraryDraft } from "./pages/Dashboard";
+import { saveDraft, toLibraryRow } from './pages/Dashboard';
+import type { LibraryDraft } from './pages/Dashboard';
 import { LogDialog } from "./components/LogDialog";
 import { Shell } from "./components/Shell";
 import { Sidebar as LibrarySidebar } from "../library/src/components/Sidebar.jsx";
@@ -58,10 +59,10 @@ function Frame() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {setMenuOpen(false);}
     }
     function onResize() {
-      if (window.innerWidth >= 1024) setMenuOpen(false);
+      if (window.innerWidth >= 1024) {setMenuOpen(false);}
     }
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
@@ -72,7 +73,7 @@ function Frame() {
   }, []);
 
   useEffect(() => {
-    if (!isLibraryPath()) return;
+    if (!isLibraryPath()) {return;}
     ledger.setView("system");
   }, [ledger.gate]);
 
@@ -160,7 +161,7 @@ function Frame() {
             ledger.setView(id);
             const base = import.meta.env.BASE_URL.replace(/\/$/, "");
             const next = id === "system" ? `${base}/library` : `${base}/` || "/";
-            if (window.location.pathname !== next) window.history.pushState(null, "", next);
+            if (window.location.pathname !== next) {window.history.pushState(null, "", next);}
           }
           setMenuOpen(false);
         }}
@@ -198,15 +199,15 @@ function Frame() {
 }
 
 function editedLabel(iso: string) {
-  if (!iso) return "Last edited unknown";
+  if (!iso) {return "Last edited unknown";}
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "Last edited unknown";
+  if (Number.isNaN(date.getTime())) {return "Last edited unknown";}
   return `Edited ${date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
 }
 
 function PageSwitch() {
   const { view } = useLedger();
-  if (view === "transactions") return <Transactions />;
-  if (view === "categories") return <Categories />;
+  if (view === "transactions") {return <Transactions />;}
+  if (view === "categories") {return <Categories />;}
   return <Dashboard />;
 }

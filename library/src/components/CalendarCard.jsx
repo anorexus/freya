@@ -29,7 +29,7 @@ function formatCompact(amount) {
     const jt = (abs / 1_000_000).toFixed(1).replace(/\.0$/, "").replace(".", ",");
     return `Rp${jt}jt`;
   }
-  const body = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const body = abs.toString().replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `Rp${body}`;
 }
 
@@ -40,11 +40,11 @@ function dayFacts(transactions, anchor, date) {
   let income = 0;
   let expense = 0;
   for (const transaction of transactions) {
-    if (startOfDay(transaction.date).getTime() !== key) continue;
-    if (transaction.type === "INCOME") income += transaction.amount;
-    if (transaction.type === "EXPENSE") expense += transaction.amount;
+    if (startOfDay(transaction.date).getTime() !== key) {continue;}
+    if (transaction.type === "INCOME") {income += transaction.amount;}
+    if (transaction.type === "EXPENSE") {expense += transaction.amount;}
     const name = transaction.bill || transaction.subscription;
-    if (name && !bills.some((bill) => bill.name === name)) bills.push({ name });
+    if (name && !bills.some((bill) => bill.name === name)) {bills.push({ name });}
   }
   return { income, expense, bills };
 }
@@ -65,7 +65,7 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
 
   useEffect(() => {
     const node = cardRef.current;
-    if (!node) return undefined;
+    if (!node) {return undefined;}
     const apply = () => {
       const width = node.clientWidth;
       setVisibleCount(width < 560 ? 3 : width < 860 ? 5 : 7);

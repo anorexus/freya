@@ -23,9 +23,9 @@ import "./Dashboard.css";
 import "./DesignSystem.css";
 
 const WALLETS = [
-  { id: "bca", name: "BCA", balance: 12400000 },
-  { id: "cash", name: "Main Cash", balance: 4820000 },
-  { id: "gopay", name: "GoPay", balance: 1280000 },
+  { id: "bca", name: "BCA", balance: 12_400_000 },
+  { id: "cash", name: "Main Cash", balance: 4_820_000 },
+  { id: "gopay", name: "GoPay", balance: 1_280_000 },
 ];
 
 const SECTIONS = [
@@ -163,7 +163,7 @@ export function DesignSystem({ onMenu = () => {} }) {
       ...TYPE.flatMap(([, id]) => ["family", "weight", "size", "line", "tracking"].map((part) => `--type-${id}-${part}`)),
     ];
     const next = {};
-    for (const name of names) next[name] = style.getPropertyValue(name).trim();
+    for (const name of names) {next[name] = style.getPropertyValue(name).trim();}
     setValues(next);
   }, []);
 
@@ -436,8 +436,8 @@ export function DesignSystem({ onMenu = () => {} }) {
             <div className="docs-cards">
               <TransactionListCard
                 transactions={[
-                  { date: new Date(2026, 10, 22), type: "EXPENSE", amount: 50000, category_l1: "Groceries", wallet_id: "gopay", beneficiary: "Pepylia Ariani M", note: "Hero memberi lebih kenyama terus" },
-                  { date: new Date(2026, 10, 22), type: "EXPENSE", amount: 50000, category_l1: "Health", name: "Wellness and healthiness family", wallet_id: "gopay", beneficiary: "Pepylia Ariani M", note: "Hero memberi lebih kenyama terus" },
+                  { date: new Date(2026, 10, 22), type: "EXPENSE", amount: 50_000, category_l1: "Groceries", wallet_id: "gopay", beneficiary: "Pepylia Ariani M", note: "Hero memberi lebih kenyama terus" },
+                  { date: new Date(2026, 10, 22), type: "EXPENSE", amount: 50_000, category_l1: "Health", name: "Wellness and healthiness family", wallet_id: "gopay", beneficiary: "Pepylia Ariani M", note: "Hero memberi lebih kenyama terus" },
                 ]}
                 wallets={WALLETS}
                 today={new Date(2026, 10, 22)}

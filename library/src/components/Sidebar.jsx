@@ -37,12 +37,12 @@ const TABS = [
 ];
 
 function Icon({ svg }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   return <span className="side-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
 function PlusGlyph() {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   return <span className="tabbar-plus-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(addOutline, uid) }} />;
 }
 
@@ -56,7 +56,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
 
   useEffect(() => {
     function onKey(event) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) {return;}
       const target = event.target;
       const typing = target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if (event.key === "/" && !typing) {
@@ -64,9 +64,9 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
         searchRef.current?.focus();
         return;
       }
-      if (typing) return;
+      if (typing) {return;}
       const item = NAV.find((entry) => entry.key.toLowerCase() === event.key.toLowerCase());
-      if (!item) return;
+      if (!item) {return;}
       event.preventDefault();
       onNavigate(item.id);
     }
@@ -75,12 +75,12 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
   }, [onNavigate]);
 
   useEffect(() => {
-    if (!menuOpen) return undefined;
+    if (!menuOpen) {return undefined;}
     function onPointer(event) {
-      if (!accountRef.current?.contains(event.target)) setMenuOpen(false);
+      if (!accountRef.current?.contains(event.target)) {setMenuOpen(false);}
     }
     function onKey(event) {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {setMenuOpen(false);}
     }
     document.addEventListener("pointerdown", onPointer);
     window.addEventListener("keydown", onKey);
@@ -101,8 +101,8 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           aria-label={collapsed ? "Expand sidebar" : "Dashboard"}
           onClick={() => {
             const mobile = window.matchMedia("(width < 1024px)").matches;
-            if (collapsed && !mobile) setCollapsed(false);
-            else onNavigate("dashboard");
+            if (collapsed && !mobile) {setCollapsed(false);}
+            else {onNavigate("dashboard");}
           }}
         >
           <span className="side-mark">

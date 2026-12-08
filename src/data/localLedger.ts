@@ -1,7 +1,11 @@
-import { beneficiariesFromSheet, type BeneficiaryOption } from "./beneficiaries";
-import { CATEGORIES, categoriesFromSheet, type CategoryOption } from "./categories";
-import { walletsFromSheet, type WalletOption } from "./wallets";
-import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, validateSheet, type SchemaCheck } from "../domain/contract";
+import { beneficiariesFromSheet } from './beneficiaries';
+import type { BeneficiaryOption } from './beneficiaries';
+import { CATEGORIES, categoriesFromSheet } from './categories';
+import type { CategoryOption } from './categories';
+import { walletsFromSheet } from './wallets';
+import type { WalletOption } from './wallets';
+import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, validateSheet } from '../domain/contract';
+import type { SchemaCheck } from '../domain/contract';
 import { buildSeed } from "../domain/seed";
 import { storedAmount, todayISO } from "../domain/money";
 import { parseLedger, withRowNumbers } from "../domain/parse";
@@ -15,7 +19,7 @@ const MONTH_START_KEY = "freya.monthStartDay.v1";
 export function monthStartDay(): number {
   try {
     const day = Number(localStorage.getItem(MONTH_START_KEY));
-    if (!Number.isInteger(day) || day < 1 || day > 28) return 25;
+    if (!Number.isInteger(day) || day < 1 || day > 28) {return 25;}
     return day;
   } catch {
     return 25;
@@ -24,17 +28,17 @@ export function monthStartDay(): number {
 
 export function setMonthStartDay(day: number) {
   const next = Math.trunc(Number(day));
-  if (!Number.isInteger(next) || next < 1 || next > 28) return;
+  if (!Number.isInteger(next) || next < 1 || next > 28) {return;}
   localStorage.setItem(MONTH_START_KEY, String(next));
 }
 
 export type LedgerSnapshot = {
-  rows: ParsedRow[];
-  issues: RowIssue[];
+  rows: Array<ParsedRow>;
+  issues: Array<RowIssue>;
   schema: SchemaCheck;
-  categories: CategoryOption[];
-  wallets: WalletOption[];
-  beneficiaries: BeneficiaryOption[];
+  categories: Array<CategoryOption>;
+  wallets: Array<WalletOption>;
+  beneficiaries: Array<BeneficiaryOption>;
   syncedAt: Date;
   isSample: boolean;
 };
@@ -44,11 +48,11 @@ export function loadSnapshot(): LedgerSnapshot {
   return snapshotFrom(stored.rows, stored.sample);
 }
 
-export function dropTransaction(current: StoredRow[], transactionId: string): StoredRow[] {
+export function dropTransaction(current: Array<StoredRow>, transactionId: string): Array<StoredRow> {
   return current.filter((row) => row.transaction_id !== transactionId);
 }
 
-export function appendTransaction(current: StoredRow[], input: NewTransaction, transactionId: string = crypto.randomUUID()): StoredRow[] {
+export function appendTransaction(current: Array<StoredRow>, input: NewTransaction, transactionId: string = crypto.randomUUID()): Array<StoredRow> {
   return [
     ...current,
     ...input.lines.map((line) => ({
@@ -66,33 +70,33 @@ export function appendTransaction(current: StoredRow[], input: NewTransaction, t
   ];
 }
 
-export function saveTransaction(current: StoredRow[], input: NewTransaction): StoredRow[] {
+export function saveTransaction(current: Array<StoredRow>, input: NewTransaction): Array<StoredRow> {
   const next = appendTransaction(current, input);
   writeStored(next, false);
   return next;
 }
 
-export function readSimulation(revision: string, fallback: StoredRow[]): StoredRow[] {
+export function readSimulation(revision: string, fallback: Array<StoredRow>): Array<StoredRow> {
   try {
     const raw = localStorage.getItem(SIMULATION_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as { revision?: string; rows?: StoredRow[] };
-    if (parsed.revision !== revision || !Array.isArray(parsed.rows)) return fallback;
+    if (!raw) {return fallback;}
+    const parsed = JSON.parse(raw) as { revision?: string; rows?: Array<StoredRow> };
+    if (parsed.revision !== revision || !Array.isArray(parsed.rows)) {return fallback;}
     return parsed.rows;
   } catch {
     return fallback;
   }
 }
 
-export function writeSimulation(revision: string, rows: StoredRow[]) {
+export function writeSimulation(revision: string, rows: Array<StoredRow>) {
   localStorage.setItem(SIMULATION_KEY, JSON.stringify({ revision, rows }));
 }
 
-export function replaceLedger(rows: StoredRow[], sample: boolean) {
+export function replaceLedger(rows: Array<StoredRow>, sample: boolean) {
   writeStored(rows, sample);
 }
 
-export function readStored(): { rows: StoredRow[]; sample: boolean } {
+export function readStored(): { rows: Array<StoredRow>; sample: boolean } {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
@@ -100,20 +104,20 @@ export function readStored(): { rows: StoredRow[]; sample: boolean } {
       writeStored(seeded, true);
       return { rows: seeded, sample: true };
     }
-    const parsed = JSON.parse(raw) as { rows?: StoredRow[]; sample?: boolean } | StoredRow[];
-    if (Array.isArray(parsed)) return { rows: parsed, sample: false };
+    const parsed = JSON.parse(raw) as { rows?: Array<StoredRow>; sample?: boolean } | Array<StoredRow>;
+    if (Array.isArray(parsed)) {return { rows: parsed, sample: false };}
     return { rows: parsed.rows ?? [], sample: Boolean(parsed.sample) };
   } catch {
     return { rows: [], sample: false };
   }
 }
 
-export function writeCategoryCache(headers: string[], rows: string[][]) {
-  if (!rows.length) return;
+export function writeCategoryCache(headers: Array<string>, rows: Array<string>[]) {
+  if (!rows.length) {return;}
   localStorage.setItem(CATEGORY_KEY, JSON.stringify({ headers, rows }));
 }
 
-export function snapshotFrom(rows: StoredRow[], sample: boolean): LedgerSnapshot {
+export function snapshotFrom(rows: Array<StoredRow>, sample: boolean): LedgerSnapshot {
   const cached = readCategoryCache();
   const snapshot = snapshotFromGrid(
     [...TRANSACTION_HEADERS],
@@ -123,14 +127,14 @@ export function snapshotFrom(rows: StoredRow[], sample: boolean): LedgerSnapshot
     cached.headers.length ? cached.headers : [...CATEGORY_HEADERS],
     cached.rows,
   );
-  if (cached.rows.length) return snapshot;
+  if (cached.rows.length) {return snapshot;}
   return { ...snapshot, categories: CATEGORIES };
 }
 
-function readCategoryCache(): { headers: string[]; rows: string[][] } {
+function readCategoryCache(): { headers: Array<string>; rows: Array<string>[] } {
   try {
-    const parsed = JSON.parse(localStorage.getItem(CATEGORY_KEY) || "") as { headers?: string[]; rows?: string[][] };
-    if (!Array.isArray(parsed.rows) || !parsed.rows.length) return { headers: [], rows: [] };
+    const parsed = JSON.parse(localStorage.getItem(CATEGORY_KEY) || "") as { headers?: Array<string>; rows?: Array<string>[] };
+    if (!Array.isArray(parsed.rows) || !parsed.rows.length) {return { headers: [], rows: [] };}
     return { headers: parsed.headers ?? [], rows: parsed.rows };
   } catch {
     return { headers: [], rows: [] };
@@ -138,16 +142,16 @@ function readCategoryCache(): { headers: string[]; rows: string[][] } {
 }
 
 export function snapshotFromGrid(
-  headers: string[],
-  dataRows: string[][],
-  tabs: string[],
+  headers: Array<string>,
+  dataRows: Array<string>[],
+  tabs: Array<string>,
   sample: boolean,
-  categoryHeaders: string[],
-  categoryRows: string[][],
-  walletHeaders: string[] = [],
-  walletRows: string[][] = [],
-  beneficiaryHeaders: string[] = [],
-  beneficiaryRows: string[][] = [],
+  categoryHeaders: Array<string>,
+  categoryRows: Array<string>[],
+  walletHeaders: Array<string> = [],
+  walletRows: Array<string>[] = [],
+  beneficiaryHeaders: Array<string> = [],
+  beneficiaryRows: Array<string>[] = [],
 ): LedgerSnapshot {
   const stored = dataRows.map((cells) => rowFromCells(headers, cells));
   const parsed = parseLedger(withRowNumbers(stored));
@@ -163,11 +167,11 @@ export function snapshotFromGrid(
   };
 }
 
-function storedToCells(row: StoredRow): string[] {
+function storedToCells(row: StoredRow): Array<string> {
   return TRANSACTION_HEADERS.map((header) => row[header]);
 }
 
-function rowFromCells(headers: string[], cells: string[]): StoredRow {
+function rowFromCells(headers: Array<string>, cells: Array<string>): StoredRow {
   const value = (name: keyof StoredRow) => {
     const index = headers.indexOf(name);
     return index >= 0 ? String(cells[index] ?? "") : "";
@@ -186,6 +190,6 @@ function rowFromCells(headers: string[], cells: string[]): StoredRow {
   };
 }
 
-function writeStored(rows: StoredRow[], sample: boolean) {
+function writeStored(rows: Array<StoredRow>, sample: boolean) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ rows, sample }));
 }

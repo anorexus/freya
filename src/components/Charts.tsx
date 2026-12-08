@@ -1,7 +1,7 @@
 import type { DayPoint, MonthPoint } from "../domain/aggregate";
 import { formatAmount } from "../domain/money";
 
-export function CashflowChart({ points }: { points: MonthPoint[] }) {
+export function CashflowChart({ points }: { points: Array<MonthPoint> }) {
   const max = Math.max(1, ...points.flatMap((point) => [point.income, point.expense]));
   const label = points
     .map((point) => `${point.label}: income ${formatAmount(point.income)}, expense ${formatAmount(point.expense)}`)
@@ -22,7 +22,7 @@ export function CashflowChart({ points }: { points: MonthPoint[] }) {
   );
 }
 
-export function WeekChart({ points }: { points: DayPoint[] }) {
+export function WeekChart({ points }: { points: Array<DayPoint> }) {
   const max = Math.max(1, ...points.map((point) => point.amount));
   const total = points.reduce((sum, point) => sum + point.amount, 0);
   return (
@@ -38,6 +38,6 @@ export function WeekChart({ points }: { points: DayPoint[] }) {
 }
 
 function barHeight(value: number, max: number): string {
-  if (value <= 0) return "0%";
+  if (value <= 0) {return "0%";}
   return `${Math.max(4, (value / max) * 100)}%`;
 }

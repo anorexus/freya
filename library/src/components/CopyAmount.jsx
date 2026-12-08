@@ -17,7 +17,7 @@ export function CopyAmount({ children }) {
         event.preventDefault();
         event.stopPropagation();
         const numeric = numericValue(text);
-        if (!numeric || !navigator.clipboard) return;
+        if (!numeric || !navigator.clipboard) {return;}
         const x = Math.min(event.clientX + 12, window.innerWidth - 96);
         const y = Math.min(event.clientY + 16, window.innerHeight - 36);
         navigator.clipboard.writeText(numeric).then(() => {

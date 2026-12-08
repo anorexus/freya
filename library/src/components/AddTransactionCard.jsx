@@ -44,11 +44,11 @@ export function AddTransactionCard({ open, wallets, onClose }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) {return undefined;}
     setDraft(blank(wallets));
     setError("");
     function onKey(event) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {onClose();}
     }
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -59,7 +59,7 @@ export function AddTransactionCard({ open, wallets, onClose }) {
     };
   }, [open, wallets, onClose]);
 
-  if (!open) return null;
+  if (!open) {return null;}
 
   const isTransfer = draft.type === "TRANSFER";
   const categories = categoriesFor(draft.type);
@@ -80,7 +80,7 @@ export function AddTransactionCard({ open, wallets, onClose }) {
 
   function onSubmit(event) {
     event.preventDefault();
-    const amount = Number(String(draft.amount).replace(/,/g, ""));
+    const amount = Number(String(draft.amount).replaceAll(',', ""));
     if (!draft.date) {
       setError("Choose a date and time.");
       return;

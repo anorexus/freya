@@ -7,7 +7,7 @@ export function StepTrack({ steps, index, label, onChange }) {
   const interactive = typeof onChange === "function" && visible;
 
   function seek(event) {
-    if (!interactive) return;
+    if (!interactive) {return;}
     const rect = event.currentTarget.getBoundingClientRect();
     const ratio = rect.width === 0 ? 0 : (event.clientX - rect.left) / rect.width;
     onChange(Math.round(Math.min(1, Math.max(0, ratio)) * (count - 1)));

@@ -1,9 +1,9 @@
 import { addDays, formatMonth } from "./money";
 import type { StoredRow } from "./types";
 
-type CatalogGroup = { l2: string; items: string[] };
+type CatalogGroup = { l2: string; items: Array<string> };
 
-const CATALOG: Record<string, CatalogGroup[]> = {
+const CATALOG: Record<string, Array<CatalogGroup>> = {
   Groceries: [
     { l2: "Dairy", items: ["Fresh Milk 1L", "Eggs 10pcs", "Yogurt"] },
     { l2: "Produce", items: ["Spinach", "Bananas", "Tomatoes"] },
@@ -45,10 +45,10 @@ const MIN_AMOUNT = 20_000;
  * Deterministic sample ledger covering a full year ending on the anchor day.
  * Every day has at least one expense (coffee), amounts stay ≥ 20k, and salary lands on the 25th.
  */
-export function buildSeed(anchor: string): StoredRow[] {
+export function buildSeed(anchor: string): Array<StoredRow> {
   const rand = mulberry32(hashSeed(anchor));
   const start = addDays(anchor, -364);
-  const rows: StoredRow[] = [];
+  const rows: Array<StoredRow> = [];
   let dayIndex = 0;
 
   for (let date = start; date <= anchor; date = addDays(date, 1)) {
@@ -190,9 +190,9 @@ function randomExpense(category: string, rand: () => number): number {
 /** 0 extras ~45%, 1 ~30%, 2 ~18%, 3 ~7% → daily expense receipts mostly 1–2, sometimes up to 4. */
 function weightedCount(rand: () => number): number {
   const roll = rand();
-  if (roll < 0.45) return 0;
-  if (roll < 0.75) return 1;
-  if (roll < 0.93) return 2;
+  if (roll < 0.45) {return 0;}
+  if (roll < 0.75) {return 1;}
+  if (roll < 0.93) {return 2;}
   return 3;
 }
 
@@ -220,8 +220,8 @@ function blank(partial: Pick<StoredRow, "transaction_id" | "date" | "type" | "am
   };
 }
 
-function splitTotal(total: number, parts: number, rand: () => number): number[] {
-  if (parts <= 1) return [total];
+function splitTotal(total: number, parts: number, rand: () => number): Array<number> {
+  if (parts <= 1) {return [total];}
   const weights = Array.from({ length: parts }, () => rand() + 0.35);
   const weightSum = weights.reduce((sum, weight) => sum + weight, 0);
   const amounts = weights.map((weight) => Math.round((weight / weightSum) * total));
@@ -237,7 +237,7 @@ function splitTotal(total: number, parts: number, rand: () => number): number[] 
 }
 
 function hashSeed(anchor: string): number {
-  let hash = 20261122;
+  let hash = 20_261_122;
   for (let i = 0; i < anchor.length; i += 1) {
     hash = (Math.imul(hash, 31) + anchor.charCodeAt(i)) | 0;
   }
@@ -248,9 +248,9 @@ function mulberry32(seed: number): () => number {
   let state = seed;
   return () => {
     state |= 0;
-    state = (state + 0x6d2b79f5) | 0;
+    state = (state + 0x6d_2b_79_f5) | 0;
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }

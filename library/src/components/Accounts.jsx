@@ -18,19 +18,19 @@ import "./Accounts.css";
 const FALLBACK = ["#66BB6A", "#42A5F5", "#9E9E9E", "#EF5350", "#81C784", "#E57373", "#EC407A", "#AB47BC", "#7E57C2"];
 
 const ACCOUNTS = [
-  { id: "bca", name: "BCA", type: "Account", balance: 12400000, color: "#66BB6A" },
-  { id: "car", name: "Car Maintenance", type: "Account", balance: 2505428, color: "#42A5F5" },
-  { id: "cash", name: "Cash", type: "Account", balance: 60000, color: "#9E9E9E" },
-  { id: "card", name: "Credit Card", type: "Account", balance: -405833, color: "#EF5350" },
-  { id: "flexi", name: "Flexi Saver", type: "Savings", balance: 37052565, color: "#81C784" },
-  { id: "gopay", name: "GoPay", type: "Account", balance: 521163, color: "#E57373" },
-  { id: "green", name: "Green Card", type: "Account", balance: 706186, color: "#EC407A" },
+  { id: "bca", name: "BCA", type: "Account", balance: 12_400_000, color: "#66BB6A" },
+  { id: "car", name: "Car Maintenance", type: "Account", balance: 2_505_428, color: "#42A5F5" },
+  { id: "cash", name: "Cash", type: "Account", balance: 60_000, color: "#9E9E9E" },
+  { id: "card", name: "Credit Card", type: "Account", balance: -405_833, color: "#EF5350" },
+  { id: "flexi", name: "Flexi Saver", type: "Savings", balance: 37_052_565, color: "#81C784" },
+  { id: "gopay", name: "GoPay", type: "Account", balance: 521_163, color: "#E57373" },
+  { id: "green", name: "Green Card", type: "Account", balance: 706_186, color: "#EC407A" },
   { id: "jenius", name: "Jenius", type: "Account", balance: 3305, color: "#AB47BC" },
-  { id: "ovo", name: "OVO", type: "Account", balance: 13364, color: "#7E57C2" },
+  { id: "ovo", name: "OVO", type: "Account", balance: 13_364, color: "#7E57C2" },
 ];
 
 function accountsFrom(wallets) {
-  if (!wallets?.length) return ACCOUNTS;
+  if (!wallets?.length) {return ACCOUNTS;}
   return wallets.map((wallet, index) => ({
     id: wallet.id,
     name: wallet.name,
@@ -43,7 +43,7 @@ function accountsFrom(wallets) {
 
 function AccountGlyph({ account }) {
   const src = accountMarkUrl(account.icon, account.id);
-  if (src) return <img src={src} alt="" />;
+  if (src) {return <img src={src} alt="" />;}
   return <span className="acct-mark" style={{ background: account.color }} />;
 }
 
@@ -61,7 +61,7 @@ export function Accounts({
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
 }) {
-  const iconUid = useId().replace(/:/g, "");
+  const iconUid = useId().replaceAll(':', "");
   const [logOpen, setLogOpen] = useState(false);
   const [toast, setToast] = useState(null);
   useEffect(() => {

@@ -1,9 +1,11 @@
 import file from "../../simulation/ledger.json";
-import { CATEGORIES, type CategoryOption } from "./categories";
-import { snapshotFrom, type LedgerSnapshot } from "./localLedger";
+import { CATEGORIES } from './categories';
+import type { CategoryOption } from './categories';
+import { snapshotFrom } from './localLedger';
+import type { LedgerSnapshot } from './localLedger';
 import type { StoredRow } from "../domain/types";
 
-const rows = file.rows as StoredRow[];
+const rows = file.rows as Array<StoredRow>;
 
 /** Primitive `*-50` steps from `library/src/tokens.css`. */
 const PRIMITIVE_50 = [
@@ -52,11 +54,11 @@ const CATEGORY_COLOR: Record<string, string> = {
 export const SIMULATION_ROWS = rows;
 export const SIMULATION_REVISION = hashRows(rows);
 
-export function simulationSnapshot(rows: StoredRow[]): LedgerSnapshot {
+export function simulationSnapshot(rows: Array<StoredRow>): LedgerSnapshot {
   return { ...snapshotFrom(rows, true), categories: simulationCategories(rows) };
 }
 
-function simulationCategories(source: StoredRow[]): CategoryOption[] {
+function simulationCategories(source: Array<StoredRow>): Array<CategoryOption> {
   const names = [...new Set(source.map((row) => row.category_l1.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   return names.map((l1, index) => {
     const matching = source.filter((row) => row.category_l1.trim() === l1);
@@ -73,9 +75,9 @@ function simulationCategories(source: StoredRow[]): CategoryOption[] {
   });
 }
 
-function hashRows(value: StoredRow[]): string {
+function hashRows(value: Array<StoredRow>): string {
   const text = JSON.stringify(value);
   let hash = 0;
-  for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
+  for (let i = 0; i < text.length; i += 1) {hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;}
   return String(hash >>> 0);
 }

@@ -16,7 +16,7 @@ export const TRANSACTION_HEADERS = [
   "notes",
   "wallet_id",
   "beneficiary",
-] as const satisfies readonly (keyof StoredRow)[];
+] as const satisfies ReadonlyArray<keyof StoredRow>;
 
 export const CATEGORY_HEADERS = ["type", "category_l1", "category_l2", "icon", "color", "monthly_budget"] as const;
 
@@ -37,7 +37,7 @@ export type SchemaCheck = {
   message: string | null;
 };
 
-export function validateSheet(input: { tabs: string[]; headers: string[]; categoryHeaders: string[] }): SchemaCheck {
+export function validateSheet(input: { tabs: Array<string>; headers: Array<string>; categoryHeaders: Array<string> }): SchemaCheck {
   const missingTabs = SHEET_TABS.filter((tab) => !input.tabs.includes(tab));
 
   if (missingTabs.length > 0) {
@@ -48,22 +48,22 @@ export function validateSheet(input: { tabs: string[]; headers: string[]; catego
   }
 
   const transactions = headerCheck(input.headers, TRANSACTION_HEADERS, "Transactions");
-  if (transactions) return transactions;
+  if (transactions) {return transactions;}
 
   const categories = headerCheck(input.categoryHeaders, categoryHeadersExpected(input.categoryHeaders), "Config_Categories");
-  if (categories) return categories;
+  if (categories) {return categories;}
 
   return { ok: true, message: null };
 }
 
 /** Older sheets omit `icon`. Those rows use the placeholder icon when read. */
-function categoryHeadersExpected(actual: string[]): readonly string[] {
-  if (actual.includes("icon")) return CATEGORY_HEADERS;
+function categoryHeadersExpected(actual: Array<string>): ReadonlyArray<string> {
+  if (actual.includes("icon")) {return CATEGORY_HEADERS;}
   return CATEGORY_HEADERS.filter((header) => header !== "icon");
 }
 
-function headerCheck(actual: string[], expected: readonly string[], tab: string): SchemaCheck | null {
-  if (actual.length === expected.length && actual.every((header, index) => header === expected[index])) return null;
+function headerCheck(actual: Array<string>, expected: ReadonlyArray<string>, tab: string): SchemaCheck | null {
+  if (actual.length === expected.length && actual.every((header, index) => header === expected[index])) {return null;}
   const missing = expected.filter((header) => !actual.includes(header));
   const detail = missing.length > 0 ? `${tab} is missing ${missing[0]}.` : `${tab} headers are out of order or renamed.`;
   return {

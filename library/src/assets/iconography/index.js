@@ -3,8 +3,8 @@
 /** Duotone SVGs share gradient ids. Stamp each copy before injecting it. */
 export function scopeSvg(svg, uid) {
   return svg
-    .replace(/\bid="([^"]+)"/g, (_, name) => `id="${name}-${uid}"`)
-    .replace(/url\(#([^)]+)\)/g, (_, name) => `url(#${name}-${uid})`);
+    .replaceAll(/\bid="([^"]+)"/g, (_, name) => `id="${name}-${uid}"`)
+    .replaceAll(/url\(#([^)]+)\)/g, (_, name) => `url(#${name}-${uid})`);
 }
 
 export { default as searchBasic } from "./type=basic, variants=search.svg?raw";

@@ -37,7 +37,7 @@ export function resolveAccountLogo(
       return explicit;
     }
     const key = explicit.toLowerCase();
-    if (ACCOUNT_LOGO_MAP[key]) return ACCOUNT_LOGO_MAP[key];
+    if (ACCOUNT_LOGO_MAP[key]) {return ACCOUNT_LOGO_MAP[key];}
     return `/logos/${explicit.includes(".") ? explicit : `${explicit}.svg`}`;
   }
 
@@ -59,7 +59,7 @@ export function resolveAccountLogo(
 /** Returns 1–2 uppercase initials for use as a fallback monogram when no logo is available. */
 export function accountInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  if (parts.length === 0) {return "?";}
+  if (parts.length === 1) {return parts[0].slice(0, 2).toUpperCase();}
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }

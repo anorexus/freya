@@ -25,7 +25,7 @@ export function monthEnd(month: string): string {
 }
 
 export function isISODate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {return false;}
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
@@ -50,10 +50,10 @@ const MONTH_NAMES: Record<string, number> = {
  */
 export function parseFlexDate(raw: string, monthFirst = false): string {
   const s = raw.trim();
-  if (!s) return s;
+  if (!s) {return s;}
 
   // Already ISO YYYY-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {return s;}
 
   // "30 Nov, 26" or "30 Nov 2026" or "30-Nov-26" etc.
   const namedMonth = s.match(/^(\d{1,2})[\s\-.,/]+([a-zA-Z]{3,})[\s\-.,/,]*(\d{2,4})$/);
@@ -76,9 +76,9 @@ export function parseFlexDate(raw: string, monthFirst = false): string {
     const rawYear = Number(numeric[3]);
     const year = rawYear < 100 ? 2000 + rawYear : rawYear;
     const preferred = monthFirst ? isoDate(year, first, second) : isoDate(year, second, first);
-    if (preferred) return preferred;
+    if (preferred) {return preferred;}
     const flipped = monthFirst ? isoDate(year, second, first) : isoDate(year, first, second);
-    if (flipped) return flipped;
+    if (flipped) {return flipped;}
   }
 
   return s;
@@ -88,21 +88,21 @@ export function parseFlexDate(raw: string, monthFirst = false): string {
 export function parseLedgerStamp(raw: string): { date: string; time: string } {
   const s = raw.trim();
   const timed = s.match(/^(.*?)[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if (!timed) return { date: parseFlexDate(s), time: "" };
+  if (!timed) {return { date: parseFlexDate(s), time: "" };}
   const hour = Number(timed[2]);
   const minute = Number(timed[3]);
-  if (hour > 23 || minute > 59) return { date: parseFlexDate(s), time: "" };
+  if (hour > 23 || minute > 59) {return { date: parseFlexDate(s), time: "" };}
   const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
   const date = parseFlexDate(timed[1].trim(), true);
   // shortcut: 00:00 is the simulation file's "no clock", revisit if a real midnight stamp must show
-  if (time === "00:00") return { date, time: "" };
+  if (time === "00:00") {return { date, time: "" };}
   return { date, time };
 }
 
 function isoDate(year: number, month: number, day: number): string | null {
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (month < 1 || month > 12 || day < 1 || day > 31) {return null;}
   const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {return null;}
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
@@ -125,8 +125,8 @@ export function formatAmount(value: number): string {
 /** Expense is stored negative. Income stays positive. A transfer keeps the sign you pass: negative leaves the wallet, positive arrives. */
 export function storedAmount(type: string, amount: number): string {
   const size = Math.abs(amount);
-  if (type === "EXPENSE") return String(-size);
-  if (type === "TRANSFER") return String(amount < 0 ? -size : size);
+  if (type === "EXPENSE") {return String(-size);}
+  if (type === "TRANSFER") {return String(amount < 0 ? -size : size);}
   return String(size);
 }
 
@@ -137,20 +137,20 @@ export function formatSignedAmount(type: string, value: number): string {
 
 /** Accepts 186400 or Indonesian grouping 186.400. */
 export function parseAmountInput(raw: string): number | null {
-  const trimmed = raw.trim().replace(/\s/g, "");
-  if (!trimmed) return null;
+  const trimmed = raw.trim().replaceAll(/\s/g, "");
+  if (!trimmed) {return null;}
   if (/^\d{1,3}(\.\d{3})+$/.test(trimmed)) {
-    const grouped = Number(trimmed.replace(/\./g, ""));
+    const grouped = Number(trimmed.replaceAll('.', ""));
     return Number.isFinite(grouped) && grouped > 0 ? grouped : null;
   }
   const normalized = trimmed.replace(",", ".");
-  if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
+  if (!/^\d+(\.\d+)?$/.test(normalized)) {return null;}
   const value = Number(normalized);
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 export function formatDelta(current: number, previous: number): string | null {
-  if (previous === 0) return null;
+  if (previous === 0) {return null;}
   const percent = Math.round(((current - previous) / previous) * 100);
   return `${percent > 0 ? "+" : ""}${percent}%`;
 }

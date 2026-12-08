@@ -30,7 +30,7 @@ import cashMark from "../assets/wallets/cash.svg";
 import "./Button.css";
 
 function Glyph({ svg }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   return <span className="fy-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
@@ -48,12 +48,12 @@ export function Button({ variant = "secondary", icon, iconOnly = false, classNam
 }
 
 function WalletMark({ id, icon }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(':', "");
   if (id === "all") {
     return <span className="fy-wallet-mark is-all" dangerouslySetInnerHTML={{ __html: scopeSvg(allIcon, uid) }} />;
   }
   const svg = accountMarkSvg(icon, id, uid);
-  if (svg) return <span className="fy-wallet-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;
+  if (svg) {return <span className="fy-wallet-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;}
   if (id === "bca") {
     return (
       <span className="fy-wallet-mark is-bca">
@@ -88,7 +88,7 @@ export function DropMenu({ open, className, children }) {
     }
   }, [open]);
 
-  if (!mounted) return null;
+  if (!mounted) {return null;}
 
   return (
     <ul
@@ -96,7 +96,7 @@ export function DropMenu({ open, className, children }) {
       role="listbox"
       data-state={state}
       onAnimationEnd={(event) => {
-        if (event.target === event.currentTarget && !open) setMounted(false);
+        if (event.target === event.currentTarget && !open) {setMounted(false);}
       }}
     >
       {children}
@@ -106,12 +106,12 @@ export function DropMenu({ open, className, children }) {
 
 export function useDismiss(open, ref, close) {
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) {return undefined;}
     function onPointer(event) {
-      if (!ref.current?.contains(event.target)) close();
+      if (!ref.current?.contains(event.target)) {close();}
     }
     function onKey(event) {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape") {close();}
     }
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -132,7 +132,7 @@ export function WalletDropdown({ wallets, value: valueProp, onChange, className 
   useDismiss(open, rootRef, () => setOpen(false));
 
   function choose(next) {
-    if (valueProp === undefined) setInner(next);
+    if (valueProp === undefined) {setInner(next);}
     onChange?.(next);
     setOpen(false);
   }

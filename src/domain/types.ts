@@ -37,7 +37,7 @@ export type ParsedRow = {
 
 export type RowIssue = {
   rowNumber: number;
-  reasons: string[];
+  reasons: Array<string>;
 };
 
 export type Receipt = {
@@ -46,9 +46,9 @@ export type Receipt = {
   time: string;
   type: TxType;
   notes: string;
-  lines: ParsedRow[];
+  lines: Array<ParsedRow>;
   total: number;
-  categories: string[];
+  categories: Array<string>;
 };
 
 export type NewLine = {
@@ -64,5 +64,5 @@ export type NewTransaction = {
   notes: string;
   walletId: string;
   beneficiary: string;
-  lines: NewLine[];
+  lines: Array<NewLine>;
 };

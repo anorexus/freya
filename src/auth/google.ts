@@ -18,7 +18,7 @@ export type GoogleSession = {
 export function readSession(): GoogleSession | null {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
+    if (!raw) {return null;}
     const session = JSON.parse(raw) as GoogleSession;
     if (!session.accessToken || session.expiresAt <= Date.now()) {
       sessionStorage.removeItem(SESSION_KEY);
@@ -36,7 +36,7 @@ export function clearSession() {
 
 export async function signInWithGoogle(prompt: "select_account" | "consent" = "select_account"): Promise<GoogleSession> {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-  if (!clientId) throw new Error("Missing Google client ID.");
+  if (!clientId) {throw new Error("Missing Google client ID.");}
   const token = await requestToken(clientId, prompt);
   const profile = await fetchProfile(token.accessToken);
   const session: GoogleSession = {
@@ -59,7 +59,7 @@ export async function refreshProfile(session: GoogleSession): Promise<GoogleSess
 
 export async function tokenIncludesDriveFile(accessToken: string): Promise<boolean> {
   const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
-  if (!response.ok) return false;
+  if (!response.ok) {return false;}
   const body = (await response.json()) as { scope?: string };
   return (body.scope ?? "").split(" ").includes("https://www.googleapis.com/auth/drive.file");
 }
@@ -67,7 +67,7 @@ export async function tokenIncludesDriveFile(accessToken: string): Promise<boole
 async function requestToken(clientId: string, prompt: "select_account" | "consent"): Promise<{ accessToken: string; expiresAt: number }> {
   await loadGis();
   const google = window.google;
-  if (!google) throw new Error("Google sign-in failed to load.");
+  if (!google) {throw new Error("Google sign-in failed to load.");}
 
   return new Promise((resolve, reject) => {
     const client = google.accounts.oauth2.initTokenClient({
@@ -104,7 +104,7 @@ async function fetchProfile(accessToken: string): Promise<{ email: string; name:
   const response = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  if (!response.ok) return { email: "Google account", name: "", picture: "" };
+  if (!response.ok) {return { email: "Google account", name: "", picture: "" };}
   const profile = (await response.json()) as { email?: string; name?: string; picture?: string };
   return {
     email: profile.email || "Google account",
@@ -114,7 +114,7 @@ async function fetchProfile(accessToken: string): Promise<{ email: string; name:
 }
 
 function loadGis(): Promise<void> {
-  if (window.google?.accounts?.oauth2) return Promise.resolve();
+  if (window.google?.accounts?.oauth2) {return Promise.resolve();}
   return new Promise((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>("script[data-fy-gis]");
     if (existing) {
@@ -128,6 +128,6 @@ function loadGis(): Promise<void> {
     script.dataset.fyGis = "true";
     script.onload = () => resolve();
     script.onerror = () => reject(new Error("Google sign-in failed to load."));
-    document.head.appendChild(script);
+    document.head.append(script);
   });
 }

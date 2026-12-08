@@ -1,10 +1,12 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { sheetUrl } from "../data/googleSheet";
 import { formatSynced } from "../domain/money";
-import { useLedger, type AppView } from "../state/LedgerContext";
+import { useLedger } from '../state/LedgerContext';
+import type { AppView } from '../state/LedgerContext';
 import { IconClock, IconDashboard, IconList, IconSearch, IconTrend } from "./Icons";
 
-const NAV: { id: AppView; label: string; icon: ReactNode }[] = [
+const NAV: Array<{ id: AppView; label: string; icon: ReactNode }> = [
   { id: "dashboard", label: "Dashboard", icon: <IconDashboard /> },
   { id: "transactions", label: "Transactions", icon: <IconList /> },
   { id: "categories", label: "Categories", icon: <IconTrend /> },
@@ -15,9 +17,9 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {return;}
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {return;}
       event.preventDefault();
       document.getElementById("fy-search")?.focus();
     }

@@ -16,7 +16,7 @@ const ACCOUNT_URLS = Object.fromEntries(
 export function accountIconKey(value) {
   const raw = String(value || "").trim().toLowerCase();
   const file = raw.match(/variant=([^./\s]+)/)?.[1];
-  return (file || raw).replace(/\.svg$/, "").replace(/[\s-]+/g, "_");
+  return (file || raw).replace(/\.svg$/, "").replaceAll(/[\s-]+/g, "_");
 }
 
 /** Untouched file URL. The accounts list uses this so filters and gradients stay intact. */
@@ -26,6 +26,6 @@ export function accountMarkUrl(icon, fallbackId) {
 
 export function accountMarkSvg(icon, fallbackId, uid) {
   const svg = ACCOUNT_SVGS[accountIconKey(icon)] || ACCOUNT_SVGS[accountIconKey(fallbackId)];
-  if (!svg) return "";
+  if (!svg) {return "";}
   return scopeSvg(svg, uid);
 }
