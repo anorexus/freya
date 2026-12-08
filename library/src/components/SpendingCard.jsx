@@ -78,6 +78,14 @@ function useTapDetails() {
   return tap;
 }
 
+// Hover previews on a pointer. A tap pins until another tap or a tap outside.
+function shownName(hover, pinned, tap) {
+  return (tap ? null : hover) ?? pinned;
+}
+if (shownName("Food", "Rent", false) !== "Food" || shownName(null, "Rent", false) !== "Rent" || shownName("Food", "Rent", true) !== "Rent") {
+  throw new Error("a tap stays pinned after the pointer leaves");
+}
+
 function rgbUnit(hex) {
   const raw = hex.replace("#", "");
   const full = raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw;
@@ -151,8 +159,10 @@ function wedge(start, end, ring) {
 export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, startDay = 25 }) {
   const summary = expenseBreakdown(transactions, categories, today, startDay);
   const cardRef = useRef(null);
-  const [active, setActive] = useState(null);
+  const [pinned, setPinned] = useState(null);
+  const [hover, setHover] = useState(null);
   const tap = useTapDetails();
+  const active = shownName(hover, pinned, tap);
   const total = summary.total;
   const ranked = summary.slices;
   const slices = ranked.length <= limit
@@ -186,25 +196,21 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const lead = landscape ? biggestExpense(transactions, today, hovered?.name, startDay) : null;
 
   useEffect(() => {
-    if (!tap) {setActive(null);}
-  }, [tap]);
-
-  useEffect(() => {
-    if (!tap || !active) {return undefined;}
+    if (!pinned) {return undefined;}
     const close = (event) => {
-      if (!cardRef.current?.contains(event.target)) {setActive(null);}
+      if (!cardRef.current?.contains(event.target)) {setPinned(null);}
     };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
-  }, [tap, active]);
+  }, [pinned]);
 
   function reveal(name) {
-    setActive((current) => (current === name ? null : name));
+    setPinned((current) => (current === name ? null : name));
   }
 
   function pick(name) {
     if (name !== "Others") {onSelect?.(name);}
-    if (tap) {reveal(name);}
+    reveal(name);
   }
 
   return (
@@ -212,8 +218,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       ref={cardRef}
       className={landscape ? "spend-card is-landscape" : "spend-card"}
       onClick={(event) => {
-        if (!tap || event.target.closest("path, .spend-row, .spend-biggest")) {return;}
-        setActive(null);
+        if (event.target.closest("path, .spend-row, .spend-biggest")) {return;}
+        setPinned(null);
       }}
     >
       <header className="spend-head">
@@ -224,7 +230,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
           <div
             className="spend-chart"
             onPointerLeave={(event) => {
-              if (!tap && !event.relatedTarget?.closest?.(".spend-biggest")) {setActive(null);}
+              if (!tap && !event.relatedTarget?.closest?.(".spend-biggest")) {setHover(null);}
             }}
           >
             <div className="spend-pie">
@@ -266,16 +272,16 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     strokeWidth="1"
                     filter={`url(#spend-inset-${uid}-${id})`}
                     opacity={active && active !== slice.name ? 0.35 : 1}
-                    role={tap ? "button" : undefined}
-                    tabIndex={tap ? 0 : undefined}
-                    aria-pressed={tap ? active === slice.name : undefined}
-                    aria-label={tap ? `${slice.name}, ${formatShare(slice.share)}` : undefined}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={pinned === slice.name}
+                    aria-label={`${slice.name}, ${formatShare(slice.share)}`}
                     onPointerEnter={() => {
-                      if (!tap) {setActive(slice.name);}
+                      if (!tap) {setHover(slice.name);}
                     }}
                     onClick={() => pick(slice.name)}
                     onKeyDown={(event) => {
-                      if (!tap || (event.key !== "Enter" && event.key !== " ")) {return;}
+                      if (event.key !== "Enter" && event.key !== " ") {return;}
                       event.preventDefault();
                       reveal(slice.name);
                     }}
@@ -294,7 +300,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
           <div
             className="spend-rows"
             onPointerLeave={() => {
-              if (!tap) {setActive(null);}
+              if (!tap) {setHover(null);}
             }}
           >
             {landscape ? (
@@ -317,9 +323,9 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                       key={slice.name}
                       type="button"
                       className={active && active !== slice.name ? "spend-row is-dim" : "spend-row"}
-                      aria-pressed={tap ? active === slice.name : undefined}
+                      aria-pressed={pinned === slice.name}
                       onPointerEnter={() => {
-                        if (!tap) {setActive(slice.name);}
+                        if (!tap) {setHover(slice.name);}
                       }}
                       onClick={() => pick(slice.name)}
                     >

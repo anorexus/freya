@@ -22,6 +22,8 @@ export type SheetGrid = {
   tabs: Array<string>;
   headers: Array<string>;
   dataRows: Array<string>[];
+  /** Sheet row of each dataRows entry. Blank rows stay in the sheet and are skipped here. */
+  dataRowNumbers: Array<number>;
   categoryHeaders: Array<string>;
   categoryRows: Array<string>[];
   walletHeaders: Array<string>;
@@ -244,7 +246,8 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${ranges.map((range) => `ranges=${encodeURIComponent(sheetRange(range))}`).join("&")}&majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&_=${Date.now()}`,
   );
-  const transactions = batch.valueRanges?.[0]?.values ?? [];
+  const transactions = await withRawAmounts(accessToken, spreadsheetId, batch.valueRanges?.[0]?.values ?? []);
+  const transactionBody = sheetBody(transactions);
   const categories = await withColorFills(accessToken, spreadsheetId, batch.valueRanges?.[1]?.values ?? [], "Config_Categories", "A1:F");
   const wallets = await withColorFills(accessToken, spreadsheetId, batch.valueRanges?.[2]?.values ?? [], "Assets_Wallets", "A1:Z");
   const beneficiaries = peopleTab ? batch.valueRanges?.[3]?.values ?? [] : [];
@@ -252,7 +255,8 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     title: meta.properties?.title || "Freya Ledger",
     tabs,
     headers: headerCells(transactions[0]),
-    dataRows: bodyRows(transactions),
+    dataRows: transactionBody.rows,
+    dataRowNumbers: transactionBody.numbers,
     categoryHeaders: headerCells(categories[0]),
     categoryRows: bodyRows(categories),
     walletHeaders: headerCells(wallets[0]),
@@ -260,6 +264,24 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     beneficiaryHeaders: headerCells(beneficiaries[0]),
     beneficiaryRows: bodyRows(beneficiaries),
   };
+}
+
+export async function updateSheetRows(
+  accessToken: string,
+  spreadsheetId: string,
+  edits: Array<{ rowNumber: number; row: StoredRow }>,
+) {
+  if (!edits.length) {return;}
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`, {
+    method: "POST",
+    body: JSON.stringify({
+      valueInputOption: "RAW",
+      data: edits.map(({ rowNumber, row }) => ({
+        range: `Transactions!A${rowNumber}`,
+        values: [TRANSACTION_HEADERS.map((header) => (header === "amount" ? Number(row.amount) : row[header]))],
+      })),
+    }),
+  });
 }
 
 export async function deleteSheetRows(accessToken: string, spreadsheetId: string, rowNumbers: Array<number>) {
@@ -380,8 +402,40 @@ function fillHex(color: { red?: number; green?: number; blue?: number } | undefi
   return `#${hex(red)}${hex(green)}${hex(blue)}`.toUpperCase();
 }
 
+/** `#,##0` rounds -0.02 to 0 on screen. Totals use the stored number. Dates stay formatted. */
+async function withRawAmounts(accessToken: string, spreadsheetId: string, rows: Array<string>[]): Promise<Array<string>[]> {
+  const amountIndex = headerCells(rows[0]).indexOf("amount");
+  if (amountIndex < 0 || amountIndex > 25) {return rows;}
+  const column = String.fromCharCode(65 + amountIndex);
+  const raw = await googleJson<{ values?: Array<Array<string | number>> }>(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(`${sheetRange("Transactions")}!${column}:${column}`)}?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&_=${Date.now()}`,
+  );
+  const amounts = raw.values ?? [];
+  return rows.map((row, index) => {
+    const value = amounts[index]?.[0];
+    if (index === 0 || value === undefined || value === "") {return row;}
+    const next = row.slice();
+    next[amountIndex] = String(value);
+    return next;
+  });
+}
+
 function headerCells(row: Array<string> | undefined): Array<string> {
   return (row ?? []).map((cell) => String(cell ?? "").trim());
+}
+
+/** Keep the real sheet row. Filtering blanks first makes later deletes hit the wrong line. */
+function sheetBody(grid: Array<string>[]): { rows: Array<string>[]; numbers: Array<number> } {
+  const rows: Array<string>[] = [];
+  const numbers: Array<number> = [];
+  for (let index = 1; index < grid.length; index += 1) {
+    const cells = (grid[index] ?? []).map((cell) => String(cell ?? ""));
+    if (!cells.some((cell) => cell.trim() !== "")) {continue;}
+    rows.push(cells);
+    numbers.push(index + 1);
+  }
+  return { rows, numbers };
 }
 
 function bodyRows(grid: Array<string>[]): Array<string>[] {

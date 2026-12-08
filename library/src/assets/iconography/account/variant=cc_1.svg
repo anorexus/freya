@@ -49,11 +49,11 @@
 </linearGradient>
 <linearGradient id="paint1_linear_469_5019" x1="11.9996" y1="17.3333" x2="11.9996" y2="10.6667" gradientUnits="userSpaceOnUse">
 <stop stop-color="#C2185B" stop-opacity="0.24"/>
-<stop offset="1" stop-color="#C2185B" stop-opacity="0.04"/>
+<stop offset="1" stop-color="#C2185B" stop-opacity="0.12"/>
 </linearGradient>
 <linearGradient id="paint2_linear_469_5019" x1="11.9996" y1="10.6667" x2="11.9996" y2="17.3333" gradientUnits="userSpaceOnUse">
-<stop stop-color="#C2185B" stop-opacity="0.04"/>
-<stop offset="1" stop-color="#C2185B" stop-opacity="0.72"/>
+<stop stop-color="#C2185B" stop-opacity="0.72"/>
+<stop offset="1" stop-color="#C2185B" stop-opacity="0"/>
 </linearGradient>
 <linearGradient id="paint3_linear_469_5019" x1="5.33335" y1="10.6667" x2="5.33335" y2="6.16666" gradientUnits="userSpaceOnUse">
 <stop stop-color="#C2185B" stop-opacity="0.72"/>

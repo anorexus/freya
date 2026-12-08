@@ -2,8 +2,8 @@ import { isISODate, parseLedgerStamp } from "./money";
 import { TX_TYPES } from './types';
 import type { ParsedRow, RawRow, RowIssue, StoredRow, TxType } from './types';
 
-export function withRowNumbers(rows: Array<StoredRow>): Array<RawRow> {
-  return rows.map((row, index) => ({ ...row, rowNumber: index + 2 }));
+export function withRowNumbers(rows: Array<StoredRow>, rowNumbers: Array<number> = []): Array<RawRow> {
+  return rows.map((row, index) => ({ ...row, rowNumber: rowNumbers[index] ?? index + 2 }));
 }
 
 export function parseLedger(rows: Array<RawRow>): { rows: Array<ParsedRow>; issues: Array<RowIssue> } {

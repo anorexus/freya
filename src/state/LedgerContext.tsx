@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { clearSession, readSession, refreshProfile, signInWithGoogle, tokenIncludesDriveFile } from '../auth/google';
 import type { GoogleSession } from '../auth/google';
@@ -6,7 +6,7 @@ import { buildSeed } from "../domain/seed";
 import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
-import { appendTransactions, clearSheetLink, createFreyaSheet, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, writeSheetLink } from '../data/googleSheet';
+import { appendTransactions, clearSheetLink, createFreyaSheet, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writeSheetLink } from '../data/googleSheet';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
 import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
 import type { LedgerSnapshot } from '../data/localLedger';
@@ -69,14 +69,17 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [gate, setGate] = useState<Gate>(initialGate);
   const [choices, setChoices] = useState<Array<LedgerCandidate>>([]);
+  const writeEpoch = useRef(0);
 
   async function pullSheet(accessToken: string, link: SheetLink) {
+    const epoch = writeEpoch.current;
     const grid = await readFreyaSheet(accessToken, link.id);
+    if (epoch !== writeEpoch.current) {return;}
     const nextLink = { id: link.id, title: grid.title };
     writeSheetLink(nextLink);
     setSheet((current) => (current?.id === nextLink.id && current.title === nextLink.title ? current : nextLink));
     writeCategoryCache(grid.categoryHeaders, grid.categoryRows);
-    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows));
+    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows, grid.dataRowNumbers));
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }
 
@@ -260,17 +263,20 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             return;
           }
           const rowNumbers = snapshot.rows.filter((row) => row.transactionId === transactionId).map((row) => row.rowNumber);
+          writeEpoch.current += 1;
           setBusy(true);
           setAuthError(null);
           try {
+            if (!rowNumbers.length) {throw new Error("That transaction is not on the sheet.");}
             await deleteSheetRows(session.accessToken, sheet.id, rowNumbers);
-            await pullSheet(session.accessToken, sheet);
           } catch (error: unknown) {
             setAuthError(error instanceof Error ? error.message : "Could not delete the transaction.");
             throw error;
           } finally {
+            writeEpoch.current += 1;
             setBusy(false);
           }
+          await pullSheet(session.accessToken, sheet);
           return;
         }
         const stored = readStored();
@@ -296,22 +302,35 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             setAuthError("Sign in again before saving.");
             return;
           }
-          const rowNumbers = snapshot.rows.filter((row) => row.transactionId === transactionId).map((row) => row.rowNumber);
+          const existing = snapshot.rows.filter((row) => row.transactionId === transactionId);
+          const rows = inputs.length === 1
+            ? transactionRows(inputs[0], transactionId)
+            : inputs.flatMap((item) => transactionRows(item));
+          writeEpoch.current += 1;
           setBusy(true);
           setAuthError(null);
           try {
-            await deleteSheetRows(session.accessToken, sheet.id, rowNumbers);
-            const rows = inputs.length === 1
-              ? transactionRows(inputs[0], transactionId)
-              : inputs.flatMap((item) => transactionRows(item));
-            await appendTransactions(session.accessToken, sheet.id, rows);
-            await pullSheet(session.accessToken, sheet);
+            if (!existing.length) {throw new Error("That transaction is not on the sheet.");}
+            const count = Math.min(existing.length, rows.length);
+            await updateSheetRows(
+              session.accessToken,
+              sheet.id,
+              existing.slice(0, count).map((row, index) => ({ rowNumber: row.rowNumber, row: rows[index] })),
+            );
+            if (existing.length > rows.length) {
+              await deleteSheetRows(session.accessToken, sheet.id, existing.slice(rows.length).map((row) => row.rowNumber));
+            }
+            if (rows.length > existing.length) {
+              await appendTransactions(session.accessToken, sheet.id, rows.slice(existing.length));
+            }
           } catch (error: unknown) {
             setAuthError(error instanceof Error ? error.message : "Could not update the transaction.");
             throw error;
           } finally {
+            writeEpoch.current += 1;
             setBusy(false);
           }
+          await pullSheet(session.accessToken, sheet);
           return;
         }
         const stored = readStored();

@@ -340,7 +340,7 @@ div.at2-row {
 .at2-swatch {
   width: 24px;
   height: 24px;
-  border: 0.5px solid color-mix(in srgb, var(--swatch) 8%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--swatch) 12%, transparent);
   border-radius: 16px;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--swatch) 4%, transparent), color-mix(in srgb, var(--swatch) 8%, transparent));
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), inset 0 0.5px 1px color-mix(in srgb, var(--swatch) 4%, transparent);
@@ -686,4 +686,52 @@ div.at2-row {
     white-space: nowrap;
     border: 0;
   }
+}
+
+/* shortcut: copies the phone rules above so the library frame matches, revisit if the 1024px query changes */
+.docs-phone .at2 {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+}
+
+.docs-phone .at2-nav,
+.docs-phone .at2-shell {
+  border-radius: 0;
+}
+
+.docs-phone .at2-nav {
+  border-top: 0;
+  border-right: 0;
+  border-left: 0;
+}
+
+.docs-phone .at2-shell {
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+}
+
+.docs-phone .at2-amount {
+  padding-top: 32px;
+  padding-bottom: 32px;
+}
+
+.docs-phone .at2-add.fy-btn {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+}
+
+.docs-phone .at2-add-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

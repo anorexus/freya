@@ -73,7 +73,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 0 12px;
+  padding: 0 12px 12px;
 }
 
 .st4-summary p {
@@ -94,6 +94,31 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+}
+
+.st4-change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--typography-body);
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  font-weight: var(--type-body-s-medium-weight);
+  line-height: var(--type-body-s-medium-line);
+  letter-spacing: var(--type-body-s-medium-tracking);
+}
+
+.st4-change .fy-amount {
+  color: var(--typography-positive);
+  font-family: var(--type-numeric-s-family);
+  font-size: var(--type-numeric-s-size);
+  font-weight: var(--type-numeric-s-weight);
+  line-height: var(--type-numeric-s-line);
+  letter-spacing: var(--type-numeric-s-tracking);
+}
+
+.st4-change.is-down .fy-amount {
+  color: var(--typography-negative);
 }
 
 .st4-value {

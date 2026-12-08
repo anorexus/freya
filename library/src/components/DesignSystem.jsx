@@ -16,6 +16,7 @@ import { Notification } from "./Notification.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
 import { TrendCard } from "./TrendCard.jsx";
 import { TrendCardV2 } from "./TrendCardV2.jsx";
+import { TransactionDetails } from "./TransactionDetails.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
@@ -461,6 +462,36 @@ export function DesignSystem({ onMenu = () => {} }) {
             </div>
             <div className="docs-cards is-wide">
               <AddTransactionCardV2 wallets={WALLETS} />
+            </div>
+          </div>
+          <div className="docs-group">
+            <div className="docs-head">
+              <h3>Phone</h3>
+              <p>Below 1024px both cards fill the screen. Corners go square, the amount gets more air, and an add action on a picker page keeps only its icon.</p>
+            </div>
+            <div className="docs-phones">
+              <div className="docs-phone">
+                <AddTransactionCardV2 wallets={WALLETS} />
+              </div>
+              <div className="docs-phone">
+                <TransactionDetails
+                  preview
+                  wallets={WALLETS}
+                  categories={CATEGORIES}
+                  row={{
+                    date: new Date(2026, 10, 22),
+                    time: "18:40",
+                    type: "EXPENSE",
+                    amount: 50_000,
+                    category_l1: "Shopping",
+                    category_l2: "Groceries",
+                    name: "Indomaret",
+                    wallet_id: "gopay",
+                    beneficiary: "Pepylia Ariani M",
+                    note: "Weekly groceries",
+                  }}
+                />
+              </div>
             </div>
           </div>
           <div className="docs-group">

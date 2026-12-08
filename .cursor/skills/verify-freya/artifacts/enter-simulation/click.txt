@@ -1,0 +1,3 @@
+Control: button "Try simulation"
+URL after: http://localhost:5173/
+Result: login gate gone. Top bar button "Dashboard", month "December 2026", heading "Net cashflow".

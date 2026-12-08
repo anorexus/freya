@@ -1,3 +1,6 @@
+import { monthStartDay } from "../../src/data/localLedger.ts";
+import { activeMonth, periodForMonth, utcDay } from "./period.js";
+
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEK_WINDOW = 7;
@@ -57,11 +60,13 @@ function pointFromMaps(date, weekday, day, maps, kind) {
   return { date, weekday, day, amount: maps.totals.get(key) || 0 };
 }
 
-function monthPoint(transactions, monthDate, today, kind) {
-  const end = startOfDay(today);
-  const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
-  const capped = monthDate.getFullYear() === end.getFullYear() && monthDate.getMonth() === end.getMonth() ? end : monthEnd;
-  const maps = totalsByDay(transactions, monthDate, capped, kind);
+function monthPoint(transactions, monthDate, today, kind, startDay) {
+  const { start, end } = periodForMonth(monthDate.getFullYear(), monthDate.getMonth(), startDay);
+  const asOf = startOfDay(today);
+  const capped = utcDay(asOf) < utcDay(end) ? asOf : end;
+  const maps = utcDay(capped) < utcDay(start)
+    ? { totals: new Map(), income: new Map(), expense: new Map() }
+    : totalsByDay(transactions, start, capped, kind);
   if (kind === "cashflow") {
     let income = 0;
     let expense = 0;
@@ -98,20 +103,23 @@ export function earliestTrendDate(transactions, kind = "expense") {
   return earliest;
 }
 
-export function monthsBefore(earlier, later) {
-  return (later.getFullYear() - earlier.getFullYear()) * 12 + (later.getMonth() - earlier.getMonth());
+export function monthsBefore(earlier, later, startDay = monthStartDay()) {
+  const from = activeMonth(earlier, startDay);
+  const to = activeMonth(later, startDay);
+  return (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
 }
 
-export function expenseTrend(transactions, range, today = new Date(), page = 0, count, kind = "expense") {
+export function expenseTrend(transactions, range, today = new Date(), page = 0, count, kind = "expense", startDay = monthStartDay()) {
   const anchor = startOfDay(today);
   const monthly = range === "month";
   const size = Math.max(1, count || (monthly ? MONTH_WINDOW : WEEK_WINDOW));
   const points = [];
   if (monthly) {
-    const endMonth = new Date(anchor.getFullYear(), anchor.getMonth() - page, 1);
+    const label = activeMonth(anchor, startDay);
+    const endMonth = new Date(label.getFullYear(), label.getMonth() - page, 1);
     const start = new Date(endMonth.getFullYear(), endMonth.getMonth() - (size - 1), 1);
     for (let index = 0; index < size; index += 1) {
-      points.push(monthPoint(transactions, new Date(start.getFullYear(), start.getMonth() + index, 1), anchor, kind));
+      points.push(monthPoint(transactions, new Date(start.getFullYear(), start.getMonth() + index, 1), anchor, kind, startDay));
     }
   } else {
     const end = addDays(anchor, -page);
@@ -148,4 +156,20 @@ export function formatCompactRupiah(amount) {
     return `${sign}Rp${body}M`;
   }
   return `${sign}Rp${Math.round(value / 1000)}K`;
+}
+
+const octoberCycle = expenseTrend(
+  [
+    { date: new Date(2026, 8, 25), type: "INCOME", amount: 10 },
+    { date: new Date(2026, 9, 26), type: "INCOME", amount: 99 },
+  ],
+  "month",
+  new Date(2026, 9, 24),
+  0,
+  1,
+  "cashflow",
+  25,
+);
+if (octoberCycle.points[0]?.weekday !== "Oct" || octoberCycle.points[0]?.amount !== 10) {
+  throw new Error("October cashflow must use 25 Sep–24 Oct, not the calendar month");
 }

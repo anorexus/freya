@@ -3,8 +3,10 @@ import { buttonIcons } from "./Button.jsx";
 import { ChartTip } from "./ChartTip.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
-import { formatSignedRupiah } from "../money.js";
-import { earliestTrendDate, expenseTrend, formatCompactRupiah } from "../trend.js";
+import { formatRupiah, formatSignedRupiah } from "../money.js";
+import { monthStartDay } from "../../../src/data/localLedger.ts";
+import { activeMonth, periodForMonth } from "../period.js";
+import { earliestTrendDate, expenseTrend, formatCompactRupiah, monthsBefore } from "../trend.js";
 import "./TrendCardV4.css";
 
 const RANGES = [
@@ -58,12 +60,15 @@ function accumulate(points, invert) {
 }
 
 function yearSeries(transactions, focus, metric) {
+  const startDay = monthStartDay();
   const earliest = earliestTrendDate(transactions, metric) ?? focus;
+  const firstYear = activeMonth(earliest, startDay).getFullYear();
+  const lastYear = activeMonth(focus, startDay).getFullYear();
   const points = [];
-  for (let year = earliest.getFullYear(); year <= focus.getFullYear(); year += 1) {
-    const anchor = year === focus.getFullYear() ? focus : new Date(year, 11, 31);
-    const months = year === focus.getFullYear() ? anchor.getMonth() + 1 : 12;
-    const summary = expenseTrend(transactions, "month", anchor, 0, months, metric);
+  for (let year = firstYear; year <= lastYear; year += 1) {
+    const anchor = year === lastYear ? focus : periodForMonth(year, 11, startDay).end;
+    const months = year === lastYear ? activeMonth(focus, startDay).getMonth() + 1 : 12;
+    const summary = expenseTrend(transactions, "month", anchor, 0, months, metric, startDay);
     points.push({
       date: new Date(year, 0, 1),
       weekday: String(year),
@@ -88,7 +93,7 @@ function seriesFor(transactions, range, focus, customStart, customEnd, metric) {
     const start = customEnd < customStart ? customEnd : customStart;
     const days = dayCount(start, end);
     if (days > 120) {
-      const months = Math.max(1, (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth() + 1);
+      const months = Math.max(1, monthsBefore(start, end) + 1);
       return expenseTrend(transactions, "month", end, 0, months, metric).points.map((point) => ({
         ...point,
         label: point.weekday,
@@ -128,7 +133,7 @@ function axisLabels(points) {
   return [...picks].sort((a, b) => a - b).map((index) => marked[index]);
 }
 
-export function TrendCardV4({ transactions, today = new Date(), focus = today, kind = "expense", detail = "" }) {
+export function TrendCardV4({ transactions, today = new Date(), focus = today, kind = "expense", detail = "", netWorth }) {
   const [range, setRange] = useState("MAX");
   const [customStart, setCustomStart] = useState(() => startOfDay(new Date(focus.getFullYear(), focus.getMonth(), focus.getDate() - 29)));
   const [customEnd, setCustomEnd] = useState(() => startOfDay(focus));
@@ -150,14 +155,29 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
 
   const wealth = kind === "wealth";
   const metric = wealth ? "cashflow" : "expense";
-  const points = accumulate(seriesFor(transactions, range, focus, customStart, customEnd, metric), !wealth);
-  const latest = points.at(-1)?.value ?? 0;
+  const flow = accumulate(seriesFor(transactions, range, focus, customStart, customEnd, metric), !wealth);
+  const endFlow = flow.at(-1)?.value ?? 0;
+  const points = wealth && Number.isFinite(netWorth)
+    ? flow.map((point) => ({ ...point, value: netWorth - endFlow + point.value }))
+    : flow;
+  const latest = wealth && Number.isFinite(netWorth) ? netWorth : (points.at(-1)?.value ?? 0);
   const baseline = points.at(-2)?.value ?? 0;
-  const delta = latest - baseline;
+  const delta = (points.at(-1)?.value ?? 0) - baseline;
+  const rangeChange = (points.at(-1)?.value ?? 0) - (points[0]?.value ?? 0);
   const percent = baseline === 0 ? null : (delta / Math.abs(baseline)) * 100;
-  const scale = axisMax(Math.max(...points.map((point) => Math.abs(point.value)), 1));
   const width = Math.max(plotWidth, 240);
-  const yOf = (value) => PLOT / 2 - (value / scale) * (PLOT / 2 - 16);
+  const levels = points.map((point) => point.value);
+  const useWorth = wealth && Number.isFinite(netWorth);
+  const minLevel = Math.min(...levels, latest);
+  const maxLevel = Math.max(...levels, latest);
+  const span = Math.max(maxLevel - minLevel, 1);
+  const axisLow = minLevel - span * 0.18;
+  const axisHigh = maxLevel + span * 0.18;
+  const scale = useWorth ? 0 : axisMax(Math.max(...levels.map((value) => Math.abs(value)), 1));
+  const ticks = useWorth ? [axisHigh, (axisHigh + axisLow) / 2, axisLow] : [scale, 0, -scale];
+  const yOf = (value) => (useWorth
+    ? ((axisHigh - value) / (axisHigh - axisLow)) * (PLOT - 8) + 4
+    : PLOT / 2 - (value / scale) * (PLOT / 2 - 16));
   const xOf = (index) => (points.length <= 1 ? width / 2 : (index / (points.length - 1)) * width);
   const coords = points.map((point, index) => ({ x: xOf(index), y: yOf(point.value) }));
   const stroke = curve(coords);
@@ -197,7 +217,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
             <p>{wealth ? "Total wealth" : "Total spending"} · {caption}</p>
             <div className="st4-amount">
               <p className="st4-value">
-                <CopyAmount>{formatSignedRupiah(latest)}</CopyAmount>
+                <CopyAmount>{useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)}</CopyAmount>
               </p>
               {percent == null ? null : (
                 <Pill tone={rose ? "negative" : "positive"}>
@@ -206,12 +226,18 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
                 </Pill>
               )}
             </div>
+            {useWorth ? (
+              <p className={rangeChange < 0 ? "st4-change is-down" : "st4-change"}>
+                <span>Changes</span>
+                <CopyAmount>{formatSignedRupiah(rangeChange)}</CopyAmount>
+              </p>
+            ) : null}
           </div>
           <div className="st4-chart">
             <div className="st4-ticks" aria-hidden="true">
-              <span>{formatCompactRupiah(scale)}</span>
-              <span>0</span>
-              <span>{formatCompactRupiah(-scale)}</span>
+              {ticks.map((tick) => (
+                <span key={tick}>{formatCompactRupiah(tick)}</span>
+              ))}
             </div>
             <div className="st4-stage" ref={plotRef} onMouseMove={onPlotMove} onMouseLeave={() => setHover(null)}>
               <svg className="st4-svg" viewBox={`0 0 ${width} ${PLOT}`} width={width} height={PLOT} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
@@ -224,7 +250,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
                     <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor={tone} floodOpacity="0.85" />
                   </filter>
                 </defs>
-                {[scale, 0, -scale].map((tick) => (
+                {ticks.map((tick) => (
                   <line key={tick} x1="0" x2={width} y1={yOf(tick)} y2={yOf(tick)} />
                 ))}
                 <path className="st4-area" d={area} fill={`url(#${areaId})`} />
@@ -238,7 +264,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
                     style={{ left: `${(activeCoord.x / width) * 100}%`, top: `${(activeCoord.y / PLOT) * 100}%`, background: tone }}
                   >
                     <span className="st4-when">{tipDate(active, range)}</span>
-                    <ChartTip amount={active.value} tone="signed">{formatSignedRupiah(active.value)}</ChartTip>
+                    <ChartTip amount={active.value} tone={useWorth ? undefined : "signed"}>{useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)}</ChartTip>
                   </span>
                 </>
               ) : null}

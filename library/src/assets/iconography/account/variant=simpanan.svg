@@ -35,11 +35,11 @@
 </linearGradient>
 <linearGradient id="paint1_linear_469_4823" x1="14.0205" y1="18.6878" x2="14.0205" y2="9.35449" gradientUnits="userSpaceOnUse">
 <stop stop-color="#00796B" stop-opacity="0.24"/>
-<stop offset="1" stop-color="#00796B" stop-opacity="0.04"/>
+<stop offset="1" stop-color="#00796B" stop-opacity="0.12"/>
 </linearGradient>
 <linearGradient id="paint2_linear_469_4823" x1="14.0205" y1="9.35449" x2="14.0205" y2="18.6878" gradientUnits="userSpaceOnUse">
-<stop stop-color="#00796B" stop-opacity="0.04"/>
-<stop offset="1" stop-color="#00796B" stop-opacity="0.72"/>
+<stop stop-color="#00796B" stop-opacity="0.72"/>
+<stop offset="1" stop-color="#00796B" stop-opacity="0"/>
 </linearGradient>
 </defs>
 </svg>

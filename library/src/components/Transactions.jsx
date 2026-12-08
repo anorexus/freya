@@ -223,7 +223,11 @@ export function Transactions({
           wallets={wallets}
           today={today}
           startDay={startDay}
-          onSelect={(name) => setCategoryId((current) => (current === name ? "all" : name))}
+          onSelect={(name) => {
+            const next = categoryId === name ? "all" : name;
+            setCategoryId(next);
+            setSort(next === "all" ? "newest" : "highest");
+          }}
         />
         <div className="tx-filters">
           <label className="tx-search">
