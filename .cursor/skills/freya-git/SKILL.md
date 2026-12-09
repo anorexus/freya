@@ -1,0 +1,50 @@
+---
+name: freya-git
+description: >-
+  Runs Freya's git jobs. Use when the user says check changes, fetch origin,
+  pull origin, Go, go and deploy, or go deploy. A deploy bumps the patch
+  version, tags it, and pushes the tag with main.
+---
+
+# Freya git
+
+`git` is not on PATH. Use `C:\Program Files\Git\cmd\git.exe`. PowerShell does not accept `&&`. Run commands separately. Do not push, pull, or commit unless the trigger below says so. Do not force-push, rebase, or reset a dirty tree.
+
+## Triggers
+
+- **check changes** — `status -sb` and `diff`. Report only. Do not fetch, commit, or push.
+- **fetch origin** — `git fetch origin`, then say how many commits local `main` is ahead or behind. Do not pull.
+- **pull origin** — `git pull --ff-only origin main` only when the tree is clean. Stop if it would not fast-forward.
+- **Go** — the sequence below. Do not push. Do not bump the version. The Pages site stays unchanged.
+- **Go and deploy** or **go deploy** — the same sequence, then the version step, then push `main` and the new tag. That starts the Pages build. The HTML cache is about 10 minutes.
+
+## Go sequence
+
+1. Digest: `status`, both diffs, `log -8 --oneline`, current branch. Say what changed and why. If the tree is clean, stop.
+2. `git fetch origin`. Do not rebase or reset.
+3. Always `git checkout -b <short-name>`, even when already on `main`.
+4. Add a dated entry at the top of `CHANGELOG.md`: `## YYYY-MM-DD — Title` and short bullets. No secrets.
+5. Stage the intended files plus `CHANGELOG.md`. Leave `.env`, credential files, and `code.gs` unstaged. `code.gs` holds an API key and is gitignored. Commit with one or two sentences on why.
+6. Check out the branch from step 1 and `git merge --no-ff <name>`. Stop if it conflicts.
+7. The working tree must be clean. Ignore machine-local files such as `.cursor/mcp.json`. Do not leave modified or untracked product files.
+
+Afterward, report the branch name, commit subject, and merge result. If you did not push, say the Pages site is unchanged.
+
+## Versioning
+
+Only on **go and deploy**, after the merge and before the push. A plain Go does not version.
+
+The app reads `package.json` `"version"` through Vite as `__APP_VERSION__`. The auth screen shows that number with no leading `v`. Tags look like `v0.1.2`.
+
+1. Read the current version from `package.json`. Bump the patch number: `0.1.2` becomes `0.1.3`. Do not bump major or minor unless the user names that version.
+2. Set the same version in `package.json` and in the two root `"version"` fields of `package-lock.json` (the top of the file and `packages[""]`).
+3. Put the version on the changelog entry for this deploy: `## YYYY-MM-DD — Title (0.1.3)`.
+4. Commit that bump on `main` with the message `Release 0.1.3.`
+5. Tag that commit `v0.1.3`. Do not move an existing tag.
+6. Push with `git push origin main` and `git push origin v0.1.3`.
+
+Report the version and the tag with the merge result. If the tree was clean and there was nothing to deploy, do not bump.
+
+## Also
+
+New transaction ids are `fy-YYYY-MM-DD-xxxx` from `23456789abcdefghjkmnpqrstuvwxyz`. Keep existing ids, including `seed-…`.
