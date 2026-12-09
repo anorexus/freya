@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-09 — Amount mark and git skill
+## 2026-12-09 — Amount mark and git skill (0.1.3)
 
 - Soften the amount mark on the add-transaction card, and add the shared category icon.
 - Keep the git job list in the repo so another machine can run it.
