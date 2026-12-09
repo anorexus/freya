@@ -57,9 +57,16 @@ export function categoryMark(icon, name, color, id) {
   );
 }
 
-export function categoryPaint(name, categories) {
-  const match = categories.find((category) => category.l1 === name);
+export function categoryPaint(name, categories, type) {
+  const typed = type ? categories.find((category) => category.l1 === name && category.type === type) : null;
+  const match = typed || categories.find((category) => category.l1 === name);
   return { color: match?.color || "#9E9E9E", icon: match?.icon || "expense" };
+}
+if (categoryPaint("Gifts", [
+  { type: "INCOME", l1: "Gifts", icon: "gift", color: "#81C784" },
+  { type: "EXPENSE", l1: "Gifts", icon: "gift", color: "#EC407A" },
+], "EXPENSE").color !== "#EC407A") {
+  throw new Error("expense gifts keep the expense color");
 }
 
 function formatStamp(date, time = "") {
@@ -132,7 +139,7 @@ function AccountMark({ id, icon }) {
 }
 
 export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
-  const paint = categoryPaint(row.category_l1, categories);
+  const paint = categoryPaint(row.category_l1, categories, row.type);
   const color = paint.color;
   const credit = row.type === "INCOME";
   const category = row.category_l1 || "";

@@ -22,26 +22,27 @@ function Glyph({ svg, className = "at2-glyph" }) {
   return <span className={className} dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
-function WalletMark({ id, icon }) {
+function WalletMark({ id, icon, color }) {
   const uid = useId().replaceAll(':', "");
+  const style = { "--wallet": color || "#9E9E9E" };
   const svg = accountMarkSvg(icon, id, uid);
-  if (svg) {return <span className="at2-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;}
+  if (svg) {return <span className="at2-mark is-sheet" style={style} dangerouslySetInnerHTML={{ __html: svg }} />;}
   if (id === "bca") {
     return (
-      <span className="at2-mark is-bca">
+      <span className="at2-mark is-bca" style={style}>
         <img src={bcaMark} alt="" />
       </span>
     );
   }
   if (id === "gopay") {
     return (
-      <span className="at2-mark is-gopay">
+      <span className="at2-mark is-gopay" style={style}>
         <img src={gopayMark} alt="" />
       </span>
     );
   }
   return (
-    <span className="at2-mark is-cash">
+    <span className="at2-mark is-cash" style={style}>
       <img src={cashMark} alt="" />
     </span>
   );
@@ -136,7 +137,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const receipt = lines?.length ? lines : [row];
   const type = TYPES.some((item) => item.id === row.type) ? row.type : "EXPENSE";
   const categoryName = row.category_l1 || "";
-  const paint = categoryPaint(categoryName, categories);
+  const paint = categoryPaint(categoryName, categories, type);
   const title = row.name && row.name !== categoryName ? row.name : categoryName;
   const account = wallets.find((wallet) => wallet.id === row.wallet_id);
   const people = peopleNames(row.beneficiary);
@@ -179,7 +180,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               <div className="at2-row">
                 <span>Account</span>
                 <span className="at2-value">
-                  {account ? <WalletMark id={account.id} icon={account.icon} /> : null}
+                  {account ? <WalletMark id={account.id} icon={account.icon} color={account.color} /> : null}
                   {account?.name || "Cash"}
                 </span>
               </div>
@@ -197,7 +198,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 <div className="at2-row">
                   <span>Account</span>
                   <span className="at2-value">
-                    {account ? <WalletMark id={account.id} icon={account.icon} /> : null}
+                    {account ? <WalletMark id={account.id} icon={account.icon} color={account.color} /> : null}
                     {account?.name || "Cash"}
                   </span>
                 </div>

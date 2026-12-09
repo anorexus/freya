@@ -93,17 +93,16 @@
 }
 
 .tx-mark {
+  --mark: var(--tx);
   display: flex;
   flex: none;
   align-self: center;
   align-items: center;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--tx) 12%, transparent);
+  border: 0;
   border-radius: 32px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--tx) 4%, transparent), color-mix(in srgb, var(--tx) 8%, transparent));
-  box-shadow:
-    0 2px 2px rgba(0, 0, 0, 0.12),
-    inset 0 1px 2px color-mix(in srgb, var(--tx) 4%, transparent);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--mark) 8%, transparent), color-mix(in srgb, var(--mark) 16%, transparent));
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.12), inset 0 1px 2px color-mix(in srgb, var(--mark) 8%, transparent);
 }
 
 .tx-mark svg {

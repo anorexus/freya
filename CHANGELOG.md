@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Wallet color and search
+
+- Tint wallet marks with the wallet color, and let search fields clear.
+- Paint a shared category name by the row type, so expense Gifts stays the expense color.
+- Drill into subcategories only on the landscape spending card. The wealth chart opens on 1Y.
+
 ## 2026-12-09 — Amount mark and git skill (0.1.3)
 
 - Soften the amount mark on the add-transaction card, and add the shared category icon.

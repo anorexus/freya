@@ -47,29 +47,30 @@ export function Button({ variant = "secondary", icon, iconOnly = false, classNam
   );
 }
 
-function WalletMark({ id, icon }) {
+function WalletMark({ id, icon, color }) {
   const uid = useId().replaceAll(':', "");
   if (id === "all") {
     return <span className="fy-wallet-mark is-all" dangerouslySetInnerHTML={{ __html: scopeSvg(allIcon, uid) }} />;
   }
+  const style = { "--wallet": color || "#9E9E9E" };
   const svg = accountMarkSvg(icon, id, uid);
-  if (svg) {return <span className="fy-wallet-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;}
+  if (svg) {return <span className="fy-wallet-mark is-sheet" style={style} dangerouslySetInnerHTML={{ __html: svg }} />;}
   if (id === "bca") {
     return (
-      <span className="fy-wallet-mark is-bca">
+      <span className="fy-wallet-mark is-bca" style={style}>
         <img src={bcaMark} alt="" />
       </span>
     );
   }
   if (id === "gopay") {
     return (
-      <span className="fy-wallet-mark is-gopay">
+      <span className="fy-wallet-mark is-gopay" style={style}>
         <img src={gopayMark} alt="" />
       </span>
     );
   }
   return (
-    <span className="fy-wallet-mark is-cash">
+    <span className="fy-wallet-mark is-cash" style={style}>
       <img src={cashMark} alt="" />
     </span>
   );
@@ -167,7 +168,7 @@ export function WalletDropdown({ wallets, value: valueProp, onChange, className 
                 aria-selected={wallet.id === value}
                 onClick={() => choose(wallet.id)}
               >
-                <WalletMark id={wallet.id} icon={wallet.icon} />
+                <WalletMark id={wallet.id} icon={wallet.icon} color={wallet.color} />
                 {wallet.name}
               </button>
             </li>

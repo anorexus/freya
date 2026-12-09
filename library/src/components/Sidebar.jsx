@@ -6,6 +6,7 @@ import {
   arrowLeft as collapseIcon,
   arrowDown as chevronDown,
   search as searchIcon,
+  close as closeIcon,
   dashboard as dashboardIcon,
   library as libraryIcon,
   transactions as transactionsIcon,
@@ -136,7 +137,13 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           aria-keyshortcuts="/"
           onChange={(event) => setQuery(event.target.value)}
         />
-        <span className="side-key" aria-hidden="true">/</span>
+        {query ? (
+          <button type="button" className="side-search-clear" aria-label="Clear search" onClick={() => setQuery("")}>
+            <Icon svg={closeIcon} />
+          </button>
+        ) : (
+          <span className="side-key" aria-hidden="true">/</span>
+        )}
         <span className="side-hint">Search</span>
       </label>
       <nav className="side-nav" aria-label="Primary">

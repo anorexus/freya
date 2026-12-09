@@ -3,7 +3,7 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
-import { transactions as transactionsIcon, searchBasic as searchIcon, scopeSvg } from "../assets/iconography/index.js";
+import { transactions as transactionsIcon, searchBasic as searchIcon, close as closeIcon, scopeSvg } from "../assets/iconography/index.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
@@ -200,7 +200,11 @@ export function Transactions({
   );
   const monthCategoryNames = [...new Set(monthRows.map((row) => row.category_l1).filter(Boolean))];
   const monthWalletIds = new Set(monthRows.map((row) => row.wallet_id));
-  const filterCategories = monthCategoryNames.map((l1) => categories.find((category) => category.l1 === l1) ?? { l1 });
+  const filterCategories = monthCategoryNames.map((l1) => {
+    const rows = monthRows.filter((row) => row.category_l1 === l1);
+    const type = rows.some((row) => row.type === "EXPENSE") ? "EXPENSE" : rows[0]?.type;
+    return categories.find((category) => category.l1 === l1 && category.type === type) ?? { l1 };
+  });
   const subNames = categoryId === "all" ? [] : subcategoryNames(monthRows, categoryId);
   const showSubs = subNames.length > 1;
   const filterWallets = wallets.filter((wallet) => monthWalletIds.has(wallet.id) || wallet.id === walletId);
@@ -277,6 +281,11 @@ export function Transactions({
               aria-label="Search transactions"
               onChange={(event) => setQuery(event.target.value)}
             />
+            {query ? (
+              <button type="button" className="tx-search-clear" aria-label="Clear search" onClick={() => setQuery("")}>
+                <span dangerouslySetInnerHTML={{ __html: scopeSvg(closeIcon, "tx-clear") }} />
+              </button>
+            ) : null}
           </label>
           <div className="tx-filter-row">
             <SortDropdown value={sort} onChange={setSort} />

@@ -190,6 +190,30 @@
   box-shadow: var(--liq-shadow-inner-low);
 }
 
+.side-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.side-search-clear {
+  display: flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fill-primary);
+  cursor: pointer;
+}
+
+.side-search-clear .side-icon,
+.side-search-clear .side-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.side-search-clear svg path {
+  fill: var(--fill-primary);
+}
+
 .side-search input {
   flex: 1;
   min-width: 0;
