@@ -21,8 +21,8 @@ export function walletsFromSheet(headers: Array<string>, rows: Array<string>[]):
   const updatedIndex = headerIndex(headers, ["last_updated"]);
   const notesIndex = headerIndex(headers, ["notes"]);
   const logoIndex = headerIndex(headers, ["logo"]);
-  const iconIndex = headerIndex(headers, ["icon"]);
-  const colorIndex = headerIndex(headers, ["color", "colour"]);
+  const iconIndex = headerIndex(headers, ["icon", "icon_file", "asset", "mark"]);
+  const colorIndex = headerIndex(headers, ["color", "colour", "hex_color", "hex"]);
   if (nameIndex < 0 && idIndex < 0) {return [];}
 
   const wallets: Array<WalletOption> = [];

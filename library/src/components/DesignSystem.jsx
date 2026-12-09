@@ -378,7 +378,7 @@ export function DesignSystem({ onMenu = () => {} }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Spending by category</h3>
-              <p>Half ring of this month’s expenses. Each slice uses that category’s primitive color. Hovering a slice or a row dims the rest and replaces the center figure with that category’s amount, name, and share. At rest the figure is this month’s total. Row amounts use M for millions and K for thousands. The landscape card is the same component, with the ring beside the rows and up to twelve categories, paged.</p>
+              <p>Half ring of this month’s expenses. Each slice uses that category’s primitive color. Hovering a slice or a row dims the rest and replaces the center figure with that category’s amount, name, and share. At rest the figure is this month’s total. A tap on a category that has a sub-category replaces the ring with those sub-categories; the back control returns to categories. Row amounts use M for millions and K for thousands. The landscape card is the same component, with the ring beside the rows and up to twelve categories, paged.</p>
             </div>
             <div className="docs-cards is-wide">
               <SpendingCard transactions={sampleTransactions()} categories={CATEGORIES} />

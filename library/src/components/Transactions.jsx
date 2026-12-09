@@ -10,6 +10,7 @@ import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { monthOffsetFor } from "./Dashboard.jsx";
+import { subcategoryName } from "../expense.js";
 import { inLabeledMonth, labeledPeriod } from "../period.js";
 import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
@@ -81,10 +82,36 @@ function SortDropdown({ value, onChange }) {
   );
 }
 
-function CategoryDropdown({ categories, value, onChange }) {
+function rowsInCategory(rows, categoryId, subId) {
+  if (categoryId === "all") {return rows;}
+  const parent = rows.filter((row) => row.category_l1 === categoryId);
+  if (!subId) {return parent;}
+  return parent.filter((row) => subcategoryName(categoryId, row.category_l2) === subId);
+}
+if (rowsInCategory(
+  [{ category_l1: "Food", category_l2: "Cafe" }, { category_l1: "Food", category_l2: "Snack" }],
+  "Food",
+  "Cafe",
+).length !== 1) {
+  throw new Error("subcategory filter");
+}
+
+function subcategoryNames(rows, parent) {
+  const totals = new Map();
+  for (const row of rows) {
+    if (row.type !== "EXPENSE" || row.category_l1 !== parent) {continue;}
+    const name = subcategoryName(parent, row.category_l2);
+    totals.set(name, (totals.get(name) || 0) + Math.abs(Number(row.amount) || 0));
+  }
+  return [...totals.entries()].sort((left, right) => right[1] - left[1]).map(([name]) => name);
+}
+
+function CategoryDropdown({ categories, value, parent = null, subs = [], onChange }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
-  const names = [...new Set(categories.map((category) => category.l1))];
+  const names = parent
+    ? [parent, ...subs.filter((name) => name !== parent)]
+    : [...new Set(categories.map((category) => category.l1))];
   const label = value === "all" ? "All categories" : value;
   useDismiss(open, rootRef, () => setOpen(false));
 
@@ -152,6 +179,7 @@ export function Transactions({
   const [query, setQuery] = useState("");
   const [walletId, setWalletId] = useState("all");
   const [categoryId, setCategoryId] = useState("all");
+  const [subId, setSubId] = useState(null);
   const [sort, setSort] = useState("newest");
   const now = new Date();
   const startDay = monthStartDay();
@@ -173,11 +201,13 @@ export function Transactions({
   const monthCategoryNames = [...new Set(monthRows.map((row) => row.category_l1).filter(Boolean))];
   const monthWalletIds = new Set(monthRows.map((row) => row.wallet_id));
   const filterCategories = monthCategoryNames.map((l1) => categories.find((category) => category.l1 === l1) ?? { l1 });
+  const subNames = categoryId === "all" ? [] : subcategoryNames(monthRows, categoryId);
+  const showSubs = subNames.length > 1;
   const filterWallets = wallets.filter((wallet) => monthWalletIds.has(wallet.id) || wallet.id === walletId);
   const needle = query.trim().toLowerCase();
   const canFilter = transactions.some((row) => row.wallet_id);
   const inWallet = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
-  const inCategory = categoryId === "all" ? inWallet : inWallet.filter((row) => row.category_l1 === categoryId);
+  const inCategory = rowsInCategory(inWallet, categoryId, subId);
   const visible = needle ? inCategory.filter((row) => matches(row, needle)) : inCategory;
 
   return (
@@ -223,9 +253,17 @@ export function Transactions({
           wallets={wallets}
           today={today}
           startDay={startDay}
-          onSelect={(name) => {
+          selected={categoryId}
+          selectedSub={subId}
+          onSelect={(name, subcategory) => {
+            if (subcategory) {
+              setSubId((current) => (current === name ? null : name));
+              setSort("highest");
+              return;
+            }
             const next = categoryId === name ? "all" : name;
             setCategoryId(next);
+            setSubId(null);
             setSort(next === "all" ? "newest" : "highest");
           }}
         />
@@ -242,7 +280,33 @@ export function Transactions({
           </label>
           <div className="tx-filter-row">
             <SortDropdown value={sort} onChange={setSort} />
-            <CategoryDropdown categories={filterCategories} value={categoryId} onChange={setCategoryId} />
+            <CategoryDropdown
+              categories={filterCategories}
+              value={subId || categoryId}
+              parent={showSubs ? categoryId : null}
+              subs={showSubs ? subNames : []}
+              onChange={(next) => {
+                if (next === "all") {
+                  setCategoryId("all");
+                  setSubId(null);
+                  setSort("newest");
+                  return;
+                }
+                if (next === categoryId) {
+                  setSubId(null);
+                  setSort("highest");
+                  return;
+                }
+                if (showSubs && subNames.includes(next)) {
+                  setSubId(next);
+                  setSort("highest");
+                  return;
+                }
+                setCategoryId(next);
+                setSubId(null);
+                setSort("highest");
+              }}
+            />
             <WalletDropdown className="tx-filter" wallets={filterWallets} value={walletId} onChange={setWalletId} />
           </div>
         </div>

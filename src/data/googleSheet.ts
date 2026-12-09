@@ -1,6 +1,6 @@
 import { CATEGORIES } from "./categories";
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, WALLET_HEADERS } from "../domain/contract";
-import { storedAmount } from "../domain/money";
+import { newTransactionId, parseLedgerStamp, storedAmount } from "../domain/money";
 import type { NewTransaction, StoredRow } from "../domain/types";
 
 const SHEET_KEY = "freya.sheet.v1";
@@ -55,14 +55,14 @@ export function sheetUrl(id: string): string {
   return `https://docs.google.com/spreadsheets/d/${id}`;
 }
 
-export function transactionRows(input: NewTransaction, transactionId: string = crypto.randomUUID()): Array<StoredRow> {
+export function transactionRows(input: NewTransaction, transactionId: string = newTransactionId(input.date)): Array<StoredRow> {
   return input.lines.map((line) => ({
     transaction_id: transactionId,
     date: input.date,
     type: input.type,
     amount: storedAmount(input.type, line.amount),
     category_l1: line.categoryL1,
-    category_l2: line.categoryL2,
+    category_l2: line.categoryL2 ?? "",
     item_name: line.itemName,
     notes: input.notes,
     wallet_id: input.walletId,
@@ -266,20 +266,108 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
   };
 }
 
+function ledgerCellValues(row: StoredRow) {
+  return TRANSACTION_HEADERS.map((header) => ({
+    userEnteredValue: cellValue(header, row),
+  }));
+}
+
+function cellValue(header: keyof StoredRow, row: StoredRow) {
+  if (header === "amount") {return { numberValue: Number(row.amount) };}
+  if (header === "date") {
+    const serial = sheetsDateSerial(row.date);
+    if (serial != null) {return { numberValue: serial };}
+  }
+  return { stringValue: row[header] ?? "" };
+}
+
+/** Plain values so Sheets copies column dropdowns onto the new row. Numbers stay numbers. */
+function ledgerAppendValues(row: StoredRow): Array<string | number> {
+  return TRANSACTION_HEADERS.map((header) => {
+    if (header === "amount") {return Number(row.amount);}
+    if (header === "date") {
+      const serial = sheetsDateSerial(row.date);
+      if (serial != null) {return serial;}
+    }
+    return row[header] ?? "";
+  });
+}
+
+/** Sheets date serial so the cell is a date, not text with a leading apostrophe. */
+function sheetsDateSerial(raw: string): number | null {
+  const { date, time } = parseLedgerStamp(raw);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) {return null;}
+  const [hour, minute] = (time || "00:00").split(":").map(Number);
+  const utc = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), hour || 0, minute || 0);
+  return (utc - Date.UTC(1899, 11, 30)) / 86400000;
+}
+
+if (ledgerCellValues({
+  transaction_id: "fy-a",
+  date: "2026-12-09",
+  type: "EXPENSE",
+  amount: "-5",
+  category_l1: "Food",
+  category_l2: "",
+  item_name: "Cafe",
+  notes: "",
+  wallet_id: "cash",
+  beneficiary: "",
+})[3]?.userEnteredValue.numberValue !== -5 || sheetsDateSerial("12/3/2026 14:13:00") == null || ledgerCellValues({
+  transaction_id: "fy-a",
+  date: "2026-12-09",
+  type: "EXPENSE",
+  amount: "-5",
+  category_l1: "Bills",
+  category_l2: "",
+  item_name: "jugjis",
+  notes: "",
+  wallet_id: "cash",
+  beneficiary: "",
+})[5]?.userEnteredValue.stringValue !== "") {
+  throw new Error("ledger cell values");
+}
+
+const sampleAppend = ledgerAppendValues({
+  transaction_id: "fy-a",
+  date: "2026-12-09",
+  type: "EXPENSE",
+  amount: "-5",
+  category_l1: "Bills",
+  category_l2: "",
+  item_name: "jugjis",
+  notes: "",
+  wallet_id: "cash",
+  beneficiary: "",
+});
+if (sampleAppend[1] === "2026-12-09" || sampleAppend[3] !== -5 || sampleAppend[5] !== "") {
+  throw new Error("ledger append values");
+}
+
 export async function updateSheetRows(
   accessToken: string,
   spreadsheetId: string,
   edits: Array<{ rowNumber: number; row: StoredRow }>,
 ) {
   if (!edits.length) {return;}
-  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`, {
+  const sheetId = await transactionsSheetId(accessToken, spreadsheetId);
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
     method: "POST",
     body: JSON.stringify({
-      valueInputOption: "RAW",
-      data: edits.map(({ rowNumber, row }) => ({
-        range: `Transactions!A${rowNumber}`,
-        values: [TRANSACTION_HEADERS.map((header) => (header === "amount" ? Number(row.amount) : row[header]))],
-      })),
+      requests: [dateTimeFormat(sheetId), ...edits.map(({ rowNumber, row }) => ({
+        updateCells: {
+          range: {
+            sheetId,
+            startRowIndex: rowNumber - 1,
+            endRowIndex: rowNumber,
+            startColumnIndex: 0,
+            endColumnIndex: TRANSACTION_HEADERS.length,
+          },
+          rows: [{ values: ledgerCellValues(row) }],
+          fields: "userEnteredValue",
+        },
+      }))],
     }),
   });
 }
@@ -299,25 +387,45 @@ export async function deleteSheetRows(accessToken: string, spreadsheetId: string
 }
 
 export async function appendTransactions(accessToken: string, spreadsheetId: string, rows: Array<StoredRow>) {
+  if (!rows.length) {return;}
   const sheetId = await transactionsSheetId(accessToken, spreadsheetId);
   await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
     method: "POST",
-    body: JSON.stringify({ requests: [amountNumberFormat(sheetId)] }),
+    body: JSON.stringify({ requests: [amountNumberFormat(sheetId), dateTimeFormat(sheetId)] }),
   });
-  const values = rows.map((row) =>
-    TRANSACTION_HEADERS.map((header) => (header === "amount" ? Number(row.amount) : row[header])),
-  );
+  const range = encodeURIComponent(`Transactions!A:${columnLetter(TRANSACTION_HEADERS.length)}`);
   await googleJson(
     accessToken,
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent("Transactions!A1")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
     {
       method: "POST",
-      body: JSON.stringify({ majorDimension: "ROWS", values }),
+      body: JSON.stringify({ values: rows.map(ledgerAppendValues) }),
     },
   );
 }
 
+function columnLetter(count: number): string {
+  return String.fromCharCode(64 + count);
+}
+
 const AMOUNT_COLUMN = TRANSACTION_HEADERS.indexOf("amount");
+const DATE_COLUMN = TRANSACTION_HEADERS.indexOf("date");
+
+/** Date-time format so Sheets shows `12/3/2026 14:13:00` with no leading apostrophe. */
+function dateTimeFormat(sheetId: number) {
+  return {
+    repeatCell: {
+      range: {
+        sheetId,
+        startRowIndex: 1,
+        startColumnIndex: DATE_COLUMN,
+        endColumnIndex: DATE_COLUMN + 1,
+      },
+      cell: { userEnteredFormat: { numberFormat: { type: "DATE_TIME", pattern: "m/d/yyyy hh:mm:ss" } } },
+      fields: "userEnteredFormat.numberFormat",
+    },
+  };
+}
 
 /** Number format so Sheets stores the amount as a number, with no leading apostrophe. */
 function amountNumberFormat(sheetId: number) {
@@ -369,7 +477,7 @@ type ColorCell = {
 
 /** A blank color cell still carries the swatch as its fill. */
 async function withColorFills(accessToken: string, spreadsheetId: string, rows: Array<string>[], tab: string, columns: string): Promise<Array<string>[]> {
-  const colorIndex = headerCells(rows[0]).findIndex((header) => header.toLowerCase() === "color");
+  const colorIndex = headerCells(rows[0]).findIndex((header) => ["color", "colour", "hex color", "hex"].includes(header.trim().toLowerCase()));
   if (colorIndex < 0) {return rows;}
   const paint = await googleJson<{ sheets?: Array<{ data?: { rowData?: { values?: ColorCell[] }[] }[] }> }>(
     accessToken,

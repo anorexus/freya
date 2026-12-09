@@ -7,6 +7,7 @@ import {
   arrowDown as chevronDown,
   search as searchIcon,
   dashboard as dashboardIcon,
+  library as libraryIcon,
   transactions as transactionsIcon,
   wallet as walletIcon,
   settings as settingsIcon,
@@ -18,14 +19,13 @@ import {
   profile as profileIcon,
 } from "../assets/iconography/index.js";
 import googleMark from "../assets/login/google.png";
-import systemIcon from "../assets/icon/system.svg?raw";
 import "./Sidebar.css";
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon, key: "D" },
   { id: "transactions", label: "Transactions", icon: transactionsIcon, key: "T" },
   { id: "accounts", label: "Accounts", icon: walletIcon, key: "W" },
-  { id: "system", label: "Library", icon: systemIcon, key: "L" },
+  { id: "system", label: "Library", icon: libraryIcon, key: "L" },
 ];
 
 const TABS = [

@@ -99,6 +99,19 @@ export function parseLedgerStamp(raw: string): { date: string; time: string } {
   return { date, time };
 }
 
+const ID_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
+
+/** `fy-2026-12-09-nxq4`. The date is the transaction date. Existing ids stay unchanged. */
+export function newTransactionId(rawDate: string): string {
+  const { date } = parseLedgerStamp(rawDate);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : new Date().toISOString().slice(0, 10);
+  let suffix = "";
+  for (let i = 0; i < 4; i += 1) {
+    suffix += ID_ALPHABET[Math.floor(Math.random() * ID_ALPHABET.length)];
+  }
+  return `fy-${day}-${suffix}`;
+}
+
 function isoDate(year: number, month: number, day: number): string | null {
   if (month < 1 || month > 12 || day < 1 || day > 31) {return null;}
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -109,7 +122,8 @@ function isoDate(year: number, month: number, day: number): string | null {
 if (import.meta.env?.DEV) {
   const stamp = parseLedgerStamp("10/31/2026 18:57:00");
   const midnight = parseLedgerStamp("12/2/2025 00:00:00");
-  if (stamp.date !== "2026-10-31" || stamp.time !== "18:57" || midnight.date !== "2025-12-02" || midnight.time !== "" || parseFlexDate("30/11/26") !== "2026-11-30") {
+  const id = newTransactionId("12/9/2026 14:13:00");
+  if (stamp.date !== "2026-10-31" || stamp.time !== "18:57" || midnight.date !== "2025-12-02" || midnight.time !== "" || parseFlexDate("30/11/26") !== "2026-11-30" || !/^fy-2026-12-09-[23456789abcdefghjkmnpqrstuvwxyz]{4}$/.test(id)) {
     throw new Error("ledger stamp parse");
   }
 }
