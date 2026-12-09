@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 — Amount mark and git skill
+
+- Soften the amount mark on the add-transaction card, and add the shared category icon.
+- Keep the git job list in the repo so another machine can run it.
+
 ## 2026-12-09 — Sheet dates and subcategories
 
 - Give a new transaction an `fy-` id, and write the date as a real sheet date so it has no leading apostrophe.
