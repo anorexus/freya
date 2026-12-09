@@ -7,7 +7,7 @@ import type { WalletOption } from './wallets';
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, validateSheet } from '../domain/contract';
 import type { SchemaCheck } from '../domain/contract';
 import { buildSeed } from "../domain/seed";
-import { storedAmount, todayISO } from "../domain/money";
+import { newTransactionId, storedAmount, todayISO } from "../domain/money";
 import { parseLedger, withRowNumbers } from "../domain/parse";
 import type { NewTransaction, ParsedRow, RowIssue, StoredRow } from "../domain/types";
 
@@ -52,7 +52,7 @@ export function dropTransaction(current: Array<StoredRow>, transactionId: string
   return current.filter((row) => row.transaction_id !== transactionId);
 }
 
-export function appendTransaction(current: Array<StoredRow>, input: NewTransaction, transactionId: string = crypto.randomUUID()): Array<StoredRow> {
+export function appendTransaction(current: Array<StoredRow>, input: NewTransaction, transactionId: string = newTransactionId(input.date)): Array<StoredRow> {
   return [
     ...current,
     ...input.lines.map((line) => ({
@@ -61,7 +61,7 @@ export function appendTransaction(current: Array<StoredRow>, input: NewTransacti
       type: input.type,
       amount: storedAmount(input.type, line.amount),
       category_l1: line.categoryL1,
-      category_l2: line.categoryL2,
+      category_l2: line.categoryL2 ?? "",
       item_name: line.itemName,
       notes: input.notes,
       wallet_id: input.walletId,

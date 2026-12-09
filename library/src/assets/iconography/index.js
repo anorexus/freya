@@ -39,4 +39,5 @@ export { default as settings } from "./type=duotone, variants=settings.svg?raw";
 export { default as search } from "./type=duotone, variants=search.svg?raw";
 export { default as hamburger } from "./type=duotone, variants=hamburger.svg?raw";
 export { default as dashboard } from "./type=duotone, variants=dashboard.svg?raw";
+export { default as library } from "./type=duotone, variants=library.svg?raw";
 export { default as category } from "./type=duotone, variants=category.svg?raw";

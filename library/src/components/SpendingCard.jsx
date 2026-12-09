@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { expenseBreakdown, formatShare } from "../expense.js";
+import { expenseBreakdown, formatShare, subcategoryBreakdown, subcategoryName } from "../expense.js";
 import { formatRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
 import { formatCompactRupiah } from "../trend.js";
@@ -49,11 +49,12 @@ if (Math.abs(used - Math.PI * 2) > 1e-6 || closed.some((span) => span < MIN_SPAN
   throw new Error("slice spans do not close the ring");
 }
 
-function biggestExpense(transactions, today, category, startDay) {
+function biggestExpense(transactions, today, category, startDay, subcategory) {
   let best = null;
   for (const row of transactions) {
     if (row.type !== "EXPENSE") {continue;}
     if (category && row.category_l1 !== category) {continue;}
+    if (subcategory && subcategoryName(category, row.category_l2) !== subcategory) {continue;}
     const date = row.date instanceof Date ? row.date : new Date(row.date);
     if (Number.isNaN(date.getTime())) {continue;}
     if (!inLabeledMonth(date, today, startDay)) {continue;}
@@ -156,13 +157,16 @@ function wedge(start, end, ring) {
   ].join(" ");
 }
 
-export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, startDay = 25 }) {
-  const summary = expenseBreakdown(transactions, categories, today, startDay);
+export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, selected = null, selectedSub = null, startDay = 25 }) {
+  const parentSummary = expenseBreakdown(transactions, categories, today, startDay);
+  const [drill, setDrill] = useState(null);
+  const drilled = drill ? subcategoryBreakdown(transactions, categories, drill, today, startDay) : null;
+  const summary = drilled && drilled.slices.length > 1 ? drilled : parentSummary;
   const cardRef = useRef(null);
   const [pinned, setPinned] = useState(null);
   const [hover, setHover] = useState(null);
   const tap = useTapDetails();
-  const active = shownName(hover, pinned, tap);
+  const active = shownName(hover, pinned || (drill ? selectedSub : null), tap);
   const total = summary.total;
   const ranked = summary.slices;
   const slices = ranked.length <= limit
@@ -193,7 +197,14 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const pageCount = Math.max(1, Math.ceil(arcs.length / PAGE));
   const safePage = Math.min(page, pageCount - 1);
   const listed = landscape ? arcs.slice(safePage * PAGE, safePage * PAGE + PAGE) : arcs;
-  const lead = landscape ? biggestExpense(transactions, today, hovered?.name, startDay) : null;
+  const lead = landscape
+    ? biggestExpense(transactions, today, drill || (hovered?.name === "Others" ? null : hovered?.name), startDay, drill ? hovered?.name : null)
+    : null;
+  const parentNames = parentSummary.slices.map((slice) => slice.name).join("\0");
+
+  useEffect(() => {
+    if (drill && (!parentNames.split("\0").includes(drill) || selected === "all" || (drilled?.slices.length ?? 0) < 2)) {setDrill(null);}
+  }, [drill, parentNames, selected]);
 
   useEffect(() => {
     if (!pinned) {return undefined;}
@@ -208,8 +219,39 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     setPinned((current) => (current === name ? null : name));
   }
 
+  function openCategory(name) {
+    setDrill(name);
+    setPinned(null);
+    setHover(null);
+    setPage(0);
+    if (selected !== name) {onSelect?.(name);}
+  }
+
+  function back() {
+    const name = drill;
+    setDrill(null);
+    setPinned(null);
+    setHover(null);
+    setPage(0);
+    if (name && selected === name) {onSelect?.(name);}
+  }
+
   function pick(name) {
-    if (name !== "Others") {onSelect?.(name);}
+    if (!drill && name !== "Others") {
+      const next = subcategoryBreakdown(transactions, categories, name, today, startDay);
+      if (next.slices.length > 1) {
+        openCategory(name);
+        return;
+      }
+      onSelect?.(name);
+    }
+    if (drill) {
+      if (name !== "Others") {
+        if (onSelect) {onSelect(name, true);}
+        else {reveal(name);}
+      }
+      return;
+    }
     reveal(name);
   }
 
@@ -223,7 +265,10 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       }}
     >
       <header className="spend-head">
-        <h2>Spending by category</h2>
+        {drill ? (
+          <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Back to categories" onClick={back} />
+        ) : null}
+        <h2>{drill || "Spending by category"}</h2>
       </header>
       <div className="spend-inner">
         <div className="spend-body">
@@ -234,7 +279,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             }}
           >
             <div className="spend-pie">
-            <svg viewBox={shape.viewBox} role="img" aria-label={`Spending by category, ${month}`}>
+            <svg viewBox={shape.viewBox} role="img" aria-label={drill ? `${drill} by sub-category, ${month}` : `Spending by category, ${month}`}>
               <defs>
                 {arcs.flatMap((slice) => {
                   const [r, g, b] = rgbUnit(slice.color);
@@ -274,7 +319,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     opacity={active && active !== slice.name ? 0.35 : 1}
                     role="button"
                     tabIndex={0}
-                    aria-pressed={pinned === slice.name}
+                    aria-pressed={pinned === slice.name || (Boolean(drill) && selectedSub === slice.name)}
                     aria-label={`${slice.name}, ${formatShare(slice.share)}`}
                     onPointerEnter={() => {
                       if (!tap) {setHover(slice.name);}
@@ -283,7 +328,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     onKeyDown={(event) => {
                       if (event.key !== "Enter" && event.key !== " ") {return;}
                       event.preventDefault();
-                      reveal(slice.name);
+                      pick(slice.name);
                     }}
                   />
                 ) : null;
@@ -323,7 +368,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                       key={slice.name}
                       type="button"
                       className={active && active !== slice.name ? "spend-row is-dim" : "spend-row"}
-                      aria-pressed={pinned === slice.name}
+                      aria-pressed={pinned === slice.name || (Boolean(drill) && selectedSub === slice.name)}
                       onPointerEnter={() => {
                         if (!tap) {setHover(slice.name);}
                       }}
@@ -358,7 +403,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             <>
               <Pill className="ex-pill" style={{ "--pill": top.color }}>{top.name}</Pill>
               <p className="cf-note">
-                Top category with total
+                {drill ? "Top sub-category with total" : "Top category with total"}
                 <span className="cf-avg">
                   <CopyAmount>{formatRupiah(top.amount)}</CopyAmount>
                   {` (${formatShare(top.share)})`}

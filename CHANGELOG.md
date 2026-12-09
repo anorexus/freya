@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 — Sheet dates and subcategories
+
+- Give a new transaction an `fy-` id, and write the date as a real sheet date so it has no leading apostrophe.
+- Show a category’s subcategories when one spending slice is selected.
+- Use the library icon in the sidebar, and accept a few extra names for wallet icon and color columns.
+
 ## 2026-12-08 — Sheet edits and wealth
 
 - Update a transaction on its existing sheet rows, and keep the real row number when blank lines sit above it.

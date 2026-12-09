@@ -6,6 +6,7 @@ import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import { scopeSvg } from "../assets/iconography/index.js";
+import { categoryMark } from "./TransactionListCard.jsx";
 import { accountMarkSvg } from "./accountMark.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
@@ -120,6 +121,18 @@ function Checkbox({ checked = false }) {
         </span>
       ) : null}
     </span>
+  );
+}
+
+function CategorySwatch({ category, large = false, ghost = false }) {
+  const uid = useId().replaceAll(":", "");
+  const color = category?.color ?? "#9E9E9E";
+  return (
+    <span
+      className={`at2-swatch${large ? " is-lg" : ""}${ghost ? " is-ghost" : ""}`}
+      style={{ "--swatch": color }}
+      dangerouslySetInnerHTML={ghost ? undefined : { __html: categoryMark(category?.icon, category?.l1, color, uid) }}
+    />
   );
 }
 
@@ -365,27 +378,30 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
             <div className="at2-amount">
               <span>Transaction amount</span>
               <label className={draft.amount ? "is-filled" : ""}>
-                <input
-                  ref={amountRef}
-                  inputMode="numeric"
-                  aria-label="Transaction amount"
-                  value={formatAmount(draft.amount)}
-                  onChange={(event) => patch({ amount: event.target.value.replaceAll(/\D/g, "").replace(/^0+/, "") })}
-                  onMouseDown={(event) => {
-                    if (draft.amount) {return;}
-                    event.preventDefault();
-                    const input = event.currentTarget;
-                    input.focus();
-                    const end = input.value.length;
-                    input.setSelectionRange(end, end);
-                  }}
-                  onFocus={(event) => {
-                    if (draft.amount) {return;}
-                    const input = event.currentTarget;
-                    const end = input.value.length;
-                    requestAnimationFrame(() => input.setSelectionRange(end, end));
-                  }}
-                />
+                <span className="at2-amount-fit">
+                  <span aria-hidden="true">{formatAmount(draft.amount)}</span>
+                  <input
+                    ref={amountRef}
+                    inputMode="numeric"
+                    aria-label="Transaction amount"
+                    value={formatAmount(draft.amount)}
+                    onChange={(event) => patch({ amount: event.target.value.replaceAll(/\D/g, "").replace(/^0+/, "") })}
+                    onMouseDown={(event) => {
+                      if (draft.amount) {return;}
+                      event.preventDefault();
+                      const input = event.currentTarget;
+                      input.focus();
+                      const end = input.value.length;
+                      input.setSelectionRange(end, end);
+                    }}
+                    onFocus={(event) => {
+                      if (draft.amount) {return;}
+                      const input = event.currentTarget;
+                      const end = input.value.length;
+                      requestAnimationFrame(() => input.setSelectionRange(end, end));
+                    }}
+                  />
+                </span>
                 {draft.amount ? null : <span aria-hidden="true">0</span>}
               </label>
             </div>
@@ -410,7 +426,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   <button type="button" className="at2-row" onClick={() => openPicker("category")}>
                     <span>Category</span>
                     <span className="at2-value">
-                      <span className="at2-swatch" style={{ "--swatch": category?.color ?? "#EC407A" }} />
+                      <CategorySwatch category={category} />
                       {categoryLabel}
                       <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                     </span>
@@ -447,7 +463,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                       <button type="button" className="at2-row" onClick={() => openPicker("category")}>
                         <span>Category</span>
                         <span className="at2-value">
-                          <span className="at2-swatch" style={{ "--swatch": category?.color ?? "#4CAF50" }} />
+                          <CategorySwatch category={category} />
                           {categoryLabel}
                           <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                         </span>
@@ -582,7 +598,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                         });
                       }}
                     >
-                      <span className="at2-swatch is-lg" style={{ "--swatch": item.color }} />
+                      <CategorySwatch category={item} large />
                       <span className="at2-pick-label">
                         {item.l1}
                         {item.l2.length ? <Glyph svg={open ? buttonIcons.arrowDown : buttonIcons.arrowRight} className="at2-chevron" /> : null}
@@ -613,7 +629,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                               back();
                             }}
                           >
-                            <span className="at2-swatch is-lg is-ghost" style={{ "--swatch": item.color }} />
+                            <CategorySwatch category={item} large ghost />
                             <span className="at2-pick-name">{child}</span>
                             <Radio state={draft.categoryL1 === item.l1 && draft.categoryL2 === child ? "selected" : "unselected"} />
                           </button>

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import type { ReactNode } from 'react';
 import { clearSession, readSession, refreshProfile, signInWithGoogle, tokenIncludesDriveFile } from '../auth/google';
 import type { GoogleSession } from '../auth/google';
+import { parseLedger, withRowNumbers } from "../domain/parse";
 import { buildSeed } from "../domain/seed";
 import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
@@ -70,11 +71,14 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const [gate, setGate] = useState<Gate>(initialGate);
   const [choices, setChoices] = useState<Array<LedgerCandidate>>([]);
   const writeEpoch = useRef(0);
+  const pullNotBefore = useRef(0);
 
   async function pullSheet(accessToken: string, link: SheetLink) {
+    const started = Date.now();
     const epoch = writeEpoch.current;
     const grid = await readFreyaSheet(accessToken, link.id);
-    if (epoch !== writeEpoch.current) {return;}
+    // shortcut: a read that started just after a save can still be the pre-edit sheet, revisit if edits need to show in under 3s from the network
+    if (epoch !== writeEpoch.current || started < pullNotBefore.current) {return;}
     const nextLink = { id: link.id, title: grid.title };
     writeSheetLink(nextLink);
     setSheet((current) => (current?.id === nextLink.id && current.title === nextLink.title ? current : nextLink));
@@ -302,10 +306,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             setAuthError("Sign in again before saving.");
             return;
           }
-          const existing = snapshot.rows.filter((row) => row.transactionId === transactionId);
           const rows = inputs.length === 1
             ? transactionRows(inputs[0], transactionId)
             : inputs.flatMap((item) => transactionRows(item));
+          const existing = snapshot.rows.filter((row) => row.transactionId === transactionId);
           writeEpoch.current += 1;
           setBusy(true);
           setAuthError(null);
@@ -323,6 +327,13 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             if (rows.length > existing.length) {
               await appendTransactions(session.accessToken, sheet.id, rows.slice(existing.length));
             }
+            const placed = parseLedger(withRowNumbers(rows.slice(0, count), existing.slice(0, count).map((row) => row.rowNumber))).rows;
+            pullNotBefore.current = Date.now() + 3000;
+            setSnapshot((current) => ({
+              ...current,
+              rows: [...current.rows.filter((row) => row.transactionId !== transactionId), ...placed],
+              syncedAt: new Date(),
+            }));
           } catch (error: unknown) {
             setAuthError(error instanceof Error ? error.message : "Could not update the transaction.");
             throw error;
@@ -330,7 +341,6 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             writeEpoch.current += 1;
             setBusy(false);
           }
-          await pullSheet(session.accessToken, sheet);
           return;
         }
         const stored = readStored();

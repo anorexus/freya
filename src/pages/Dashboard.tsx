@@ -87,6 +87,8 @@ export function walletsFrom(rows: Array<ParsedRow>, options: Array<WalletOption>
       name: option.name,
       balance: totals.get(option.id) ?? 0,
       assetClass: option.assetClass,
+      icon: option.icon,
+      color: option.color,
     };
   });
   for (const [id, balance] of totals) {
@@ -96,16 +98,22 @@ export function walletsFrom(rows: Array<ParsedRow>, options: Array<WalletOption>
       name: walletName(id),
       balance,
       assetClass: "",
+      icon: "",
+      color: "",
     });
   }
   if (wallets.length === 0) {
-    wallets.push({ id: "cash", name: "Main Cash", balance: 0, assetClass: "" });
+    wallets.push({ id: "cash", name: "Main Cash", balance: 0, assetClass: "", icon: "", color: "" });
   }
   return wallets;
 }
 
+/** Sheet cells use `12/7/2026 12:00:00` (month/day/year, no leading zeros on the date). */
 function ledgerStamp(date: string, time?: string): string {
-  return time && /^\d{2}:\d{2}$/.test(time) ? `${date} ${time}:00` : date;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const clock = time && /^\d{2}:\d{2}$/.test(time) ? `${time}:00` : "00:00:00";
+  if (!match) {return `${date} ${clock}`;}
+  return `${Number(match[2])}/${Number(match[3])}/${match[1]} ${clock}`;
 }
 
 function walletName(id: string) {
