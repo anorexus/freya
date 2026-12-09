@@ -237,7 +237,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   }
 
   function pick(name) {
-    if (!drill && name !== "Others") {
+    if (landscape && !drill && name !== "Others") {
       const next = subcategoryBreakdown(transactions, categories, name, today, startDay);
       if (next.slices.length > 1) {
         openCategory(name);

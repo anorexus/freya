@@ -134,7 +134,7 @@ function axisLabels(points) {
 }
 
 export function TrendCardV4({ transactions, today = new Date(), focus = today, kind = "expense", detail = "", netWorth }) {
-  const [range, setRange] = useState("MAX");
+  const [range, setRange] = useState(kind === "wealth" ? "1Y" : "MAX");
   const [customStart, setCustomStart] = useState(() => startOfDay(new Date(focus.getFullYear(), focus.getMonth(), focus.getDate() - 29)));
   const [customEnd, setCustomEnd] = useState(() => startOfDay(focus));
   const [plotWidth, setPlotWidth] = useState(0);
@@ -291,7 +291,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
             </div>
           ) : null}
           <div className="st4-ranges" role="group" aria-label="Range">
-            {RANGES.filter(([id]) => id !== "Custom").map(([id]) => (
+            {RANGES.filter(([id]) => id !== "Custom" && !(wealth && id === "MAX")).map(([id]) => (
               <button key={id} type="button" className={id === range ? "is-on" : undefined} aria-pressed={id === range} onClick={() => setRange(id)}>
                 {id}
               </button>

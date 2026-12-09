@@ -78,26 +78,27 @@ function formatAmount(digits) {
   return `Rp${Number(digits).toLocaleString("en-US")}`;
 }
 
-function WalletMark({ id, icon }) {
+function WalletMark({ id, icon, color }) {
   const uid = useId().replaceAll(':', "");
+  const style = { "--wallet": color || "#9E9E9E" };
   const svg = accountMarkSvg(icon, id, uid);
-  if (svg) {return <span className="at2-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;}
+  if (svg) {return <span className="at2-mark is-sheet" style={style} dangerouslySetInnerHTML={{ __html: svg }} />;}
   if (id === "bca") {
     return (
-      <span className="at2-mark is-bca">
+      <span className="at2-mark is-bca" style={style}>
         <img src={bcaMark} alt="" />
       </span>
     );
   }
   if (id === "gopay") {
     return (
-      <span className="at2-mark is-gopay">
+      <span className="at2-mark is-gopay" style={style}>
         <img src={gopayMark} alt="" />
       </span>
     );
   }
   return (
-    <span className="at2-mark is-cash">
+    <span className="at2-mark is-cash" style={style}>
       <img src={cashMark} alt="" />
     </span>
   );
@@ -440,7 +441,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   <button type="button" className="at2-row" onClick={() => openPicker("account", "from")}>
                     <span>From</span>
                     <span className="at2-value">
-                      {account ? <WalletMark id={account.id} icon={account.icon} /> : null}
+                      {account ? <WalletMark id={account.id} icon={account.icon} color={account.color} /> : null}
                       {account?.name}
                       <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                     </span>
@@ -449,7 +450,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   <button type="button" className="at2-row" onClick={() => openPicker("account", "to")}>
                     <span>To</span>
                     <span className="at2-value">
-                      {toAccount ? <WalletMark id={toAccount.id} icon={toAccount.icon} /> : null}
+                      {toAccount ? <WalletMark id={toAccount.id} icon={toAccount.icon} color={toAccount.color} /> : null}
                       {toAccount?.name}
                       <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                     </span>
@@ -474,7 +475,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   <button type="button" className="at2-row" onClick={() => openPicker("account", "from")}>
                     <span>Account</span>
                     <span className="at2-value">
-                      {account ? <WalletMark id={account.id} icon={account.icon} /> : null}
+                      {account ? <WalletMark id={account.id} icon={account.icon} color={account.color} /> : null}
                       {account?.name}
                       <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                     </span>
@@ -566,10 +567,16 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
           <label className="at2-search">
             <Glyph svg={buttonIcons.searchBasic} />
             <input
+              type="search"
               placeholder="Search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
+            {query ? (
+              <button type="button" className="at2-search-clear" aria-label="Clear search" onClick={() => setQuery("")}>
+                <Glyph svg={buttonIcons.closeBasic} />
+              </button>
+            ) : null}
           </label>
         ) : null}
 
@@ -656,7 +663,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                       back();
                     }}
                   >
-                    <WalletMark id={wallet.id} icon={wallet.icon} />
+                    <WalletMark id={wallet.id} icon={wallet.icon} color={wallet.color} />
                     <span className="at2-pick-name">{wallet.name}</span>
                     <Radio state={selected ? "selected" : "unselected"} />
                   </button>
