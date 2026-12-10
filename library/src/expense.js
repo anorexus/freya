@@ -1,13 +1,13 @@
 import { inLabeledMonth } from "./period.js";
 
-export function expenseBreakdown(transactions, categories, today = new Date(), startDay = 25) {
+export function expenseBreakdown(transactions, categories, today = new Date(), startDay = 25, type = "EXPENSE") {
   const colors = new Map(
-    categories.filter((category) => category.type === "EXPENSE").map((category) => [category.l1, category.color]),
+    categories.filter((category) => category.type === type).map((category) => [category.l1, category.color]),
   );
   const totals = new Map();
 
   for (const transaction of transactions) {
-    if (transaction.type !== "EXPENSE" || !inLabeledMonth(transaction.date, today, startDay)) {continue;}
+    if (transaction.type !== type || !inLabeledMonth(transaction.date, today, startDay)) {continue;}
     const name = transaction.category_l1 || "Other";
     totals.set(name, (totals.get(name) || 0) + transaction.amount);
   }
@@ -29,6 +29,20 @@ export function expenseBreakdown(transactions, categories, today = new Date(), s
     top,
     topShare: top && total > 0 ? top.amount / total : 0,
   };
+}
+
+const incomeBreakdownCheck = expenseBreakdown(
+  [
+    { type: "INCOME", date: new Date(2026, 11, 2), amount: 20, category_l1: "Salary" },
+    { type: "EXPENSE", date: new Date(2026, 11, 2), amount: 5, category_l1: "Food" },
+  ],
+  [{ type: "INCOME", l1: "Salary", color: "#00BCD4" }],
+  new Date(2026, 11, 9),
+  1,
+  "INCOME",
+);
+if (incomeBreakdownCheck.total !== 20 || incomeBreakdownCheck.slices.length !== 1 || incomeBreakdownCheck.slices[0].name !== "Salary") {
+  throw new Error("income breakdown");
 }
 
 function mixHex(hex, toward, amount) {

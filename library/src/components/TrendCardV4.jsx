@@ -1,6 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { buttonIcons } from "./Button.jsx";
-import { ChartTip } from "./ChartTip.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
@@ -35,14 +34,12 @@ function axisMax(value) {
   return 10 * power;
 }
 
-function curve(points) {
+function step(points) {
   if (points.length === 0) {return "";}
   let path = `M ${points[0].x} ${points[0].y}`;
   for (let index = 0; index < points.length - 1; index += 1) {
-    const current = points[index];
     const next = points[index + 1];
-    const bend = (next.x - current.x) / 2;
-    path += ` C ${current.x + bend} ${current.y}, ${next.x - bend} ${next.y}, ${next.x} ${next.y}`;
+    path += ` H ${next.x} V ${next.y}`;
   }
   return path;
 }
@@ -119,18 +116,18 @@ function isoDate(date) {
 
 function tipDate(point, range) {
   if (range === "MAX" && point.label) {return point.label;}
-  if (point.day > 31) {return `${point.weekday} ${point.day}`;}
+  if (range === "1Y") {return point.date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });}
   const month = point.date.toLocaleDateString("en-GB", { month: "short" });
   return `${point.date.getDate()} ${month} ${point.date.getFullYear()}`;
 }
 
 function axisLabels(points) {
   const marked = points.map((point, index) => ({ index, label: point.label })).filter((item) => item.label);
-  if (marked.length <= 8) {return marked;}
+  const count = Math.min(marked.length, 6);
+  if (count === 0) {return [];}
+  if (count === marked.length) {return marked;}
   const last = marked.length - 1;
-  const picks = new Set([0, last]);
-  for (let step = 1; step < 6; step += 1) {picks.add(Math.round((last * step) / 6));}
-  return [...picks].sort((a, b) => a - b).map((index) => marked[index]);
+  return Array.from({ length: count }, (_, step) => marked[Math.round((last * step) / (count - 1))]);
 }
 
 export function TrendCardV4({ transactions, today = new Date(), focus = today, kind = "expense", detail = "", netWorth }) {
@@ -141,7 +138,8 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
   const [hover, setHover] = useState(null);
   const plotRef = useRef(null);
   const areaId = useId().replaceAll(':', "");
-  const glowId = `${areaId}-glow`;
+  const dotId = `${areaId}-dots`;
+  const strokeId = `${areaId}-stroke`;
 
   useLayoutEffect(() => {
     const node = plotRef.current;
@@ -180,7 +178,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
     : PLOT / 2 - (value / scale) * (PLOT / 2 - 16));
   const xOf = (index) => (points.length <= 1 ? width / 2 : (index / (points.length - 1)) * width);
   const coords = points.map((point, index) => ({ x: xOf(index), y: yOf(point.value) }));
-  const stroke = curve(coords);
+  const stroke = step(coords);
   const area = coords.length ? `${stroke} L ${coords.at(-1).x} ${PLOT} L ${coords[0].x} ${PLOT} Z` : "";
   const labels = axisLabels(points);
   const caption = RANGES.find(([id]) => id === range)?.[1] ?? "All history";
@@ -239,43 +237,54 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
                 <span key={tick}>{formatCompactRupiah(tick)}</span>
               ))}
             </div>
+            <div className="st4-plot">
             <div className="st4-stage" ref={plotRef} onMouseMove={onPlotMove} onMouseLeave={() => setHover(null)}>
               <svg className="st4-svg" viewBox={`0 0 ${width} ${PLOT}`} width={width} height={PLOT} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
                 <defs>
-                  <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={tone} stopOpacity="0.45" />
-                    <stop offset="100%" stopColor={tone} stopOpacity="0" />
+                  <pattern id={dotId} patternUnits="userSpaceOnUse" width="5" height="5">
+                    <rect width="5" height="5" fill={tone} opacity="0.08" />
+                    <circle cx="2.5" cy="2.5" r="1" fill={tone} opacity="0.5" />
+                  </pattern>
+                  <linearGradient id={strokeId} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor={tone} stopOpacity="0.4" />
+                    <stop offset="100%" stopColor={tone} stopOpacity="1" />
                   </linearGradient>
-                  <filter id={glowId} x="-20%" y="-40%" width="140%" height="180%">
-                    <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor={tone} floodOpacity="0.85" />
-                  </filter>
                 </defs>
                 {ticks.map((tick) => (
                   <line key={tick} x1="0" x2={width} y1={yOf(tick)} y2={yOf(tick)} />
                 ))}
-                <path className="st4-area" d={area} fill={`url(#${areaId})`} />
-                <path className="st4-stroke" d={stroke} stroke={tone} filter={`url(#${glowId})`} />
+                <path className="st4-area" d={area} fill={`url(#${dotId})`} />
+                <path className="st4-stroke" d={stroke} stroke={`url(#${strokeId})`} />
               </svg>
               {active && activeCoord ? (
                 <>
                   <span className="st4-guide" style={{ left: `${(activeCoord.x / width) * 100}%` }} />
                   <span
-                    className={["st4-pin", activeCoord.y < 64 ? "is-below" : "", activeCoord.x < 96 ? "is-start" : "", activeCoord.x > width - 96 ? "is-end" : ""].filter(Boolean).join(" ")}
-                    style={{ left: `${(activeCoord.x / width) * 100}%`, top: `${(activeCoord.y / PLOT) * 100}%`, background: tone }}
+                    className={["st4-pin", activeCoord.y < 88 ? "is-below" : "", activeCoord.x < 120 ? "is-start" : "", activeCoord.x > width - 120 ? "is-end" : ""].filter(Boolean).join(" ")}
+                    style={{ left: `${(activeCoord.x / width) * 100}%`, top: `${(activeCoord.y / PLOT) * 100}%` }}
                   >
-                    <span className="st4-when">{tipDate(active, range)}</span>
-                    <ChartTip amount={active.value} tone={useWorth ? undefined : "signed"}>{useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)}</ChartTip>
+                    <span className="st4-dot" style={{ background: tone }} />
+                    <span className="st4-pop">
+                      <span className="st4-when">{tipDate(active, range)}</span>
+                      <span className="st4-pop-row">
+                        <span className="st4-swatch" style={{ background: tone }} />
+                        <span>{wealth ? "Wealth" : "Spending"}</span>
+                        <CopyAmount>{useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)}</CopyAmount>
+                      </span>
+                    </span>
                   </span>
                 </>
               ) : null}
             </div>
-          </div>
-          <div className="st4-labels">
-            <span className="st4-gutter" />
             <div className="st4-axis">
-              {labels.map((item) => (
-                <span key={`${item.index}-${item.label}`} style={{ left: `${(item.index / Math.max(points.length - 1, 1)) * 100}%` }}>{item.label}</span>
-              ))}
+              {labels.map((item) => {
+                const pct = (item.index / Math.max(points.length - 1, 1)) * 100;
+                const transform = pct < 4 ? "translateX(0)" : pct > 96 ? "translateX(-100%)" : "translateX(-50%)";
+                return (
+                  <span key={`${item.index}-${item.label}`} style={{ left: `${pct}%`, transform }}>{item.label}</span>
+                );
+              })}
+            </div>
             </div>
           </div>
           {range === "Custom" ? (

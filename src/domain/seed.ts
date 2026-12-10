@@ -1,41 +1,40 @@
+import { paydayDate } from "../../library/src/period.js";
 import { addDays, formatMonth } from "./money";
 import type { StoredRow } from "./types";
 
 type CatalogGroup = { l2: string; items: Array<string> };
 
+/** Same L1/L2 names as `CATEGORIES` (the Freya Ledger sheet). */
 const CATALOG: Record<string, Array<CatalogGroup>> = {
-  Groceries: [
-    { l2: "Dairy", items: ["Fresh Milk 1L", "Eggs 10pcs", "Yogurt"] },
-    { l2: "Produce", items: ["Spinach", "Bananas", "Tomatoes"] },
-    { l2: "Staples", items: ["Rice 5kg", "Cooking oil", "Sugar"] },
-    { l2: "Snacks", items: ["Roasted peanuts", "Crackers"] },
+  Shopping: [
+    { l2: "Groceries", items: ["Fresh Milk 1L", "Eggs 10pcs", "Yogurt", "Spinach", "Bananas", "Rice 5kg", "Cooking oil"] },
+    { l2: "Household", items: ["Dish soap", "Tissue pack", "Cotton shirt", "Socks"] },
   ],
-  Transport: [
-    { l2: "Ride", items: ["Gojek", "GrabBike"] },
-    { l2: "Fuel", items: ["Pertamax"] },
-    { l2: "Transit", items: ["KRL commute"] },
+  Transportation: [
+    { l2: "Gas", items: ["Pertamax"] },
+    { l2: "Toll", items: ["Gojek", "GrabBike"] },
+    { l2: "Maintenance", items: ["KRL commute"] },
   ],
-  Food: [
-    { l2: "Cafe", items: ["Filter coffee", "Butter croissant", "Iced latte"] },
-    { l2: "Restaurant", items: ["Nasi goreng", "Soto", "Bakso", "Padang rice"] },
+  "Food & Beverages": [
+    { l2: "Coffee", items: ["Filter coffee", "Butter croissant", "Iced latte"] },
+    { l2: "Snack", items: ["Roasted peanuts", "Crackers"] },
+    { l2: "Food delivery", items: ["Nasi goreng", "Soto", "Bakso", "Padang rice"] },
   ],
-  Housing: [{ l2: "Rent", items: ["Monthly rent"] }],
-  Utilities: [
-    { l2: "Electric", items: ["PLN bill"] },
+  "Bills & Utilities": [
+    { l2: "Electricity", items: ["PLN bill"] },
     { l2: "Internet", items: ["Home internet"] },
-    { l2: "Phone", items: ["Mobile data"] },
+    { l2: "Pulsa & Data Package", items: ["Mobile data"] },
+    { l2: "Subscription", items: ["Streaming"] },
   ],
   Health: [
-    { l2: "Pharmacy", items: ["Vitamin C", "Paracetamol"] },
-    { l2: "Clinic", items: ["Clinic visit"] },
-  ],
-  Shopping: [
-    { l2: "Clothes", items: ["Cotton shirt", "Socks"] },
-    { l2: "Home", items: ["Dish soap", "Tissue pack"] },
+    { l2: "Body Care", items: ["Clinic visit"] },
+    { l2: "Suplement", items: ["Vitamin C", "Paracetamol"] },
   ],
 };
 
-const EXTRA_CATEGORIES = ["Groceries", "Transport", "Food", "Utilities", "Health", "Shopping"] as const;
+const EXTRA_CATEGORIES = ["Shopping", "Transportation", "Food & Beverages", "Bills & Utilities", "Health"] as const;
+
+const ACCOUNTS = ["cash", "bca", "gopay"] as const;
 
 const COFFEE_NAMES = ["Filter coffee", "Iced latte", "Espresso", "Cold brew", "Cappuccino"] as const;
 
@@ -43,7 +42,8 @@ const MIN_AMOUNT = 20_000;
 
 /**
  * Deterministic sample ledger covering a full year ending on the anchor day.
- * Every day has at least one expense (coffee), amounts stay ≥ 20k, and salary lands on the 25th.
+ * Every day has at least one expense (coffee), amounts stay ≥ 20k, and salary lands on payday.
+ * Payday is the 25th, or the Friday before when the 25th is a weekend.
  */
 export function buildSeed(anchor: string): Array<StoredRow> {
   const rand = mulberry32(hashSeed(anchor));
@@ -55,7 +55,8 @@ export function buildSeed(anchor: string): Array<StoredRow> {
     const day = Number(date.slice(8, 10));
     const month = date.slice(0, 7);
 
-    if (day === 25) {
+    const payday = paydayDate(Number(date.slice(0, 4)), Number(month.slice(5, 7)) - 1).getDate();
+    if (day === payday) {
       const salary = pickSalary(month, rand);
       rows.push(
         blank({
@@ -76,8 +77,8 @@ export function buildSeed(anchor: string): Array<StoredRow> {
           date,
           type: "EXPENSE",
           amount: String(jitter(4_500_000, 0.04, rand)),
-          category_l1: "Housing",
-          category_l2: "Rent",
+        category_l1: "Other Expenses",
+        category_l2: "",
           item_name: "Monthly rent",
           notes: formatMonth(date),
         }),
@@ -93,8 +94,8 @@ export function buildSeed(anchor: string): Array<StoredRow> {
         date,
         type: "EXPENSE",
         amount: String(coffeeAmount),
-        category_l1: "Food",
-        category_l2: "Cafe",
+        category_l1: "Food & Beverages",
+        category_l2: "Coffee",
         item_name: coffeeName,
         notes: "Coffee",
       }),
@@ -145,14 +146,14 @@ export function buildSeed(anchor: string): Array<StoredRow> {
 
     // Occasional utilities mid-month.
     if (day === 6 || day === 12) {
-      const utilGroup = CATALOG.Utilities[day === 6 ? 1 : 0];
+      const utilGroup = CATALOG["Bills & Utilities"][day === 6 ? 1 : 0];
       rows.push(
         blank({
           transaction_id: `seed-util-${date}`,
           date,
           type: "EXPENSE",
           amount: String(jitter(day === 6 ? 389_000 : 450_000 + dayIndex * 137, 0.12, rand)),
-          category_l1: "Utilities",
+          category_l1: "Bills & Utilities",
           category_l2: utilGroup.l2,
           item_name: utilGroup.items[0],
         }),
@@ -175,12 +176,11 @@ function pickSalary(month: string, rand: () => number): number {
 
 function randomExpense(category: string, rand: () => number): number {
   const ranges: Record<string, [number, number]> = {
-    Groceries: [45_000, 420_000],
-    Transport: [22_000, 185_000],
-    Food: [35_000, 280_000],
-    Utilities: [80_000, 640_000],
+    Shopping: [45_000, 420_000],
+    Transportation: [22_000, 185_000],
+    "Food & Beverages": [35_000, 280_000],
+    "Bills & Utilities": [80_000, 640_000],
     Health: [25_000, 450_000],
-    Shopping: [50_000, 1_600_000],
   };
   const [min, max] = ranges[category] ?? [MIN_AMOUNT, 200_000];
   const value = min + Math.floor(rand() * (max - min + 1));
@@ -215,7 +215,7 @@ function blank(partial: Pick<StoredRow, "transaction_id" | "date" | "type" | "am
     category_l2: partial.category_l2 ?? "",
     item_name: partial.item_name ?? "",
     notes: partial.notes ?? "",
-    wallet_id: partial.wallet_id ?? "Main Cash",
+    wallet_id: partial.wallet_id ?? accountFor(partial.transaction_id),
     beneficiary: partial.beneficiary ?? "Self",
   };
 }
@@ -234,6 +234,12 @@ function splitTotal(total: number, parts: number, rand: () => number): Array<num
     return even;
   }
   return amounts;
+}
+
+function accountFor(id: string): (typeof ACCOUNTS)[number] {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {hash = (Math.imul(hash, 31) + id.charCodeAt(i)) | 0;}
+  return ACCOUNTS[(hash >>> 0) % ACCOUNTS.length];
 }
 
 function hashSeed(anchor: string): number {

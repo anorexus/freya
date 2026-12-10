@@ -73,6 +73,84 @@ function formatDate(iso) {
   });
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DATE_STEPS = ["day", "month", "year", "hour", "minute"];
+
+function recentWeekday(text, now = new Date()) {
+  const needle = text.trim().toLowerCase();
+  if (!needle) {return null;}
+  const hits = WEEKDAYS.map((name, index) => ({ name, index })).filter((item) => item.name.toLowerCase().startsWith(needle));
+  if (!hits.length) {return null;}
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let best = null;
+  for (const hit of hits) {
+    const delta = (today.getDay() - hit.index + 7) % 7;
+    const date = new Date(today);
+    date.setDate(today.getDate() - delta);
+    if (!best || delta < best.delta) {best = { date, name: hit.name, delta };}
+  }
+  return best;
+}
+
+function seedDateEdit(iso, time) {
+  const date = dateFromIso(iso);
+  const [hour, minute] = (time || "00:00").split(":");
+  return {
+    segment: "week",
+    week: "",
+    weekName: WEEKDAYS[date.getDay()],
+    day: String(date.getDate()),
+    month: MONTHS[date.getMonth()],
+    year: String(date.getFullYear()),
+    hour,
+    minute,
+    fresh: true,
+    stamp: null,
+  };
+}
+
+function formatDateLabel(iso, time) {
+  const datePart = formatDate(iso);
+  return time ? `${datePart} ${time}` : datePart;
+}
+
+function parseDateLabel(text) {
+  const match = text.trim().match(/^(?:[A-Za-z]{3},?\s+)?(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
+  if (!match) {return null;}
+  const day = Number(match[1]);
+  const month = MONTHS.findIndex((name) => name.toLowerCase() === match[2].toLowerCase());
+  const year = Number(match[3]);
+  if (month < 0) {return null;}
+  const date = new Date(year, month, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) {return null;}
+  let time = "";
+  if (match[4] != null) {
+    const hours = Number(match[4]);
+    const minutes = Number(match[5]);
+    if (hours > 23 || minutes > 59) {return null;}
+    time = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  }
+  return { date: isoFromDate(date), time };
+}
+
+function categoryChoices(categories, query) {
+  const needle = query.trim().toLowerCase();
+  const choices = [];
+  for (const item of categories) {
+    if (!needle || item.l1.toLowerCase().includes(needle)) {choices.push({ l1: item.l1, l2: "" });}
+    if (!needle) {continue;}
+    for (const child of item.l2) {
+      if (child.toLowerCase().includes(needle)) {choices.push({ l1: item.l1, l2: child });}
+    }
+  }
+  return choices;
+}
+
+if (parseDateLabel("Thu, 10 Dec 2026 09:20")?.date !== "2026-12-10" || parseDateLabel("Thu, 5 Dec 2026 09:05")?.date !== "2026-12-05" || recentWeekday("wed", new Date(2026, 11, 10))?.date.getDate() !== 9 || recentWeekday("t", new Date(2026, 11, 10))?.name !== "Thu") {
+  throw new Error("wed lands on the closest Wednesday, today or earlier");
+}
+
 function formatAmount(digits) {
   if (!digits) {return "Rp";}
   return `Rp${Number(digits).toLocaleString("en-US")}`;
@@ -189,8 +267,20 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   dateOpenRef.current = dateOpen;
   const [accountTarget, setAccountTarget] = useState("from");
   const [query, setQuery] = useState("");
+  const [pickIndex, setPickIndex] = useState(0);
+  const [dateEdit, setDateEdit] = useState(null);
+  const [comboId, setComboId] = useState(null);
+  const [comboText, setComboText] = useState("");
+  const [comboIndex, setComboIndex] = useState(0);
   const [openGroups, setOpenGroups] = useState(() => new Set());
   const [draft, setDraft] = useState(() => freshDraft(wallets));
+  const fields = useRef({});
+  const searchRef = useRef(null);
+  const openerKey = useRef("category");
+  const focusKey = useRef("");
+  const dateEditRef = useRef(null);
+  const pageRef = useRef("form");
+  pageRef.current = page;
   const initialRef = useRef(initial);
   initialRef.current = initial;
 
@@ -204,6 +294,18 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       if (event.key !== "Escape") {return;}
       if (dateOpenRef.current) {
         setDateOpen(false);
+        return;
+      }
+      if (dateEditRef.current) {
+        dateEditRef.current = null;
+        setDateEdit(null);
+        return;
+      }
+      if (pageRef.current !== "form") {
+        setQuery("");
+        setPickIndex(0);
+        focusKey.current = openerKey.current;
+        setPage("form");
         return;
       }
       onCloseRef.current?.();
@@ -241,6 +343,22 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     };
   }, [dateOpen]);
 
+  useLayoutEffect(() => {
+    if (page === "category" || page === "account" || page === "beneficiary") {
+      const input = searchRef.current;
+      input?.focus();
+      if (input) {
+        const end = input.value.length;
+        input.setSelectionRange(end, end);
+      }
+      return;
+    }
+    const key = focusKey.current;
+    if (!key) {return;}
+    focusKey.current = "";
+    fields.current[key]?.focus();
+  }, [page]);
+
   useEffect(() => {
     if (!dateOpen) {return undefined;}
     function onPointer(event) {
@@ -267,15 +385,115 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     setDraft((current) => ({ ...current, ...next }));
   }
 
+  function bind(name) {
+    return (node) => { fields.current[name] = node; };
+  }
+
+  function rememberOpener(nextPage, target) {
+    if (nextPage === "account") {
+      openerKey.current = target === "to" ? "to" : (draft.type === "TRANSFER" ? "from" : "account");
+      return;
+    }
+    openerKey.current = nextPage;
+  }
+
   function openPicker(nextPage, target) {
     setQuery("");
+    setPickIndex(0);
     if (target) {setAccountTarget(target);}
+    rememberOpener(nextPage, target);
     setPage(nextPage);
   }
 
-  function back() {
+  function leavePicker(next) {
     setQuery("");
+    setPickIndex(0);
+    focusKey.current = next || openerKey.current;
     setPage("form");
+  }
+
+  function back() {
+    leavePicker();
+  }
+
+  function putDateEdit(next) {
+    dateEditRef.current = next;
+    setDateEdit(next);
+  }
+
+  function stopDate(next) {
+    const edit = dateEditRef.current;
+    dateEditRef.current = null;
+    setDateEdit(null);
+    if (edit && !edit.fresh) {
+      const month = MONTHS.find((name) => name.toLowerCase().startsWith((edit.month || "").toLowerCase()));
+      const parsed = month ? parseDateLabel(`${edit.day} ${month} ${edit.year} ${edit.hour}:${edit.minute}`) : null;
+      if (parsed) {patch({ date: parsed.date, ...(parsed.time ? { time: parsed.time } : {}) });}
+    }
+    if (next) {fields.current[next]?.focus();}
+  }
+
+  function advanceDate(edit) {
+    if (edit.fresh || edit.segment === "week") {
+      const hit = edit.week ? recentWeekday(edit.week) : null;
+      putDateEdit({
+        ...edit,
+        fresh: false,
+        segment: "day",
+        stamp: null,
+        week: "",
+        weekName: hit?.name || edit.weekName,
+        day: hit ? String(hit.date.getDate()) : edit.day,
+        month: hit ? MONTHS[hit.date.getMonth()] : edit.month,
+        year: hit ? String(hit.date.getFullYear()) : edit.year,
+      });
+      return;
+    }
+    let current = edit;
+    if (edit.segment === "month") {
+      const month = MONTHS.find((name) => name.toLowerCase().startsWith(edit.month.toLowerCase()));
+      if (month) {current = { ...edit, month };}
+    }
+    const index = DATE_STEPS.indexOf(current.segment);
+    if (index < 0 || index === DATE_STEPS.length - 1) {
+      stopDate("notes");
+      return;
+    }
+    putDateEdit({ ...current, segment: DATE_STEPS[index + 1], stamp: null });
+  }
+
+  function typeDate(edit, key) {
+    const starting = edit.fresh || (edit.segment === "week" && !edit.week);
+    if (/[a-z]/i.test(key) && (edit.segment === "week" || (starting && edit.segment !== "month"))) {
+      putDateEdit({ ...edit, fresh: false, segment: "week", week: `${edit.fresh ? "" : edit.week}${key.toLowerCase()}` });
+      return;
+    }
+    const segment = starting && /\d/.test(key) ? "day" : edit.segment;
+    if (segment === "week") {return;}
+    const previous = edit.stamp === segment ? edit[segment] : "";
+    const typed = `${previous}${key}`;
+    if (segment === "month") {
+      if (!/[a-z]/i.test(key)) {return;}
+      putDateEdit({ ...edit, fresh: false, segment, stamp: segment, month: typed.slice(0, 3) });
+      return;
+    }
+    if (!/\d/.test(key)) {return;}
+    const limits = { day: 31, hour: 23, minute: 59, year: 9999 };
+    const width = segment === "year" ? 4 : 2;
+    if (typed.length > width || Number(typed) > limits[segment]) {return;}
+    putDateEdit({
+      ...edit,
+      fresh: false,
+      segment,
+      stamp: segment,
+      week: "",
+      weekName: starting ? "" : edit.weekName,
+      [segment]: typed,
+    });
+  }
+
+  function focusField(name) {
+    fields.current[name]?.focus();
   }
 
   const account = wallets.find((wallet) => wallet.id === draft.account) ?? wallets[0];
@@ -290,6 +508,48 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     if (!needle) {return true;}
     return item.l1.toLowerCase().includes(needle) || item.l2.some((child) => child.toLowerCase().includes(needle));
   });
+
+  const pickOptions = page === "category"
+    ? categoryChoices(filteredCategories, query)
+    : page === "account"
+      ? filteredWallets
+      : page === "beneficiary"
+        ? filteredPeople
+        : [];
+  const activePick = pickOptions[Math.min(pickIndex, Math.max(pickOptions.length - 1, 0))] ?? null;
+
+  function takeCategory(choice) {
+    patch({ categoryL1: choice.l1, categoryL2: choice.l2 });
+    leavePicker("account");
+  }
+
+  function takeWallet(wallet) {
+    patch(accountTarget === "to" ? { toAccount: wallet.id } : { account: wallet.id });
+    leavePicker(accountTarget === "to" || draft.type !== "TRANSFER" ? "date" : "to");
+  }
+
+  function takePerson(person) {
+    if (!draft.people.includes(person.id)) {patch({ people: [...draft.people, person.id] });}
+    leavePicker("receipt");
+  }
+
+  function onSearchKey(event) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setPickIndex((index) => Math.min(pickOptions.length - 1, index + 1));
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setPickIndex((index) => Math.max(0, index - 1));
+      return;
+    }
+    if (event.key !== "Enter" || !activePick) {return;}
+    event.preventDefault();
+    if (page === "category") {takeCategory(activePick);}
+    else if (page === "account") {takeWallet(activePick);}
+    else {takePerson(activePick);}
+  }
 
   const titles = {
     form: heading,
@@ -314,6 +574,176 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     if (dialog) {onClose?.();}
   }
 
+  function closeCombo() {
+    setComboId(null);
+    setComboText("");
+    setComboIndex(0);
+  }
+
+  function nameCombo({ id, label, field, placeholder, empty, matches, onPick, next, browse, onBrowse, mark }) {
+    const open = comboId === id;
+    const needle = comboText.trim().toLowerCase();
+    const list = open ? matches.filter((item) => item.name.toLowerCase().includes(needle)).slice(0, 8) : [];
+    const active = list[Math.min(comboIndex, Math.max(list.length - 1, 0))];
+    return (
+      <>
+        <div className="at2-row at2-combo">
+          <span>{label}</span>
+          <label className={`at2-value${empty ? " is-empty" : ""}`}>
+            {mark(active)}
+            <input
+              ref={bind(field)}
+              aria-label={label}
+              role="combobox"
+              aria-expanded={open}
+              aria-autocomplete="list"
+              placeholder={placeholder}
+              value={open ? comboText : placeholder}
+              onFocus={() => {
+                setComboId(id);
+                setComboText("");
+                setComboIndex(0);
+              }}
+              onBlur={closeCombo}
+              onChange={(event) => {
+                setComboId(id);
+                setComboText(event.target.value);
+                setComboIndex(0);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setComboId(id);
+                  setComboIndex((index) => Math.min(list.length - 1, index + 1));
+                  return;
+                }
+                if (event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setComboIndex((index) => Math.max(0, index - 1));
+                  return;
+                }
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  closeCombo();
+                  return;
+                }
+                if (event.key === "Tab" && !event.shiftKey) {
+                  event.preventDefault();
+                  closeCombo();
+                  focusField(next);
+                  return;
+                }
+                if (event.key !== "Enter") {return;}
+                event.preventDefault();
+                if (open && comboText.trim() && active) {onPick(active);}
+                closeCombo();
+                focusField(next);
+              }}
+            />
+            <button type="button" className="at2-combo-more" tabIndex={-1} aria-label={browse} onClick={() => { closeCombo(); onBrowse(); }}>
+              <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
+            </button>
+          </label>
+          {open && list.length ? (
+            <ul className="at2-suggest" role="listbox">
+              {list.map((item, index) => (
+                <li key={item.id || item.name}>
+                  <button
+                    type="button"
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={index === comboIndex}
+                    className={index === comboIndex ? "is-active" : ""}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onPick(item);
+                      closeCombo();
+                    }}
+                  >
+                    {item.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        <div className="at2-rule" />
+      </>
+    );
+  }
+
+  function categoryField() {
+    const matches = categoryChoices(expenseCategories, "").map((choice) => ({
+      ...choice,
+      name: choice.l2 || choice.l1,
+      id: `${choice.l1}/${choice.l2}`,
+    }));
+    const typed = categoryChoices(expenseCategories, comboText).map((choice) => ({
+      ...choice,
+      name: choice.l2 || choice.l1,
+      id: `${choice.l1}/${choice.l2}`,
+    }));
+    return nameCombo({
+      id: "category",
+      label: "Category",
+      field: "category",
+      placeholder: categoryLabel,
+      matches: comboId === "category" && comboText.trim() ? typed : matches,
+      onPick: (choice) => patch({ categoryL1: choice.l1, categoryL2: choice.l2 }),
+      next: "account",
+      browse: "Browse categories",
+      onBrowse: () => openPicker("category"),
+      mark: (active) => {
+        const shown = expenseCategories.find((item) => item.l1 === (active?.l1 || category?.l1)) ?? category;
+        return <CategorySwatch category={shown} />;
+      },
+    });
+  }
+
+  function accountField(target) {
+    const current = target === "to" ? toAccount : account;
+    const id = target === "to" ? "to" : "account";
+    return nameCombo({
+      id,
+      label: target === "to" ? "To" : draft.type === "TRANSFER" ? "From" : "Account",
+      field: id === "to" ? "to" : draft.type === "TRANSFER" ? "from" : "account",
+      placeholder: current?.name || "Account",
+      matches: wallets.map((wallet) => ({ ...wallet, name: wallet.name })),
+      onPick: (wallet) => patch(target === "to" ? { toAccount: wallet.id } : { account: wallet.id }),
+      next: target === "to" || draft.type !== "TRANSFER" ? "date" : "to",
+      browse: "Browse accounts",
+      onBrowse: () => openPicker("account", target),
+      mark: (active) => {
+        const wallet = active || current;
+        return wallet ? <WalletMark id={wallet.id} icon={wallet.icon} color={wallet.color} /> : null;
+      },
+    });
+  }
+
+  function beneficiaryField() {
+    const label = people.length === 0 ? "None" : people.length === 1 ? people[0].name : `${people.length} people`;
+    return nameCombo({
+      id: "beneficiary",
+      label: "Beneficiary*",
+      field: "beneficiary",
+      placeholder: label,
+      empty: people.length === 0,
+      matches: beneficiaries.map((person) => ({ ...person, name: person.name })),
+      onPick: (person) => {
+        if (!draft.people.includes(person.id)) {patch({ people: [...draft.people, person.id] });}
+      },
+      next: "",
+      browse: "Browse beneficiaries",
+      onBrowse: () => openPicker("beneficiary"),
+      mark: () => <PersonMark empty={people.length === 0} />,
+    });
+  }
+
+  const dateLabel = formatDateLabel(draft.date, draft.time);
+  const weekdayHit = dateEdit?.week ? recentWeekday(dateEdit.week) : null;
+  const onClock = dateEdit?.segment === "hour" || dateEdit?.segment === "minute";
+  const clockSuggestion = onClock ? nowTime() : "";
+
   if (dialog && !open) {return null;}
 
   const card = (
@@ -324,6 +754,24 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       aria-labelledby={titleId}
       onSubmit={submit}
       onMouseDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || dialog) {return;}
+        if (dateOpen) {
+          event.preventDefault();
+          setDateOpen(false);
+          fields.current.date?.focus();
+          return;
+        }
+        if (dateEditRef.current) {
+          event.preventDefault();
+          stopDate();
+          return;
+        }
+        if (page !== "form") {
+          event.preventDefault();
+          leavePicker();
+        }
+      }}
     >
       <header className="at2-nav">
         {page === "form" ? (
@@ -355,14 +803,27 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         {page === "form" ? (
           <>
             <div className="at2-types" role="tablist" aria-label="Transaction type">
-              {TYPES.map((type) => (
+              {TYPES.map((type, index) => (
                 <Button
                   key={type.id}
                   variant="secondary"
                   role="tab"
                   icon={type.icon}
+                  tabIndex={draft.type === type.id ? 0 : -1}
                   aria-selected={draft.type === type.id}
                   className={draft.type === type.id ? "at2-type is-on" : "at2-type"}
+                  onKeyDown={(event) => {
+                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {return;}
+                    event.preventDefault();
+                    const next = (index + (event.key === "ArrowRight" ? 1 : TYPES.length - 1)) % TYPES.length;
+                    const chosen = TYPES[next];
+                    patch({
+                      type: chosen.id,
+                      categoryL1: categoryForType(categories, chosen.id),
+                      categoryL2: "",
+                    });
+                    event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
+                  }}
                   onClick={() => {
                     patch({
                       type: type.id,
@@ -401,6 +862,11 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                       const end = input.value.length;
                       requestAnimationFrame(() => input.setSelectionRange(end, end));
                     }}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") {return;}
+                      event.preventDefault();
+                      focusField(draft.type === "TRANSFER" ? "from" : "name");
+                    }}
                   />
                 </span>
                 {draft.amount ? null : <span aria-hidden="true">0</span>}
@@ -412,93 +878,136 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                 <>
                   <label className="at2-title-row">
                     <input
+                      ref={bind("name")}
                       aria-label="Transaction name"
                       placeholder="Transaction name"
                       value={draft.name}
                       onChange={(event) => patch({ name: event.target.value })}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter") {return;}
+                        event.preventDefault();
+                        focusField("category");
+                      }}
                     />
                   </label>
                   <div className="at2-rule" />
                 </>
               )}
 
-              {draft.type === "EXPENSE" ? (
-                <>
-                  <button type="button" className="at2-row" onClick={() => openPicker("category")}>
-                    <span>Category</span>
-                    <span className="at2-value">
-                      <CategorySwatch category={category} />
-                      {categoryLabel}
-                      <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
-                    </span>
-                  </button>
-                  <div className="at2-rule" />
-                </>
-              ) : null}
+              {draft.type === "EXPENSE" ? categoryField() : null}
 
               {draft.type === "TRANSFER" ? (
                 <>
-                  <button type="button" className="at2-row" onClick={() => openPicker("account", "from")}>
-                    <span>From</span>
-                    <span className="at2-value">
-                      {account ? <WalletMark id={account.id} icon={account.icon} color={account.color} /> : null}
-                      {account?.name}
-                      <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
-                    </span>
-                  </button>
-                  <div className="at2-rule" />
-                  <button type="button" className="at2-row" onClick={() => openPicker("account", "to")}>
-                    <span>To</span>
-                    <span className="at2-value">
-                      {toAccount ? <WalletMark id={toAccount.id} icon={toAccount.icon} color={toAccount.color} /> : null}
-                      {toAccount?.name}
-                      <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
-                    </span>
-                  </button>
-                  <div className="at2-rule" />
+                  {accountField("from")}
+                  {accountField("to")}
                 </>
               ) : (
                 <>
-                  {draft.type === "INCOME" ? (
-                    <>
-                      <button type="button" className="at2-row" onClick={() => openPicker("category")}>
-                        <span>Category</span>
-                        <span className="at2-value">
-                          <CategorySwatch category={category} />
-                          {categoryLabel}
-                          <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
-                        </span>
-                      </button>
-                      <div className="at2-rule" />
-                    </>
-                  ) : null}
-                  <button type="button" className="at2-row" onClick={() => openPicker("account", "from")}>
-                    <span>Account</span>
-                    <span className="at2-value">
-                      {account ? <WalletMark id={account.id} icon={account.icon} color={account.color} /> : null}
-                      {account?.name}
-                      <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
-                    </span>
-                  </button>
-                  <div className="at2-rule" />
+                  {draft.type === "INCOME" ? categoryField() : null}
+                  {accountField("from")}
                 </>
               )}
 
-              <div className="at2-date" ref={dateRef}>
-                <button
-                  type="button"
-                  className="at2-row"
-                  aria-expanded={dateOpen}
-                  aria-haspopup="dialog"
-                  onClick={() => setDateOpen((current) => !current)}
-                >
-                  <span>Date</span>
-                  <span className="at2-value">
-                    <Glyph svg={buttonIcons.calendar} className="at2-chevron" />
-                    {draft.time ? `${formatDate(draft.date)} ${draft.time}` : formatDate(draft.date)}
-                    <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
+              <div className="at2-date at2-row at2-combo" ref={dateRef}>
+                <span>Date</span>
+                <label className="at2-value">
+                  <Glyph svg={buttonIcons.calendar} className="at2-chevron" />
+                  <span className="at2-date-bits">
+                    {dateEdit && !dateEdit.fresh && dateEdit.segment !== "week" && !onClock && dateEdit.weekName ? <span style={{ order: 0 }}>{dateEdit.weekName},</span> : null}
+                    {dateEdit && !dateEdit.fresh && dateEdit.segment !== "week"
+                      ? DATE_STEPS.filter((step) => onClock ? step === "hour" || step === "minute" : true).map((step) => step === dateEdit.segment ? null : (
+                        <span key={step} style={{ order: DATE_STEPS.indexOf(step) * 2 }}>
+                          {step === "hour" ? `${dateEdit.hour}:` : step === "minute" && dateEdit.segment === "hour" ? `:${dateEdit.minute}` : dateEdit[step]}
+                        </span>
+                      ))
+                      : null}
+                    <input
+                      style={dateEdit && !dateEdit.fresh && dateEdit.segment !== "week" ? { order: DATE_STEPS.indexOf(dateEdit.segment) * 2 + 1 } : undefined}
+                      ref={bind("date")}
+                      aria-label="Date"
+                      placeholder={dateEdit?.segment === "week" ? "Day" : onClock ? clockSuggestion : ""}
+                      value={dateEdit ? (dateEdit.fresh ? dateLabel : dateEdit.segment === "week" ? dateEdit.week : dateEdit[dateEdit.segment]) : dateLabel}
+                      onFocus={() => {
+                        if (dateEditRef.current) {return;}
+                        putDateEdit(seedDateEdit(draft.date, draft.time));
+                      }}
+                      onBlur={() => stopDate()}
+                      onChange={() => {}}
+                      onKeyDown={(event) => {
+                        const edit = dateEditRef.current;
+                        if (!edit) {return;}
+                        if (event.key === "ArrowDown") {
+                          event.preventDefault();
+                          setDateOpen(true);
+                          return;
+                        }
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          dateEditRef.current = null;
+                          setDateEdit(null);
+                          return;
+                        }
+                        if (event.key === "Backspace") {
+                          event.preventDefault();
+                          putDateEdit({ segment: "week", week: "", weekName: "", day: "", month: "", year: "", hour: "", minute: "", fresh: false, stamp: null });
+                          return;
+                        }
+                        if (event.key === "Tab" && !event.shiftKey) {
+                          event.preventDefault();
+                          if (edit.fresh) {stopDate("notes");}
+                          else {advanceDate(edit);}
+                          return;
+                        }
+                        if (event.key === " " || event.key === "Enter") {
+                          event.preventDefault();
+                          advanceDate(edit);
+                          return;
+                        }
+                        if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) {return;}
+                        event.preventDefault();
+                        typeDate(edit, event.key);
+                      }}
+                    />
                   </span>
-                </button>
+                  <button type="button" className="at2-combo-more" tabIndex={-1} aria-label="Choose date" aria-expanded={dateOpen} onMouseDown={(event) => event.preventDefault()} onClick={() => setDateOpen((current) => !current)}>
+                    <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
+                  </button>
+                </label>
+                {onClock && clockSuggestion ? (
+                  <ul className="at2-suggest" role="listbox">
+                    <li>
+                      <button
+                        type="button"
+                        role="option"
+                        tabIndex={-1}
+                        className="is-active"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          const [hour, minute] = clockSuggestion.split(":");
+                          putDateEdit({ ...dateEdit, hour, minute, segment: "minute", stamp: null });
+                        }}
+                      >
+                        {clockSuggestion}
+                      </button>
+                    </li>
+                  </ul>
+                ) : null}
+                {weekdayHit ? (
+                  <ul className="at2-suggest" role="listbox">
+                    <li>
+                      <button
+                        type="button"
+                        role="option"
+                        tabIndex={-1}
+                        className="is-active"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => advanceDate({ ...dateEdit, week: dateEdit.week })}
+                      >
+                        {formatDateLabel(isoFromDate(weekdayHit.date), dateEdit.minute ? `${dateEdit.hour}:${dateEdit.minute}` : draft.time)}
+                      </button>
+                    </li>
+                  </ul>
+                ) : null}
                 {dateOpen
                   ? createPortal(
                       <div className="at2-date-pop" ref={datePopRef} style={{ top: dateSpot.top, left: dateSpot.left }}>
@@ -522,6 +1031,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               <label className="at2-notes">
                 <span>Notes*</span>
                 <textarea
+                  ref={bind("notes")}
                   placeholder="Put note here"
                   value={draft.notes}
                   onChange={(event) => patch({ notes: event.target.value })}
@@ -531,26 +1041,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               {draft.type === "EXPENSE" ? (
                 <>
                   <div className="at2-rule" />
-                  <button type="button" className="at2-row" onClick={() => openPicker("beneficiary")}>
-                    <span>Beneficiary*</span>
-                    <span className={`at2-value${people.length ? "" : " is-empty"}`}>
-                      <span className="at2-people">
-                        {(people.length ? people.slice(0, 2) : [{ id: "none" }]).map((person) => (
-                          <PersonMark key={person.id} empty={!people.length} />
-                        ))}
-                      </span>
-                      {people.length === 0 ? "None" : people.length === 1 ? people[0].name : `${people.length} people`}
-                      <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
-                    </span>
-                  </button>
-                  <div className="at2-rule" />
-                  <button type="button" className="at2-row" onClick={() => openPicker("receipt")}>
-                    <span>Receipt details*</span>
-                    <span className="at2-value is-empty">
-                      None
-                      <Glyph svg={buttonIcons.arrowRight} className="at2-chevron" />
-                    </span>
-                  </button>
+                  {beneficiaryField()}
                 </>
               ) : null}
             </div>
@@ -567,10 +1058,15 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
           <label className="at2-search">
             <Glyph svg={buttonIcons.searchBasic} />
             <input
+              ref={searchRef}
               type="search"
               placeholder="Search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPickIndex(0);
+              }}
+              onKeyDown={onSearchKey}
             />
             {query ? (
               <button type="button" className="at2-search-clear" aria-label="Clear search" onClick={() => setQuery("")}>
@@ -590,7 +1086,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               return (
                 <div key={item.l1}>
                   {index > 0 ? <div className="at2-rule" /> : null}
-                  <div className="at2-pick is-split">
+                  <div className={`at2-pick is-split${activePick?.l1 === item.l1 && activePick?.l2 === "" ? " is-active" : ""}`}>
                     <button
                       type="button"
                       className="at2-pick-name"
@@ -615,26 +1111,20 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                       type="button"
                       className="at2-pick-radio"
                       aria-label={`Select ${item.l1}`}
-                      onClick={() => {
-                        patch({ categoryL1: item.l1, categoryL2: "" });
-                        back();
-                      }}
+                      onClick={() => takeCategory({ l1: item.l1, l2: "" })}
                     >
                       <Radio state={parentState} />
                     </button>
                   </div>
-                  {open
+                  {(open || (query.trim() && item.l2.some((child) => child.toLowerCase().includes(query.trim().toLowerCase()))))
                     ? item.l2
                         .filter((child) => !query.trim() || child.toLowerCase().includes(query.trim().toLowerCase()) || item.l1.toLowerCase().includes(query.trim().toLowerCase()))
                         .map((child) => (
                           <button
                             key={child}
                             type="button"
-                            className="at2-pick is-child"
-                            onClick={() => {
-                              patch({ categoryL1: item.l1, categoryL2: child });
-                              back();
-                            }}
+                            className={`at2-pick is-child${activePick?.l1 === item.l1 && activePick?.l2 === child ? " is-active" : ""}`}
+                            onClick={() => takeCategory({ l1: item.l1, l2: child })}
                           >
                             <CategorySwatch category={item} large ghost />
                             <span className="at2-pick-name">{child}</span>
@@ -657,11 +1147,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   {index > 0 ? <div className="at2-rule" /> : null}
                   <button
                     type="button"
-                    className="at2-pick"
-                    onClick={() => {
-                      patch(accountTarget === "to" ? { toAccount: wallet.id } : { account: wallet.id });
-                      back();
-                    }}
+                    className={`at2-pick${activePick?.id === wallet.id ? " is-active" : ""}`}
+                    onClick={() => takeWallet(wallet)}
                   >
                     <WalletMark id={wallet.id} icon={wallet.icon} color={wallet.color} />
                     <span className="at2-pick-name">{wallet.name}</span>
@@ -682,7 +1169,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                   {index > 0 ? <div className="at2-rule" /> : null}
                   <button
                     type="button"
-                    className="at2-pick"
+                    className={`at2-pick${activePick?.id === person.id ? " is-active" : ""}`}
                     aria-pressed={selected}
                     onClick={() => {
                       patch({

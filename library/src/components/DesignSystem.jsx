@@ -458,7 +458,7 @@ export function DesignSystem({ onMenu = () => {} }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Add transaction</h3>
-              <p>Expense, income, and transfer each keep their own fields. Category, account, and beneficiary open as pages inside the card. Receipt is only the row for now.</p>
+              <p>Expense, income, and transfer each keep their own fields. Category, account, and beneficiary open as pages inside the card.</p>
             </div>
             <div className="docs-cards is-wide">
               <AddTransactionCardV2 wallets={WALLETS} />

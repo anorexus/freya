@@ -121,7 +121,7 @@
 }
 
 .at2-types .at2-type.is-on {
-  border-color: var(--outline-medium);
+  border-color: var(--outline-low);
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
   box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.24);
   color: var(--typography-title);
@@ -265,10 +265,13 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  gap: 8px;
+  padding: 8px;
 }
 
 .at2-well.is-details {
   gap: 16px;
+  padding: 16px;
 }
 
 .at2-list {
@@ -280,6 +283,140 @@
 .at2-spacer {
   flex: 1;
   min-height: 0;
+}
+
+.at2-well:not(.is-details) {
+  background: var(--background-primary);
+  box-shadow: none;
+}
+
+.at2-well:not(.is-details) .at2-rule {
+  display: none;
+}
+
+.at2-well:not(.is-details) .at2-title-row {
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--background-primary);
+}
+
+.at2-well:not(.is-details) .at2-title-row:focus-within {
+  border-color: var(--outline-low);
+  outline: none;
+}
+
+.at2-well:not(.is-details) .at2-notes {
+  padding: 12px;
+  background: transparent;
+}
+
+.at2-well:not(.is-details) .at2-notes textarea {
+  border: 1px solid transparent;
+}
+
+.at2-well:not(.is-details) .at2-notes textarea:focus {
+  border-color: var(--outline-low);
+  outline: none;
+}
+
+.at2-well:not(.is-details) .at2-row {
+  padding: 12px;
+  background: transparent;
+}
+
+.at2-well:not(.is-details) .at2-row .at2-value {
+  flex: none;
+  width: fit-content;
+  margin-left: auto;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--background-primary);
+}
+
+.at2-well:not(.is-details) .at2-row:focus-visible {
+  outline: none;
+}
+
+.at2-well:not(.is-details) .at2-row:focus-visible .at2-value,
+.at2-well:not(.is-details) .at2-combo:focus-within .at2-value {
+  border-color: var(--outline-low);
+}
+
+.at2-combo {
+  position: relative;
+}
+
+.at2-date-bits {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.at2-date-bits span {
+  color: var(--typography-tertiary);
+}
+
+.at2-combo .at2-value input {
+  width: auto;
+  min-width: 2ch;
+  max-width: 32ch;
+  field-sizing: content;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.at2-combo-more {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.at2-suggest {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% - 4px);
+  right: 12px;
+  width: max-content;
+  max-width: 240px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--outline-low);
+  border-radius: 8px;
+  background: var(--background-primary);
+}
+
+.at2-suggest button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--typography-title);
+  font-family: var(--type-body-l-family);
+  font-size: var(--type-body-l-size);
+  font-weight: var(--type-body-l-weight);
+  line-height: var(--type-body-l-line);
+  text-align: left;
+  cursor: pointer;
+}
+
+.at2-suggest button.is-active {
+  background: var(--background-secondary);
+}
+
+.at2-well:not(.is-details) .at2-title-row input {
+  padding: 0;
 }
 
 .at2-title-row,
@@ -325,6 +462,21 @@
 
 div.at2-row {
   cursor: default;
+}
+
+.at2-row:focus-visible,
+.at2-types .at2-type:focus-visible,
+.at2-pick.is-active {
+  outline: 1px solid var(--outline-medium);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.at2-amount:focus-within,
+.at2-search:focus-within {
+  outline: 1px solid var(--outline-medium);
+  outline-offset: 2px;
+  border-radius: 12px;
 }
 
 .at2-value {

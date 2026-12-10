@@ -187,7 +187,7 @@
 }
 
 .cf2-col.is-on .cf2-expense {
-  border: 1px solid var(--outline-medium);
+  border: 1px solid var(--outline-low);
   box-shadow: none;
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.48));
 }
