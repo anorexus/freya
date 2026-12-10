@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-10 — Friday payday and cashflow ring
+## 2026-12-10 — Friday payday and cashflow ring (0.1.4)
 
 - When the 25th is a weekend, payday is the Friday before, and the next label opens that day.
 - Let the landscape spending card show income against expense, with a savings rate.
