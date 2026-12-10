@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 — Go versions
+
+- A plain Go now bumps the patch version and tags it. The push still waits for a deploy.
+- Net a later opposite-sign line on the same transaction against the first line, so a refund lowers the original spend.
+
 ## 2026-12-10 — Spending trend (0.1.5)
 
 - Draw spending as equal blocks on a step line, with a daily or monthly grain and the period total under the chart.

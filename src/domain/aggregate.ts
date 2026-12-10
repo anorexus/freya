@@ -1,3 +1,4 @@
+import { netSpend } from "../../library/src/expense.js";
 import { monthEnd, shiftMonth } from "./money";
 import type { ParsedRow, Receipt } from "./types";
 
@@ -42,7 +43,7 @@ export function groupReceipts(rows: Array<ParsedRow>): Array<Receipt> {
       type: first.type,
       notes: first.notes,
       lines,
-      total: lines.reduce((sum, line) => sum + Math.abs(line.amount), 0),
+      total: receiptTotal(lines),
       categories,
     });
   }
@@ -78,8 +79,13 @@ export function receiptMatches(receipt: Receipt, query: string): boolean {
 
 export function monthTotals(rows: Array<ParsedRow>, month: string) {
   const inMonth = rows.filter((row) => row.date.startsWith(month) && row.type !== "TRANSFER");
-  const income = sum(inMonth.filter((row) => row.type === "INCOME"));
-  const expense = sum(inMonth.filter((row) => row.type === "EXPENSE"));
+  const spend = netSpend(rows);
+  const income = rows.reduce((total, row, index) => (
+    row.date.startsWith(month) && row.type === "INCOME" ? total + spend[index] : total
+  ), 0);
+  const expense = rows.reduce((total, row, index) => (
+    row.date.startsWith(month) && row.type === "EXPENSE" ? total + spend[index] : total
+  ), 0);
   return {
     income,
     expense,
@@ -109,11 +115,12 @@ export function trailingMonthSeries(rows: Array<ParsedRow>, anchor: string, coun
 
 export function trailingExpenseDays(rows: Array<ParsedRow>, anchor: string, count = 7): Array<DayPoint> {
   const points: Array<DayPoint> = [];
+  const spend = netSpend(rows);
   for (let offset = count - 1; offset >= 0; offset -= 1) {
     const key = addUtcDays(anchor, -offset);
-    const amount = rows
-      .filter((row) => row.date === key && row.type === "EXPENSE")
-      .reduce((total, row) => total + Math.abs(row.amount), 0);
+    const amount = rows.reduce((total, row, index) => (
+      row.date === key && row.type === "EXPENSE" ? total + spend[index] : total
+    ), 0);
     points.push({
       key,
       label: String(Number(key.slice(8, 10))),
@@ -125,16 +132,17 @@ export function trailingExpenseDays(rows: Array<ParsedRow>, anchor: string, coun
 }
 
 export function categoryBreakdown(rows: Array<ParsedRow>, from: string, to: string): Array<CategorySlice> {
-  const expenses = rows.filter((row) => row.type === "EXPENSE" && row.date >= from && row.date <= to);
   const buckets = new Map<string, CategorySlice>();
-  for (const row of expenses) {
+  const spend = netSpend(rows);
+  rows.forEach((row, index) => {
+    const amount = spend[index];
+    if (row.type !== "EXPENSE" || amount <= 0 || row.date < from || row.date > to) {return;}
     const categoryL2 = row.categoryL2 || "—";
     const key = `${row.categoryL1}\u0000${categoryL2}`;
     const current = buckets.get(key);
-    const amount = Math.abs(row.amount);
     if (current) {current.amount += amount;}
     else {buckets.set(key, { categoryL1: row.categoryL1, categoryL2, amount, share: 0 });}
-  }
+  });
   const total = [...buckets.values()].reduce((sum, slice) => sum + slice.amount, 0);
   return [...buckets.values()]
     .map((slice) => ({ ...slice, share: total === 0 ? 0 : slice.amount / total }))
@@ -148,8 +156,9 @@ export function rangeForPreset(preset: "month" | "six" | "all", anchor: string):
   return { from: `${month}-01`, to: monthEnd(month) };
 }
 
-function sum(rows: Array<ParsedRow>): number {
-  return rows.reduce((total, row) => total + Math.abs(row.amount), 0);
+function receiptTotal(lines: Array<ParsedRow>): number {
+  const spend = netSpend(lines);
+  return lines.reduce((sum, line, index) => sum + spend[index], 0);
 }
 
 function addUtcDays(iso: string, delta: number): string {

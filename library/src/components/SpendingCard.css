@@ -183,6 +183,7 @@
 
 .spend-rows {
   flex: none;
+  container: spendrows / inline-size;
 }
 
 .spend-pair {
@@ -194,6 +195,17 @@
 
 .spend-pie path {
   transition: opacity 0.2s ease-out;
+}
+
+.spend-expense-track {
+  fill: none;
+  stroke: var(--background-secondary);
+  pointer-events: none;
+  filter: drop-shadow(var(--liq-glow-bottom-low));
+}
+
+.spend-expense-ring {
+  pointer-events: none;
 }
 
 .spend-row {
@@ -301,6 +313,34 @@
 .spend-rule {
   height: 1px;
   background: var(--background-secondary);
+}
+
+/* One column once the list itself is narrow, including beside the chart. */
+@container spendrows (width < 480px) {
+  .spend-pair {
+    display: contents;
+  }
+
+  .spend-rule {
+    display: none;
+  }
+
+  .spend-row {
+    height: 36px;
+  }
+
+  .spend-biggest .tx-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .spend-biggest .tx-main {
+    flex: 1 1 140px;
+  }
+
+  .spend-biggest .tx-side {
+    margin-left: auto;
+  }
 }
 
 .spend-foot {
@@ -462,19 +502,20 @@
     letter-spacing: var(--type-numeric-m-tracking);
   }
 
-  .spend-pair {
-    grid-template-columns: 1fr;
-    gap: 0;
+  .spend-rule {
+    display: none;
   }
 
   .spend-card.is-landscape .spend-body {
     flex-direction: column;
+    align-items: stretch;
     height: auto;
     padding: 16px 20px;
   }
 
   .spend-card.is-landscape .spend-chart,
   .spend-card.is-landscape .spend-rows {
+    width: 100%;
     padding: 0;
   }
 

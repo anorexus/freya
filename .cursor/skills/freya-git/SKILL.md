@@ -2,8 +2,8 @@
 name: freya-git
 description: >-
   Runs Freya's git jobs. Use when the user says check changes, fetch origin,
-  pull origin, Go, go and deploy, or go deploy. A deploy bumps the patch
-  version, tags it, and pushes the tag with main.
+  pull origin, Go, go and deploy, or go deploy. Go bumps the patch version
+  and tags it. A deploy also pushes main and that tag.
 ---
 
 # Freya git
@@ -15,7 +15,7 @@ description: >-
 - **check changes** — `status -sb` and `diff`. Report only. Do not fetch, commit, or push.
 - **fetch origin** — `git fetch origin`, then say how many commits local `main` is ahead or behind. Do not pull.
 - **pull origin** — `git pull --ff-only origin main` only when the tree is clean. Stop if it would not fast-forward.
-- **Go** — the sequence below. Do not push. Do not bump the version. The Pages site stays unchanged.
+- **Go** — the sequence below, then the version step. Do not push. The Pages site stays unchanged.
 - **Go and deploy** or **go deploy** — the same sequence, then the version step, then push `main` and the new tag. That starts the Pages build. The HTML cache is about 10 minutes.
 
 ## Go sequence
@@ -32,18 +32,19 @@ Afterward, report the branch name, commit subject, and merge result. If you did 
 
 ## Versioning
 
-Only on **go and deploy**, after the merge and before the push. A plain Go does not version.
+On **Go** and on **go and deploy**, after the merge. Skip it when the tree was clean and there was nothing to commit.
 
 The app reads `package.json` `"version"` through Vite as `__APP_VERSION__`. The auth screen shows that number with no leading `v`. Tags look like `v0.1.2`.
 
-1. Read the current version from `package.json`. Bump the patch number: `0.1.2` becomes `0.1.3`. Do not bump major or minor unless the user names that version.
+1. Read the current version from `package.json`. Bump the patch number: `0.1.5` becomes `0.1.6`. Do not bump major or minor unless the user names that version.
 2. Set the same version in `package.json` and in the two root `"version"` fields of `package-lock.json` (the top of the file and `packages[""]`).
-3. Put the version on the changelog entry for this deploy: `## YYYY-MM-DD — Title (0.1.3)`.
-4. Commit that bump on `main` with the message `Release 0.1.3.`
-5. Tag that commit `v0.1.3`. Do not move an existing tag.
-6. Push with `git push origin main` and `git push origin v0.1.3`.
+3. Put the version on the changelog entry for this Go: `## YYYY-MM-DD — Title (0.1.6)`.
+4. Commit that bump on `main` with the message `Release 0.1.6.`
+5. Tag that commit `v0.1.6`. Do not move an existing tag.
 
-Report the version and the tag with the merge result. If the tree was clean and there was nothing to deploy, do not bump.
+A plain **Go** stops there. The tag stays on this machine. **Go and deploy** then pushes with `git push origin main` and `git push origin v0.1.6`.
+
+Report the version and the tag with the merge result.
 
 ## Also
 

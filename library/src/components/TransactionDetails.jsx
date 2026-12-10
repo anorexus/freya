@@ -5,6 +5,7 @@ import { scopeSvg } from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
+import { netSpend } from "../expense.js";
 import { formatRupiah } from "../money.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { Button, buttonIcons } from "./Button.jsx";
@@ -141,7 +142,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const title = row.name && row.name !== categoryName ? row.name : categoryName;
   const account = wallets.find((wallet) => wallet.id === row.wallet_id);
   const people = peopleNames(row.beneficiary);
-  const total = receipt.reduce((sum, line) => sum + (line.amount || 0), 0);
+  const total = netSpend(receipt).reduce((sum, amount) => sum + amount, 0);
   const skus = receipt.length > 1 ? receipt : [];
 
   const section = (

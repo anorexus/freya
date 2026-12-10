@@ -1,4 +1,5 @@
 import { monthStartDay } from "../../src/data/localLedger.ts";
+import { netSpend } from "./expense.js";
 import { activeMonth, periodForMonth, utcDay } from "./period.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -34,19 +35,20 @@ function totalsByDay(transactions, start, end, kind) {
   const expense = new Map();
   const first = startOfDay(start).getTime();
   const last = startOfDay(end).getTime();
-  for (const transaction of transactions) {
-    if (transaction.type === "TRANSFER") {continue;}
+  const spend = netSpend(transactions);
+  transactions.forEach((transaction, index) => {
+    if (transaction.type === "TRANSFER") {return;}
     const day = startOfDay(transaction.date).getTime();
-    if (day < first || day > last) {continue;}
+    if (day < first || day > last) {return;}
     if (kind === "cashflow") {
-      if (transaction.type === "INCOME") {income.set(day, (income.get(day) || 0) + transaction.amount);}
-      if (transaction.type === "EXPENSE") {expense.set(day, (expense.get(day) || 0) + transaction.amount);}
-      continue;
+      if (transaction.type === "INCOME") {income.set(day, (income.get(day) || 0) + spend[index]);}
+      if (transaction.type === "EXPENSE") {expense.set(day, (expense.get(day) || 0) + spend[index]);}
+      return;
     }
-    const amount = signedAmount(transaction, kind);
-    if (amount === 0) {continue;}
+    const amount = transaction.type === "EXPENSE" ? spend[index] : signedAmount(transaction, kind);
+    if (amount === 0) {return;}
     totals.set(day, (totals.get(day) || 0) + amount);
-  }
+  });
   return { totals, income, expense };
 }
 
