@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-10 — Spending trend
+## 2026-12-10 — Spending trend (0.1.5)
 
 - Draw spending as equal blocks on a step line, with a daily or monthly grain and the period total under the chart.
 - Size the add-card date and combo fields to the text they show.
