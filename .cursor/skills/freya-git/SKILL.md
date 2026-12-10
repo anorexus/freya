@@ -3,7 +3,7 @@ name: freya-git
 description: >-
   Runs Freya's git jobs. Use when the user says check changes, fetch origin,
   pull origin, Go, go and deploy, or go deploy. Go bumps the patch version
-  and tags it. A deploy also pushes main and that tag.
+  and tags it. A deploy runs npm ci and the production build, then pushes main and that tag.
 ---
 
 # Freya git
@@ -16,7 +16,7 @@ description: >-
 - **fetch origin** — `git fetch origin`, then say how many commits local `main` is ahead or behind. Do not pull.
 - **pull origin** — `git pull --ff-only origin main` only when the tree is clean. Stop if it would not fast-forward.
 - **Go** — the sequence below, then the version step. Do not push. The Pages site stays unchanged.
-- **Go and deploy** or **go deploy** — the same sequence, then the version step, then push `main` and the new tag. That starts the Pages build. The HTML cache is about 10 minutes.
+- **Go and deploy** or **go deploy** — the same sequence, then the version step, then the Pages check, then push `main` and the new tag. That starts the Pages build. The HTML cache is about 10 minutes.
 
 ## Go sequence
 
@@ -42,7 +42,16 @@ The app reads `package.json` `"version"` through Vite as `__APP_VERSION__`. The 
 4. Commit that bump on `main` with the message `Release 0.1.6.`
 5. Tag that commit `v0.1.6`. Do not move an existing tag.
 
-A plain **Go** stops there. The tag stays on this machine. **Go and deploy** then pushes with `git push origin main` and `git push origin v0.1.6`.
+A plain **Go** stops there. The tag stays on this machine.
+
+## Before a deploy push
+
+**Go and deploy** runs the Pages build on this machine after the tag and before the push. Do not push if either command fails.
+
+1. `npm ci`
+2. `npm run build` (`tsc --noEmit`, then `vite build`)
+
+Then `git push origin main` and `git push origin v0.1.6`. A failed typecheck or a lockfile that `npm ci` rejects stays local until it is fixed and both commands pass.
 
 Report the version and the tag with the merge result.
 

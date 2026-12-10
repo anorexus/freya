@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 — Deploy check
+
+- Run `npm ci` and the production build on this machine before a deploy push.
+- Drop the unused receipt line so `tsc` can finish.
+
 ## 2026-12-10 — Holiday payday (0.1.7)
 
 - Walk the 25th back over weekends and Indonesian national holidays. Christmas 2026 pays on the 24th.

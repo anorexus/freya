@@ -157,8 +157,7 @@ export function rangeForPreset(preset: "month" | "six" | "all", anchor: string):
 }
 
 function receiptTotal(lines: Array<ParsedRow>): number {
-  const spend = netSpend(lines);
-  return lines.reduce((sum, line, index) => sum + spend[index], 0);
+  return netSpend(lines).reduce((sum, amount) => sum + amount, 0);
 }
 
 function addUtcDays(iso: string, delta: number): string {
