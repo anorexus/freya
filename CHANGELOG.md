@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 — Spending trend
+
+- Draw spending as equal blocks on a step line, with a daily or monthly grain and the period total under the chart.
+- Size the add-card date and combo fields to the text they show.
+
 ## 2026-12-10 — Friday payday and cashflow ring (0.1.4)
 
 - When the 25th is a weekend, payday is the Friday before, and the next label opens that day.

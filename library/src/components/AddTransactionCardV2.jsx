@@ -591,6 +591,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
           <span>{label}</span>
           <label className={`at2-value${empty ? " is-empty" : ""}`}>
             {mark(active)}
+            <span className="at2-fit">
+              <span aria-hidden="true">{open ? comboText || placeholder : placeholder || " "}</span>
             <input
               ref={bind(field)}
               aria-label={label}
@@ -640,6 +642,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                 focusField(next);
               }}
             />
+            </span>
             <button type="button" className="at2-combo-more" tabIndex={-1} aria-label={browse} onClick={() => { closeCombo(); onBrowse(); }}>
               <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
             </button>
@@ -740,6 +743,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   }
 
   const dateLabel = formatDateLabel(draft.date, draft.time);
+  const dateValue = dateEdit ? (dateEdit.fresh ? dateLabel : dateEdit.segment === "week" ? dateEdit.week : dateEdit[dateEdit.segment]) : dateLabel;
   const weekdayHit = dateEdit?.week ? recentWeekday(dateEdit.week) : null;
   const onClock = dateEdit?.segment === "hour" || dateEdit?.segment === "minute";
   const clockSuggestion = onClock ? nowTime() : "";
@@ -921,12 +925,13 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                         </span>
                       ))
                       : null}
+                    <span className="at2-fit" style={dateEdit && !dateEdit.fresh && dateEdit.segment !== "week" ? { order: DATE_STEPS.indexOf(dateEdit.segment) * 2 + 1 } : undefined}>
+                      <span aria-hidden="true">{dateValue || dateEdit?.segment === "week" ? dateValue || "Day" : dateValue || " "}</span>
                     <input
-                      style={dateEdit && !dateEdit.fresh && dateEdit.segment !== "week" ? { order: DATE_STEPS.indexOf(dateEdit.segment) * 2 + 1 } : undefined}
                       ref={bind("date")}
                       aria-label="Date"
                       placeholder={dateEdit?.segment === "week" ? "Day" : onClock ? clockSuggestion : ""}
-                      value={dateEdit ? (dateEdit.fresh ? dateLabel : dateEdit.segment === "week" ? dateEdit.week : dateEdit[dateEdit.segment]) : dateLabel}
+                      value={dateValue}
                       onFocus={() => {
                         if (dateEditRef.current) {return;}
                         putDateEdit(seedDateEdit(draft.date, draft.time));
@@ -968,6 +973,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                         typeDate(edit, event.key);
                       }}
                     />
+                    </span>
                   </span>
                   <button type="button" className="at2-combo-more" tabIndex={-1} aria-label="Choose date" aria-expanded={dateOpen} onMouseDown={(event) => event.preventDefault()} onClick={() => setDateOpen((current) => !current)}>
                     <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
