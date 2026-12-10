@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-10 — Deploy check
+## 2026-12-10 — Deploy check (0.1.8)
 
 - Run `npm ci` and the production build on this machine before a deploy push.
 - Drop the unused receipt line so `tsc` can finish.
