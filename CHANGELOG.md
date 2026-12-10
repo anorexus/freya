@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-10 — Go versions
+## 2026-12-10 — Go versions (0.1.6)
 
 - A plain Go now bumps the patch version and tags it. The push still waits for a deploy.
 - Net a later opposite-sign line on the same transaction against the first line, so a refund lowers the original spend.
