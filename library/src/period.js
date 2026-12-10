@@ -1,4 +1,7 @@
+import { useSyncExternalStore } from "react";
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const HOLIDAY_CACHE_KEY = "freya.holidayYears.v1";
 
 export function utcDay(date) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
@@ -12,14 +15,97 @@ function clampDay(startDay) {
   return Math.min(28, Math.max(1, day));
 }
 
-/** Company payday is the 25th, or the Friday before when that date is a weekend. Other start days stay put. */
+// Libur nasional from the SKB 3 Menteri for 2025–2027. Cuti bersama is left to the company.
+// A year missing here is fetched once from Tanggal Merah and kept in localStorage.
+const NATIONAL_HOLIDAYS = new Set([
+  "2025-01-01", "2025-01-27", "2025-01-29", "2025-03-29", "2025-03-31", "2025-04-01",
+  "2025-04-18", "2025-04-20", "2025-05-01", "2025-05-12", "2025-05-29", "2025-06-01",
+  "2025-06-06", "2025-06-27", "2025-08-17", "2025-09-05", "2025-12-25",
+  "2026-01-01", "2026-01-16", "2026-02-17", "2026-03-19", "2026-03-21", "2026-03-22",
+  "2026-04-03", "2026-04-05", "2026-05-01", "2026-05-14", "2026-05-27", "2026-05-31",
+  "2026-06-01", "2026-06-16", "2026-08-17", "2026-08-25", "2026-12-25",
+  "2027-01-01", "2027-01-05", "2027-02-06", "2027-03-08", "2027-03-10", "2027-03-11",
+  "2027-03-26", "2027-03-28", "2027-05-01", "2027-05-06", "2027-05-17", "2027-05-20",
+  "2027-06-01", "2027-06-06", "2027-08-15", "2027-08-17", "2027-12-25", "2027-12-26",
+]);
+
+function isoDay(date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+const EXTRA_HOLIDAYS = new Set();
+const LOADED_YEARS = new Set();
+const holidayListeners = new Set();
+
+function yearIsBundled(year) {
+  const prefix = `${year}-`;
+  for (const day of NATIONAL_HOLIDAYS) {
+    if (day.startsWith(prefix)) {return true;}
+  }
+  return false;
+}
+
+function readHolidayCache() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HOLIDAY_CACHE_KEY));
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function ensureHolidayYear(year) {
+  if (!Number.isInteger(year) || yearIsBundled(year) || LOADED_YEARS.has(year)) {return;}
+  LOADED_YEARS.add(year);
+  const cached = readHolidayCache()[year];
+  if (Array.isArray(cached)) {
+    for (const day of cached) {EXTRA_HOLIDAYS.add(day);}
+    return;
+  }
+  if (typeof fetch !== "function") {return;}
+  fetch(`https://tanggalmerah.upset.dev/api/holidays?year=${year}&type=holiday`)
+    .then((response) => (response.ok ? response.json() : null))
+    .then((body) => {
+      if (!body?.success || !Array.isArray(body.data)) {return;}
+      const dates = body.data
+        .map((row) => row.date)
+        .filter((day) => typeof day === "string" && day.startsWith(`${year}-`));
+      for (const day of dates) {EXTRA_HOLIDAYS.add(day);}
+      try {
+        const cache = readHolidayCache();
+        cache[year] = dates;
+        localStorage.setItem(HOLIDAY_CACHE_KEY, JSON.stringify(cache));
+      } catch {
+        // Private mode keeps the dates for this visit only.
+      }
+      for (const listener of holidayListeners) {listener();}
+    })
+    .catch(() => undefined);
+}
+
+function isDayOff(date) {
+  ensureHolidayYear(date.getFullYear());
+  const weekday = date.getDay();
+  return weekday === 0 || weekday === 6 || NATIONAL_HOLIDAYS.has(isoDay(date)) || EXTRA_HOLIDAYS.has(isoDay(date));
+}
+
+function subscribeHolidays(listener) {
+  holidayListeners.add(listener);
+  return () => holidayListeners.delete(listener);
+}
+
+export function useHolidayYears() {
+  return useSyncExternalStore(subscribeHolidays, () => EXTRA_HOLIDAYS.size, () => EXTRA_HOLIDAYS.size);
+}
+
+/** Company payday is the 25th, walked back over weekends and Indonesian national holidays. Other start days stay put. */
 export function paydayDate(year, monthIndex, startDay = PERIOD_START_DAY) {
   const day = clampDay(startDay);
   const date = new Date(year, monthIndex, day);
   if (day !== PERIOD_START_DAY) {return date;}
-  const weekday = date.getDay();
-  if (weekday === 6) {date.setDate(day - 1);}
-  else if (weekday === 0) {date.setDate(day - 2);}
+  while (isDayOff(date)) {date.setDate(date.getDate() - 1);}
   return date;
 }
 
@@ -61,7 +147,7 @@ export function inLabeledMonth(date, today, startDay = PERIOD_START_DAY) {
 
 /**
  * Default period runs from one payday through the day before the next.
- * The 25th moves to Friday when it falls on Saturday or Sunday.
+ * The 25th walks back over Saturday, Sunday, and Indonesian national holidays.
  * startDay 1 is the calendar month.
  */
 export function liquidityPeriod(today = new Date(), startDay = PERIOD_START_DAY) {
@@ -86,15 +172,20 @@ if (
   december.start.getMonth() !== 10 ||
   december.start.getDate() !== 25 ||
   december.end.getMonth() !== 11 ||
-  december.end.getDate() !== 24
+  december.end.getDate() !== 23
 ) {
-  throw new Error("December period must run 25 Nov through 24 Dec");
+  throw new Error("December 2026 must run 25 Nov through 23 Dec, the day before Christmas payday");
 }
 
+const dec23 = activeMonth(new Date(2026, 11, 23), 25);
 const dec24 = activeMonth(new Date(2026, 11, 24), 25);
-const dec25 = activeMonth(new Date(2026, 11, 25), 25);
-if (dec24.getFullYear() !== 2026 || dec24.getMonth() !== 11 || dec25.getFullYear() !== 2027 || dec25.getMonth() !== 0) {
-  throw new Error("start day 25: the 24th stays in the month that ends that day; the 25th opens the next label");
+if (dec23.getFullYear() !== 2026 || dec23.getMonth() !== 11 || dec24.getFullYear() !== 2027 || dec24.getMonth() !== 0) {
+  throw new Error("Christmas on Friday 25 Dec 2026 pays Thursday 24 Dec and opens the next label that day");
+}
+
+const augustPayday = paydayDate(2026, 7);
+if (augustPayday.getMonth() !== 7 || augustPayday.getDate() !== 24) {
+  throw new Error("Maulid on Tuesday 25 Aug 2026 pays Monday 24 Aug");
 }
 
 const march = periodForMonth(2026, 2, 1);

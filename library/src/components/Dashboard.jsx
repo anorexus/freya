@@ -6,7 +6,7 @@ const NO_PEOPLE = [];
 import { dashboard as dashboardIcon, scopeSvg } from "../assets/iconography/index.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
-import { activeMonth, labeledPeriod } from "../period.js";
+import { activeMonth, labeledPeriod, useHolidayYears } from "../period.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
@@ -76,6 +76,7 @@ export function Dashboard({
   beneficiaries = NO_PEOPLE,
 }) {
   const iconUid = useId().replaceAll(':', "");
+  useHolidayYears();
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
