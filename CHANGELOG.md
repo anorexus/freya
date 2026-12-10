@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 — Holiday payday
+
+- Walk the 25th back over weekends and Indonesian national holidays. Christmas 2026 pays on the 24th.
+- Keep 2025–2027 holidays in the app, and fetch a later year once from Tanggal Merah.
+
 ## 2026-12-10 — Go versions (0.1.6)
 
 - A plain Go now bumps the patch version and tags it. The push still waits for a deploy.

@@ -11,7 +11,7 @@ import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { monthOffsetFor } from "./Dashboard.jsx";
 import { subcategoryName } from "../expense.js";
-import { inLabeledMonth, labeledPeriod } from "../period.js";
+import { inLabeledMonth, labeledPeriod, useHolidayYears } from "../period.js";
 import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
@@ -159,6 +159,7 @@ export function Transactions({
   beneficiaries = NO_PEOPLE,
 }) {
   const iconUid = useId().replaceAll(':', "");
+  useHolidayYears();
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);

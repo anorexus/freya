@@ -11,6 +11,7 @@ import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast } from "./TransactionDetails.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
 import { SegmentBar } from "./SegmentBar.jsx";
+import { useHolidayYears } from "../period.js";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
 import "./Accounts.css";
@@ -62,6 +63,7 @@ export function Accounts({
   beneficiaries = NO_PEOPLE,
 }) {
   const iconUid = useId().replaceAll(':', "");
+  useHolidayYears();
   const [logOpen, setLogOpen] = useState(false);
   const [toast, setToast] = useState(null);
   useEffect(() => {
