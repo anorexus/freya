@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Friday payday and cashflow ring
+
+- When the 25th is a weekend, payday is the Friday before, and the next label opens that day.
+- Let the landscape spending card show income against expense, with a savings rate.
+- Rebuild the add-transaction card and refresh the simulation ledger.
+
 ## 2026-12-10 — Wallet color and search
 
 - Tint wallet marks with the wallet color, and let search fields clear.

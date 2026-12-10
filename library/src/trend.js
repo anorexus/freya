@@ -161,15 +161,16 @@ export function formatCompactRupiah(amount) {
 const octoberCycle = expenseTrend(
   [
     { date: new Date(2026, 8, 25), type: "INCOME", amount: 10 },
+    { date: new Date(2026, 9, 23), type: "INCOME", amount: 7 },
     { date: new Date(2026, 9, 26), type: "INCOME", amount: 99 },
   ],
   "month",
-  new Date(2026, 9, 24),
+  new Date(2026, 9, 22),
   0,
   1,
   "cashflow",
   25,
 );
 if (octoberCycle.points[0]?.weekday !== "Oct" || octoberCycle.points[0]?.amount !== 10) {
-  throw new Error("October cashflow must use 25 Sep–24 Oct, not the calendar month");
+  throw new Error("October cashflow ends the day before Friday payday, 22 Oct");
 }

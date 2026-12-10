@@ -12,6 +12,17 @@ function clampDay(startDay) {
   return Math.min(28, Math.max(1, day));
 }
 
+/** Company payday is the 25th, or the Friday before when that date is a weekend. Other start days stay put. */
+export function paydayDate(year, monthIndex, startDay = PERIOD_START_DAY) {
+  const day = clampDay(startDay);
+  const date = new Date(year, monthIndex, day);
+  if (day !== PERIOD_START_DAY) {return date;}
+  const weekday = date.getDay();
+  if (weekday === 6) {date.setDate(day - 1);}
+  else if (weekday === 0) {date.setDate(day - 2);}
+  return date;
+}
+
 export function periodForMonth(year, monthIndex, startDay = PERIOD_START_DAY) {
   const day = clampDay(startDay);
   if (day === 1) {
@@ -20,15 +31,17 @@ export function periodForMonth(year, monthIndex, startDay = PERIOD_START_DAY) {
       end: new Date(year, monthIndex + 1, 0),
     };
   }
-  return {
-    start: new Date(year, monthIndex - 1, day),
-    end: new Date(year, monthIndex, day - 1),
-  };
+  const payday = paydayDate(year, monthIndex, day);
+  const prev = new Date(year, monthIndex - 1, 1);
+  const start = paydayDate(prev.getFullYear(), prev.getMonth(), day);
+  const end = new Date(payday.getFullYear(), payday.getMonth(), payday.getDate() - 1);
+  return { start, end };
 }
 
 export function activeMonth(now, startDay = PERIOD_START_DAY) {
   const day = clampDay(startDay);
-  const shift = day > 1 && now.getDate() >= day ? 1 : 0;
+  const payday = paydayDate(now.getFullYear(), now.getMonth(), day);
+  const shift = day > 1 && utcDay(now) >= utcDay(payday) ? 1 : 0;
   return new Date(now.getFullYear(), now.getMonth() + shift, 1);
 }
 
@@ -47,7 +60,8 @@ export function inLabeledMonth(date, today, startDay = PERIOD_START_DAY) {
 }
 
 /**
- * Default period is the payday cycle: the 25th runs through the 24th.
+ * Default period runs from one payday through the day before the next.
+ * The 25th moves to Friday when it falls on Saturday or Sunday.
  * startDay 1 is the calendar month.
  */
 export function liquidityPeriod(today = new Date(), startDay = PERIOD_START_DAY) {
@@ -95,4 +109,21 @@ const elapsed = Math.round((utcDay(currentCycle.asOf) - utcDay(currentCycle.star
 const previousEnd = new Date(previousCycle.start.getFullYear(), previousCycle.start.getMonth(), previousCycle.start.getDate() + elapsed - 1);
 if (previousEnd.getMonth() !== 1 || previousEnd.getDate() !== 18 || currentCycle.start.getDate() !== 10) {
   throw new Error("previous cycle ends on the same elapsed day");
+}
+
+const october = periodForMonth(2026, 9);
+const oct22 = activeMonth(new Date(2026, 9, 22));
+const oct23 = activeMonth(new Date(2026, 9, 23));
+if (
+  october.start.getMonth() !== 8 || october.start.getDate() !== 25 ||
+  october.end.getMonth() !== 9 || october.end.getDate() !== 22 ||
+  oct22.getMonth() !== 9 || oct23.getMonth() !== 10
+) {
+  throw new Error("Sunday 25 Oct 2026 pays Friday 23 Oct and opens the next label that day");
+}
+
+const april = periodForMonth(2026, 3);
+const may = periodForMonth(2026, 4);
+if (april.end.getMonth() !== 3 || april.end.getDate() !== 23 || may.start.getMonth() !== 3 || may.start.getDate() !== 24 || may.end.getDate() !== 24) {
+  throw new Error("Saturday 25 Apr pays Friday 24 Apr; Monday 25 May stays the 25th");
 }

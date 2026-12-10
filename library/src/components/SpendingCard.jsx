@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { expenseBreakdown, formatShare, subcategoryBreakdown, subcategoryName } from "../expense.js";
-import { formatRupiah } from "../money.js";
+import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
 import { formatCompactRupiah } from "../trend.js";
 import { Button, buttonIcons } from "./Button.jsx";
@@ -10,6 +10,11 @@ import { TransactionRow } from "./TransactionListCard.jsx";
 import "./CashflowCard.css";
 import "./ExpenseCard.css";
 import "./SpendingCard.css";
+
+const VIEWS = [
+  { id: "expense", label: "Expense", icon: buttonIcons.expense },
+  { id: "cashflow", label: "Cashflow", icon: buttonIcons.transfer },
+];
 
 const OTHERS = "#5D5D5F";
 const PAGE = 8;
@@ -49,10 +54,49 @@ if (Math.abs(used - Math.PI * 2) > 1e-6 || closed.some((span) => span < MIN_SPAN
   throw new Error("slice spans do not close the ring");
 }
 
-function biggestExpense(transactions, today, category, startDay, subcategory) {
+function cashflowSlices(transactions, today, startDay) {
+  let income = 0;
+  let expense = 0;
+  for (const row of transactions) {
+    const date = row.date instanceof Date ? row.date : new Date(row.date);
+    if (Number.isNaN(date.getTime()) || !inLabeledMonth(date, today, startDay)) {continue;}
+    const amount = Math.abs(Number(row.amount) || 0);
+    if (row.type === "INCOME") {income += amount;}
+    else if (row.type === "EXPENSE") {expense += amount;}
+  }
+  return [
+    { name: "Income", amount: income, color: "#00BCD4" },
+    { name: "Expense", amount: expense, color: "#E91E63" },
+  ].filter((slice) => slice.amount > 0).sort((left, right) => right.amount - left.amount);
+}
+
+const flowCheck = cashflowSlices(
+  [
+    { type: "INCOME", date: new Date(2026, 11, 2), amount: 20 },
+    { type: "EXPENSE", date: new Date(2026, 11, 3), amount: 5 },
+    { type: "TRANSFER", date: new Date(2026, 11, 3), amount: 100 },
+  ],
+  new Date(2026, 11, 9),
+  1,
+);
+if (flowCheck.length !== 2 || flowCheck[0].name !== "Income" || flowCheck[0].amount !== 20 || flowCheck[1].amount !== 5) {
+  throw new Error("cashflow slices");
+}
+
+/** Share of income kept. Null when there is no income to divide by. */
+function savingsRate(income, expense) {
+  if (!(income > 0)) {return null;}
+  return (income - expense) / income;
+}
+
+if (savingsRate(20, 5) !== 0.75 || savingsRate(5, 20) !== -3 || savingsRate(0, 5) !== null) {
+  throw new Error("savings rate");
+}
+
+function biggestExpense(transactions, today, category, startDay, subcategory, type = "EXPENSE") {
   let best = null;
   for (const row of transactions) {
-    if (row.type !== "EXPENSE") {continue;}
+    if (row.type !== type) {continue;}
     if (category && row.category_l1 !== category) {continue;}
     if (subcategory && subcategoryName(category, row.category_l2) !== subcategory) {continue;}
     const date = row.date instanceof Date ? row.date : new Date(row.date);
@@ -159,16 +203,22 @@ function wedge(start, end, ring) {
 
 export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, selected = null, selectedSub = null, startDay = 25 }) {
   const parentSummary = expenseBreakdown(transactions, categories, today, startDay);
+  const incomeSummary = expenseBreakdown(transactions, categories, today, startDay, "INCOME");
   const [drill, setDrill] = useState(null);
+  const [incomeOpen, setIncomeOpen] = useState(false);
+  const [view, setView] = useState("expense");
   const drilled = drill ? subcategoryBreakdown(transactions, categories, drill, today, startDay) : null;
   const summary = drilled && drilled.slices.length > 1 ? drilled : parentSummary;
+  const showFlow = landscape && view === "cashflow" && !drill && !incomeOpen;
+  const cashflow = showFlow;
+  const flow = landscape && view === "cashflow" && !drill ? cashflowSlices(transactions, today, startDay) : null;
   const cardRef = useRef(null);
   const [pinned, setPinned] = useState(null);
   const [hover, setHover] = useState(null);
   const tap = useTapDetails();
   const active = shownName(hover, pinned || (drill ? selectedSub : null), tap);
-  const total = summary.total;
-  const ranked = summary.slices;
+  const total = incomeOpen ? incomeSummary.total : flow && !incomeOpen ? flow.reduce((sum, slice) => sum + slice.amount, 0) : summary.total;
+  const ranked = incomeOpen ? incomeSummary.slices : flow && !incomeOpen ? flow : summary.slices;
   const slices = ranked.length <= limit
     ? ranked
     : [
@@ -194,11 +244,29 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const top = arcs[0];
   const hovered = arcs.find((slice) => slice.name === active) ?? null;
   const [page, setPage] = useState(0);
-  const pageCount = Math.max(1, Math.ceil(arcs.length / PAGE));
+  const legend = showFlow
+    ? incomeSummary.slices.map((slice) => ({
+      ...slice,
+      share: incomeSummary.total > 0 ? slice.amount / incomeSummary.total : 0,
+    }))
+    : arcs;
+  const pageCount = Math.max(1, Math.ceil(legend.length / PAGE));
   const safePage = Math.min(page, pageCount - 1);
-  const listed = landscape ? arcs.slice(safePage * PAGE, safePage * PAGE + PAGE) : arcs;
+  const listed = landscape ? legend.slice(safePage * PAGE, safePage * PAGE + PAGE) : arcs;
+  const income = flow?.find((slice) => slice.name === "Income")?.amount ?? 0;
+  const expense = flow?.find((slice) => slice.name === "Expense")?.amount ?? 0;
+  const saved = income - expense;
+  const rate = cashflow ? savingsRate(income, expense) : null;
+  const leadType = landscape && view === "cashflow" && hovered?.name !== "Expense" ? "INCOME" : "EXPENSE";
   const lead = landscape
-    ? biggestExpense(transactions, today, drill || (hovered?.name === "Others" ? null : hovered?.name), startDay, drill ? hovered?.name : null)
+    ? biggestExpense(
+      transactions,
+      today,
+      incomeOpen && hovered && hovered.name !== "Others" ? hovered.name : cashflow ? null : drill || (hovered?.name === "Others" ? null : hovered?.name),
+      startDay,
+      cashflow || incomeOpen ? null : drill ? hovered?.name : null,
+      leadType,
+    )
     : null;
   const parentNames = parentSummary.slices.map((slice) => slice.name).join("\0");
 
@@ -227,7 +295,18 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     if (selected !== name) {onSelect?.(name);}
   }
 
+  function closeIncome() {
+    setIncomeOpen(false);
+    setPinned(null);
+    setHover(null);
+    setPage(0);
+  }
+
   function back() {
+    if (incomeOpen) {
+      closeIncome();
+      return;
+    }
     const name = drill;
     setDrill(null);
     setPinned(null);
@@ -236,7 +315,25 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     if (name && selected === name) {onSelect?.(name);}
   }
 
-  function pick(name) {
+  function pick(name, fromGraph) {
+    if (showFlow) {
+      if (fromGraph && name === "Income" && incomeSummary.slices.length > 0) {
+        setIncomeOpen(true);
+        setPinned(null);
+        setHover(null);
+        setPage(0);
+        return;
+      }
+      reveal(name);
+      return;
+    }
+    if (incomeOpen) {
+      if (name !== "Others") {
+        if (onSelect) {onSelect(name);}
+        else {reveal(name);}
+      }
+      return;
+    }
     if (landscape && !drill && name !== "Others") {
       const next = subcategoryBreakdown(transactions, categories, name, today, startDay);
       if (next.slices.length > 1) {
@@ -260,15 +357,41 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       ref={cardRef}
       className={landscape ? "spend-card is-landscape" : "spend-card"}
       onClick={(event) => {
-        if (event.target.closest("path, .spend-row, .spend-biggest")) {return;}
+        if (event.target.closest("path, .spend-row, .spend-biggest, .spend-tabs")) {return;}
         setPinned(null);
       }}
     >
       <header className="spend-head">
-        {drill ? (
-          <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Back to categories" onClick={back} />
+        {drill || incomeOpen ? (
+          <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label={incomeOpen ? "Back to cashflow" : "Back to categories"} onClick={back} />
         ) : null}
-        <h2>{drill || "Spending by category"}</h2>
+        {landscape && !drill && !incomeOpen ? (
+          <div className="spend-tabs" role="tablist" aria-label="Spending view">
+            {VIEWS.map((item, index) => (
+              <Button
+                key={item.id}
+                variant="secondary"
+                role="tab"
+                icon={item.icon}
+                tabIndex={view === item.id ? 0 : -1}
+                aria-selected={view === item.id}
+                className={view === item.id ? "spend-tab is-on" : "spend-tab"}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {return;}
+                  event.preventDefault();
+                  const next = (index + (event.key === "ArrowRight" ? 1 : VIEWS.length - 1)) % VIEWS.length;
+                  setView(VIEWS[next].id);
+                  event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
+                }}
+                onClick={() => { setView(item.id); closeIncome(); }}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </div>
+        ) : (
+          <h2>{incomeOpen ? "Income" : drill || "Spending by category"}</h2>
+        )}
       </header>
       <div className="spend-inner">
         <div className="spend-body">
@@ -279,7 +402,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             }}
           >
             <div className="spend-pie">
-            <svg viewBox={shape.viewBox} role="img" aria-label={drill ? `${drill} by sub-category, ${month}` : `Spending by category, ${month}`}>
+            <svg viewBox={shape.viewBox} role="img" aria-label={cashflow ? `Savings rate ${rate == null ? "unavailable" : formatShare(rate)} of income, ${month}` : drill ? `${drill} by sub-category, ${month}` : `Spending by category, ${month}`}>
               <defs>
                 {arcs.flatMap((slice) => {
                   const [r, g, b] = rgbUnit(slice.color);
@@ -324,21 +447,37 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     onPointerEnter={() => {
                       if (!tap) {setHover(slice.name);}
                     }}
-                    onClick={() => pick(slice.name)}
+                    onClick={() => pick(slice.name, true)}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter" && event.key !== " ") {return;}
                       event.preventDefault();
-                      pick(slice.name);
+                      pick(slice.name, true);
                     }}
                   />
                 ) : null;
               })}
             </svg>
             <p className="spend-total">
-              <strong>
-                <CopyAmount>{formatRupiah(hovered ? hovered.amount : total)}</CopyAmount>
-              </strong>
-              <span>{hovered ? `${hovered.name} ${formatShare(hovered.share)}` : month}</span>
+              {cashflow && !hovered ? (
+                <strong>{rate == null ? "—" : formatShare(rate)}</strong>
+              ) : (
+                <strong>
+                  <CopyAmount>{formatRupiah(hovered ? hovered.amount : total)}</CopyAmount>
+                </strong>
+              )}
+              <span>
+                {hovered ? (
+                  cashflow && hovered.name === "Income"
+                    ? (rate < 0 ? "Overspent" : `${formatShare(rate)} income left`)
+                    : `${hovered.name} ${formatShare(cashflow && income > 0 ? hovered.amount / income : hovered.share)}${cashflow && income > 0 ? " of income" : ""}`
+                ) : cashflow ? (
+                  <>
+                    Cashflow rate
+                    <br />
+                    {`in ${month}`}
+                  </>
+                ) : month}
+              </span>
             </p>
             </div>
           </div>
@@ -350,11 +489,11 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
           >
             {landscape ? (
               <div className="spend-biggest">
-                <p>Biggest spending</p>
+                <p>{leadType === "INCOME" ? "Biggest income" : "Biggest spending"}</p>
                 {lead ? (
                   <TransactionRow row={lead} iconId={`${uid}-lead`} categories={categories} wallets={wallets} />
                 ) : (
-                  <p className="spend-biggest-empty">No expenses yet</p>
+                  <p className="spend-biggest-empty">{leadType === "INCOME" ? "No income yet" : "No expenses yet"}</p>
                 )}
               </div>
             ) : null}
@@ -377,8 +516,12 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                       <span className="spend-dot" style={{ "--seg": slice.color }} />
                       <span className="spend-meta">
                         <span className="spend-name">{slice.name}</span>
-                        <i />
-                        <span className="spend-share">{formatShare(slice.share)}</span>
+                        {cashflow && slice.name === "Income" ? null : (
+                          <>
+                            <i />
+                            <span className="spend-share">{formatShare(cashflow && income > 0 ? slice.amount / income : slice.share)}</span>
+                          </>
+                        )}
                       </span>
                       <span className="spend-amt">{formatCompactRupiah(slice.amount)}</span>
                     </button>
@@ -398,8 +541,22 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             ) : null}
           </div>
         </div>
-        <footer className="spend-foot">
-          {top ? (
+        {landscape ? null : <footer className="spend-foot">
+          {cashflow ? (
+            rate == null ? (
+              <p>No income this month</p>
+            ) : (
+              <>
+                <Pill className="ex-pill" style={{ "--pill": (rate < 0 ? flow.find((slice) => slice.name === "Expense") : flow.find((slice) => slice.name === "Income"))?.color }}>{rate < 0 ? "Overspent" : "Saved"}</Pill>
+                <p className="cf-note">
+                  of income
+                  <span className="cf-avg">
+                    <CopyAmount>{formatSignedRupiah(saved)}</CopyAmount>
+                  </span>
+                </p>
+              </>
+            )
+          ) : top ? (
             <>
               <Pill className="ex-pill" style={{ "--pill": top.color }}>{top.name}</Pill>
               <p className="cf-note">
@@ -413,7 +570,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
           ) : (
             <p>No expenses yet</p>
           )}
-        </footer>
+        </footer>}
       </div>
     </article>
   );

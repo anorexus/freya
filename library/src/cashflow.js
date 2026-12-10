@@ -1,4 +1,4 @@
-import { activeMonth, labeledPeriod, periodForMonth, utcDay } from "./period.js";
+import { activeMonth, labeledPeriod, paydayDate, periodForMonth, utcDay } from "./period.js";
 
 function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -111,7 +111,7 @@ function weightedExtras(rand) {
 
 /**
  * Full-year sample ledger ending on `today`.
- * Coffee every day, salary on the 25th, ≥1 expense/day, amounts ≥ 20k.
+ * Coffee every day, salary on payday (the 25th, or the Friday before a weekend 25th), ≥1 expense/day, amounts ≥ 20k.
  */
 export function sampleTransactions(today = new Date()) {
   const end = startOfDay(today);
@@ -125,7 +125,7 @@ export function sampleTransactions(today = new Date()) {
     const day = date.getDate();
     const month = date.getMonth();
 
-    if (day === 25) {
+    if (day === paydayDate(date.getFullYear(), month).getDate()) {
       rows.push({
         date: new Date(date),
         type: "INCOME",
