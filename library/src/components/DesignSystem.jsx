@@ -131,21 +131,13 @@ function jump(id) {
 
 function trendV4Preview(today = new Date()) {
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const rows = [];
-  for (let monthOffset = 11; monthOffset >= 1; monthOffset -= 1) {
-    rows.push({
-      date: new Date(end.getFullYear(), end.getMonth() - monthOffset, 15),
-      type: "EXPENSE",
-      amount: -8_000_000,
-      category_l1: "Refund",
-    });
-  }
-  for (let day = 0; day < 7; day += 1) {
-    const date = new Date(end);
-    date.setDate(end.getDate() - day);
-    rows.push({ date, type: "EXPENSE", amount: 250_000, category_l1: "Food" });
-  }
-  return rows;
+  const amounts = [12, 9, 14, 8, 11, 7, 10, 13, 9, 16, 15, 6];
+  return amounts.map((million, index) => {
+    const monthsBack = 11 - index;
+    const date = new Date(end.getFullYear(), end.getMonth() - monthsBack, 15);
+    if (date > end) {date.setTime(end.getTime());}
+    return { date, type: "EXPENSE", amount: million * 1_000_000, category_l1: "Food" };
+  });
 }
 
 function TokenValue({ name, values }) {
@@ -422,8 +414,8 @@ export function DesignSystem({ onMenu = () => {} }) {
           </div>
           <div className="docs-group">
             <div className="docs-head">
-              <h3>Expense trend v4</h3>
-              <p>A signed spending total over a glowing area line, with zero in the middle of the grid. 7D, 1M, 1Y, and MAX set the window. Custom takes a from and to date. A negative total uses the negative fill. A positive total uses the positive fill. Hovering the line shows that point’s date and signed total in a chart tip.</p>
+              <h3>Spending trend v4</h3>
+              <p>Each day or month is an equal block on the same step line as net worth. The headline is the spending in that window. 7D, 1M, 1Y, and MAX set the window. Hovering a block shows that period’s date and amount.</p>
             </div>
             <div className="st4-preview">
               <TrendCardV4 transactions={trendV4Preview()} />

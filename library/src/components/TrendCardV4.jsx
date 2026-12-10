@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { buttonIcons } from "./Button.jsx";
+import { Button, DropMenu, buttonIcons, useDismiss } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
@@ -15,6 +15,10 @@ const RANGES = [
   ["MAX", "All history"],
   ["Custom", "Custom"],
 ];
+const GRAIN = [
+  ["week", "Daily", "7D"],
+  ["month", "Monthly", "1Y"],
+];
 const PLOT = 220;
 
 function startOfDay(date) {
@@ -25,23 +29,40 @@ function dayCount(start, end) {
   return Math.max(1, Math.round((startOfDay(end) - startOfDay(start)) / 86_400_000) + 1);
 }
 
-function axisMax(value) {
-  const padded = Math.max(value * 1.2, 1);
-  const power = 10 ** Math.floor(Math.log10(padded));
-  for (const step of [1, 2, 2.5, 5, 10]) {
-    if (step * power >= padded) {return step * power;}
+function roundPolyline(vertices, radius) {
+  if (vertices.length === 0) {return "";}
+  const parts = [`M ${vertices[0].x} ${vertices[0].y}`];
+  for (let index = 1; index < vertices.length - 1; index += 1) {
+    const prev = vertices[index - 1];
+    const current = vertices[index];
+    const next = vertices[index + 1];
+    const inLen = Math.hypot(current.x - prev.x, current.y - prev.y);
+    const outLen = Math.hypot(next.x - current.x, next.y - current.y);
+    const curve = Math.min(radius, inLen / 2, outLen / 2);
+    if (curve < 0.5 || inLen === 0 || outLen === 0) {
+      parts.push(`L ${current.x} ${current.y}`);
+      continue;
+    }
+    const startX = current.x - ((current.x - prev.x) / inLen) * curve;
+    const startY = current.y - ((current.y - prev.y) / inLen) * curve;
+    const endX = current.x + ((next.x - current.x) / outLen) * curve;
+    const endY = current.y + ((next.y - current.y) / outLen) * curve;
+    parts.push(`L ${startX} ${startY} Q ${current.x} ${current.y} ${endX} ${endY}`);
   }
-  return 10 * power;
+  const last = vertices.at(-1);
+  if (vertices.length > 1) {parts.push(`L ${last.x} ${last.y}`);}
+  return parts.join(" ");
 }
 
-function step(points) {
-  if (points.length === 0) {return "";}
-  let path = `M ${points[0].x} ${points[0].y}`;
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const next = points[index + 1];
-    path += ` H ${next.x} V ${next.y}`;
-  }
-  return path;
+function columns(points, slot, plotH) {
+  const column = slot / 1.5;
+  const inset = (slot - column) / 2;
+  const vertices = points.flatMap((point, index) => {
+    const left = index * slot + inset;
+    return [{ x: left, y: point.y }, { x: left + column, y: point.y }];
+  });
+  const stroke = roundPolyline(vertices, 4);
+  return { area: stroke ? `${stroke} V ${plotH} H ${inset} Z` : "", stroke };
 }
 
 function accumulate(points, invert) {
@@ -131,20 +152,30 @@ function axisLabels(points) {
 }
 
 export function TrendCardV4({ transactions, today = new Date(), focus = today, kind = "expense", detail = "", netWorth }) {
-  const [range, setRange] = useState(kind === "wealth" ? "1Y" : "MAX");
+  const [range, setRange] = useState("1Y");
   const [customStart, setCustomStart] = useState(() => startOfDay(new Date(focus.getFullYear(), focus.getMonth(), focus.getDate() - 29)));
   const [customEnd, setCustomEnd] = useState(() => startOfDay(focus));
   const [plotWidth, setPlotWidth] = useState(0);
+  const [plotHeight, setPlotHeight] = useState(0);
   const [hover, setHover] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const plotRef = useRef(null);
+  const menuRef = useRef(null);
+  useDismiss(menuOpen, menuRef, () => setMenuOpen(false));
   const areaId = useId().replaceAll(':', "");
   const dotId = `${areaId}-dots`;
+  const fadeId = `${areaId}-fade`;
+  const maskId = `${areaId}-mask`;
   const strokeId = `${areaId}-stroke`;
+  const glowId = `${areaId}-glow`;
 
   useLayoutEffect(() => {
     const node = plotRef.current;
     if (!node) {return undefined;}
-    const measure = () => setPlotWidth(node.clientWidth);
+    const measure = () => {
+      setPlotWidth(node.clientWidth);
+      setPlotHeight(node.clientHeight);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
@@ -153,61 +184,84 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
 
   const wealth = kind === "wealth";
   const metric = wealth ? "cashflow" : "expense";
-  const flow = accumulate(seriesFor(transactions, range, focus, customStart, customEnd, metric), !wealth);
+  const series = seriesFor(transactions, range, focus, customStart, customEnd, metric);
+  const flow = wealth
+    ? accumulate(series, false)
+    : series.map((point) => ({ ...point, value: point.amount }));
   const endFlow = flow.at(-1)?.value ?? 0;
   const points = wealth && Number.isFinite(netWorth)
     ? flow.map((point) => ({ ...point, value: netWorth - endFlow + point.value }))
     : flow;
-  const latest = wealth && Number.isFinite(netWorth) ? netWorth : (points.at(-1)?.value ?? 0);
+  const spent = points.reduce((sum, point) => sum + point.value, 0);
+  const latest = wealth && Number.isFinite(netWorth) ? netWorth : (wealth ? (points.at(-1)?.value ?? 0) : spent);
   const baseline = points.at(-2)?.value ?? 0;
   const delta = (points.at(-1)?.value ?? 0) - baseline;
   const rangeChange = (points.at(-1)?.value ?? 0) - (points[0]?.value ?? 0);
   const percent = baseline === 0 ? null : (delta / Math.abs(baseline)) * 100;
   const width = Math.max(plotWidth, 240);
+  const plotH = wealth ? PLOT : Math.max(plotHeight, PLOT);
   const levels = points.map((point) => point.value);
   const useWorth = wealth && Number.isFinite(netWorth);
-  const minLevel = Math.min(...levels, latest);
-  const maxLevel = Math.max(...levels, latest);
+  const minLevel = levels.length ? Math.min(...levels) : 0;
+  const maxLevel = levels.length ? Math.max(...levels) : 1;
   const span = Math.max(maxLevel - minLevel, 1);
   const axisLow = minLevel - span * 0.18;
   const axisHigh = maxLevel + span * 0.18;
-  const scale = useWorth ? 0 : axisMax(Math.max(...levels.map((value) => Math.abs(value)), 1));
-  const ticks = useWorth ? [axisHigh, (axisHigh + axisLow) / 2, axisLow] : [scale, 0, -scale];
-  const yOf = (value) => (useWorth
-    ? ((axisHigh - value) / (axisHigh - axisLow)) * (PLOT - 8) + 4
-    : PLOT / 2 - (value / scale) * (PLOT / 2 - 16));
-  const xOf = (index) => (points.length <= 1 ? width / 2 : (index / (points.length - 1)) * width);
-  const coords = points.map((point, index) => ({ x: xOf(index), y: yOf(point.value) }));
-  const stroke = step(coords);
-  const area = coords.length ? `${stroke} L ${coords.at(-1).x} ${PLOT} L ${coords[0].x} ${PLOT} Z` : "";
+  const ticks = [axisHigh, (axisHigh + axisLow) / 2, axisLow];
+  const yOf = (value) => ((axisHigh - value) / (axisHigh - axisLow)) * (plotH - 8) + 4;
+  const slot = points.length === 0 ? width : width / points.length;
+  const coords = points.map((point, index) => ({ x: (index + 0.5) * slot, y: yOf(point.value) }));
+  const { area, stroke } = columns(coords, slot, plotH);
   const labels = axisLabels(points);
   const caption = RANGES.find(([id]) => id === range)?.[1] ?? "All history";
-  const rose = delta < 0;
-  const tone = latest < 0 ? "var(--fill-negative)" : "var(--fill-positive)";
+  const rose = wealth ? delta < 0 : delta > 0;
   const active = hover == null ? null : points[hover];
   const activeCoord = hover == null ? null : coords[hover];
+  const pickedIndex = hover == null ? points.length - 1 : hover;
+  const picked = points[pickedIndex];
+  const prior = points[pickedIndex - 1];
+  const footChange = !picked || !prior || prior.value === 0 ? null : (picked.value - prior.value) / Math.abs(prior.value);
+  const footRose = (footChange ?? 0) > 0;
+  const grain = range === "1Y" || range === "MAX" ? "month" : "week";
 
   function onPlotMove(event) {
     const node = plotRef.current;
     if (!node || points.length === 0) {return;}
     const x = ((event.clientX - node.getBoundingClientRect().left) / node.clientWidth) * width;
-    let nearest = 0;
-    let distance = Infinity;
-    coords.forEach((coord, index) => {
-      const gap = Math.abs(coord.x - x);
-      if (gap < distance) {
-        distance = gap;
-        nearest = index;
-      }
-    });
+    const nearest = Math.min(points.length - 1, Math.max(0, Math.floor(x / slot)));
     setHover(nearest);
   }
 
   return (
-    <article className="st4">
+    <article className={wealth ? "st4" : "st4 is-spend"}>
       <header className="st4-head">
-        <h2>{wealth ? "Net worth" : "Expense trend"}</h2>
+        <h2>{wealth ? "Net worth" : "Spending trend"}</h2>
         {detail ? <p className="st4-detail">{detail}</p> : null}
+        {wealth ? null : (
+          <div className="fy-drop" ref={menuRef}>
+            <Button variant="dropdown" aria-expanded={menuOpen} onClick={() => setMenuOpen((current) => !current)}>
+              {GRAIN.find(([id]) => id === grain)[1]}
+            </Button>
+            <DropMenu open={menuOpen}>
+              {GRAIN.map(([id, label, next]) => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={id === grain}
+                    onClick={() => {
+                      setRange(next);
+                      setHover(null);
+                      setMenuOpen(false);
+                    }}
+                  >
+                    {label}
+                  </button>
+                </li>
+              ))}
+            </DropMenu>
+          </div>
+        )}
       </header>
       <div className="st4-shell">
         <div className="st4-panel">
@@ -215,7 +269,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
             <p>{wealth ? "Total wealth" : "Total spending"} · {caption}</p>
             <div className="st4-amount">
               <p className="st4-value">
-                <CopyAmount>{useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)}</CopyAmount>
+                <CopyAmount>{wealth ? (useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)) : formatRupiah(latest)}</CopyAmount>
               </p>
               {percent == null ? null : (
                 <Pill tone={rose ? "negative" : "positive"}>
@@ -232,44 +286,53 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
             ) : null}
           </div>
           <div className="st4-chart">
-            <div className="st4-ticks" aria-hidden="true">
-              {ticks.map((tick) => (
-                <span key={tick}>{formatCompactRupiah(tick)}</span>
-              ))}
-            </div>
+            {wealth ? (
+              <div className="st4-ticks" aria-hidden="true">
+                {ticks.map((tick) => (
+                  <span key={tick}>{formatCompactRupiah(tick)}</span>
+                ))}
+              </div>
+            ) : null}
             <div className="st4-plot">
             <div className="st4-stage" ref={plotRef} onMouseMove={onPlotMove} onMouseLeave={() => setHover(null)}>
-              <svg className="st4-svg" viewBox={`0 0 ${width} ${PLOT}`} width={width} height={PLOT} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
+              <svg className="st4-svg" viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
                 <defs>
                   <pattern id={dotId} patternUnits="userSpaceOnUse" width="5" height="5">
-                    <rect width="5" height="5" fill={tone} opacity="0.08" />
-                    <circle cx="2.5" cy="2.5" r="1" fill={tone} opacity="0.5" />
+                    <rect width="5" height="5" fill="var(--fill-primary)" opacity="0.16" />
+                    <circle cx="2.5" cy="2.5" r="1" fill="var(--fill-primary)" />
                   </pattern>
+                  <linearGradient id={fadeId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="white" stopOpacity="0.72" />
+                    <stop offset="100%" stopColor="white" stopOpacity="0" />
+                  </linearGradient>
+                  <mask id={maskId} maskContentUnits="objectBoundingBox">
+                    <rect width="1" height="1" fill={`url(#${fadeId})`} />
+                  </mask>
+                  <filter id={glowId} x="-20%" y="-80%" width="140%" height="260%" colorInterpolationFilters="sRGB">
+                    <feDropShadow dx="0" dy="-1" stdDeviation="2" floodColor="#ffffff" floodOpacity="0.35" />
+                  </filter>
                   <linearGradient id={strokeId} x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor={tone} stopOpacity="0.4" />
-                    <stop offset="100%" stopColor={tone} stopOpacity="1" />
+                    <stop offset="0%" stopColor="var(--fill-primary)" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="var(--fill-primary)" stopOpacity="1" />
                   </linearGradient>
                 </defs>
-                {ticks.map((tick) => (
-                  <line key={tick} x1="0" x2={width} y1={yOf(tick)} y2={yOf(tick)} />
-                ))}
-                <path className="st4-area" d={area} fill={`url(#${dotId})`} />
-                <path className="st4-stroke" d={stroke} stroke={`url(#${strokeId})`} />
+                <path className="st4-area" d={area} fill={`url(#${dotId})`} mask={`url(#${maskId})`} />
+                <path className="st4-stroke" d={stroke} stroke={`url(#${strokeId})`} filter={`url(#${glowId})`} />
               </svg>
               {active && activeCoord ? (
                 <>
                   <span className="st4-guide" style={{ left: `${(activeCoord.x / width) * 100}%` }} />
                   <span
                     className={["st4-pin", activeCoord.y < 88 ? "is-below" : "", activeCoord.x < 120 ? "is-start" : "", activeCoord.x > width - 120 ? "is-end" : ""].filter(Boolean).join(" ")}
-                    style={{ left: `${(activeCoord.x / width) * 100}%`, top: `${(activeCoord.y / PLOT) * 100}%` }}
+                    style={{ left: `${(activeCoord.x / width) * 100}%`, top: `${(activeCoord.y / plotH) * 100}%` }}
                   >
-                    <span className="st4-dot" style={{ background: tone }} />
+                    <span className="st4-dot" style={{ background: "var(--fill-primary)" }} />
                     <span className="st4-pop">
                       <span className="st4-when">{tipDate(active, range)}</span>
                       <span className="st4-pop-row">
-                        <span className="st4-swatch" style={{ background: tone }} />
+                        <span className="st4-swatch" style={{ background: "var(--fill-primary)" }} />
                         <span>{wealth ? "Wealth" : "Spending"}</span>
-                        <CopyAmount>{useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)}</CopyAmount>
+                        <CopyAmount>{wealth ? (useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)) : formatRupiah(active.value)}</CopyAmount>
                       </span>
                     </span>
                   </span>
@@ -278,7 +341,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
             </div>
             <div className="st4-axis">
               {labels.map((item) => {
-                const pct = (item.index / Math.max(points.length - 1, 1)) * 100;
+                const pct = ((item.index + 0.5) / points.length) * 100;
                 const transform = pct < 4 ? "translateX(0)" : pct > 96 ? "translateX(-100%)" : "translateX(-50%)";
                 return (
                   <span key={`${item.index}-${item.label}`} style={{ left: `${pct}%`, transform }}>{item.label}</span>
@@ -299,15 +362,31 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
               </label>
             </div>
           ) : null}
-          <div className="st4-ranges" role="group" aria-label="Range">
-            {RANGES.filter(([id]) => id !== "Custom" && !(wealth && id === "MAX")).map(([id]) => (
-              <button key={id} type="button" className={id === range ? "is-on" : undefined} aria-pressed={id === range} onClick={() => setRange(id)}>
-                {id}
-              </button>
-            ))}
-          </div>
+          {wealth ? (
+            <div className="st4-ranges" role="group" aria-label="Range">
+              {RANGES.filter(([id]) => id !== "Custom" && id !== "MAX").map(([id]) => (
+                <button key={id} type="button" className={id === range ? "is-on" : undefined} aria-pressed={id === range} onClick={() => setRange(id)}>
+                  {id}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
+      {wealth || !picked ? null : (
+        <footer className="st4-foot">
+          {footChange == null ? <Pill>—</Pill> : (
+            <Pill tone={footRose ? "negative" : "positive"}>
+              <span className="pill-arrow" dangerouslySetInnerHTML={{ __html: footRose ? buttonIcons.trendUp : buttonIcons.trendDown }} />
+              {`${Math.abs(Math.round(footChange * 100))}%`}
+            </Pill>
+          )}
+          <p>
+            {`Spending in ${picked.weekday || picked.label}`}
+            <span><CopyAmount>{formatRupiah(picked.value)}</CopyAmount></span>
+          </p>
+        </footer>
+      )}
     </article>
   );
 }
