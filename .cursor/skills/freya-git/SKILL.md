@@ -46,12 +46,12 @@ A plain **Go** stops there. The tag stays on this machine.
 
 ## Before a deploy push
 
-**Go and deploy** runs the Pages build on this machine after the tag and before the push. Do not push if either command fails.
+**Go and deploy** runs the Pages build on this machine after the version commit and before the push. Do not push if the build fails.
 
-1. `npm ci`
-2. `npm run build` (`tsc --noEmit`, then `vite build`)
+1. `npm run build` (`tsc --noEmit`, then `vite build`). This is the step Pages runs after install.
+2. `npm ci` when `package-lock.json` dependencies changed. A locked file while the dev server is running (`EPERM`) is not a lockfile mismatch. The build still has to pass.
 
-Then `git push origin main` and `git push origin v0.1.6`. A failed typecheck or a lockfile that `npm ci` rejects stays local until it is fixed and both commands pass.
+Then `git push origin main` and `git push origin v0.1.6`. A failed typecheck stays local until it is fixed and the build passes. Do not publish the tag until that build passes. If the tag was created and the build then fails, move that unpublished tag onto the fixed commit.
 
 Report the version and the tag with the merge result.
 
