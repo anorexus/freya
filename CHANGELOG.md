@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-10 — Holiday payday
+## 2026-12-10 — Holiday payday (0.1.7)
 
 - Walk the 25th back over weekends and Indonesian national holidays. Christmas 2026 pays on the 24th.
 - Keep 2025–2027 holidays in the app, and fetch a later year once from Tanggal Merah.
