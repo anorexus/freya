@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { expenseBreakdown, formatShare, subcategoryBreakdown, subcategoryName } from "../expense.js";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { expenseBreakdown, formatShare, netSpend, subcategoryBreakdown, subcategoryName } from "../expense.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
 import { formatCompactRupiah } from "../trend.js";
@@ -57,13 +57,13 @@ if (Math.abs(used - Math.PI * 2) > 1e-6 || closed.some((span) => span < MIN_SPAN
 function cashflowSlices(transactions, today, startDay) {
   let income = 0;
   let expense = 0;
-  for (const row of transactions) {
+  const spend = netSpend(transactions);
+  transactions.forEach((row, index) => {
     const date = row.date instanceof Date ? row.date : new Date(row.date);
-    if (Number.isNaN(date.getTime()) || !inLabeledMonth(date, today, startDay)) {continue;}
-    const amount = Math.abs(Number(row.amount) || 0);
-    if (row.type === "INCOME") {income += amount;}
-    else if (row.type === "EXPENSE") {expense += amount;}
-  }
+    if (Number.isNaN(date.getTime()) || !inLabeledMonth(date, today, startDay)) {return;}
+    if (row.type === "INCOME") {income += spend[index];}
+    else if (row.type === "EXPENSE") {expense += spend[index];}
+  });
   return [
     { name: "Income", amount: income, color: "#00BCD4" },
     { name: "Expense", amount: expense, color: "#E91E63" },
@@ -91,6 +91,16 @@ function savingsRate(income, expense) {
 
 if (savingsRate(20, 5) !== 0.75 || savingsRate(5, 20) !== -3 || savingsRate(0, 5) !== null) {
   throw new Error("savings rate");
+}
+
+/** How much of the expense ring to close. Full once expenses reach income. */
+function expenseRing(income, expense) {
+  if (income > 0) {return Math.min(1, expense / income);}
+  return expense > 0 ? 1 : 0;
+}
+
+if (expenseRing(100, 50) !== 0.5 || expenseRing(100, 150) !== 1 || expenseRing(0, 10) !== 1 || expenseRing(0, 0) !== 0) {
+  throw new Error("expense ring");
 }
 
 function biggestExpense(transactions, today, category, startDay, subcategory, type = "EXPENSE") {
@@ -137,25 +147,27 @@ function rgbUnit(hex) {
   const value = Number.parseInt(full, 16);
   return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
+const NEGATIVE = "#E91E63";
 const CX = 208;
 const CY = 208;
 const OUTER = 200;
 const INNER = 136;
 const CORNER = 4;
 
-function ring(full) {
+function ring(full, inset = 0, scale = 1) {
+  const outer = OUTER - inset;
   return {
     cx: CX,
     cy: full ? CX : CY,
-    outer: OUTER,
-    inner: INNER,
+    outer,
+    inner: outer - (OUTER - INNER) * scale,
     sweep: full ? Math.PI * 2 : Math.PI,
     viewBox: full ? "0 0 416 416" : "0 0 416 208",
     filterHeight: full ? 440 : 232,
   };
 }
 
-function wedge(start, end, ring) {
+function wedge(start, end, ring, corner = CORNER) {
   const { cx, cy, outer, inner } = ring;
   const point = (radius, angle) => [cx + radius * Math.cos(angle), cy - radius * Math.sin(angle)];
   const shift = (origin, angle, distance) => {
@@ -167,7 +179,7 @@ function wedge(start, end, ring) {
   const span = start - end;
   if (span <= 0.012) {return "";}
   const thickness = outer - inner;
-  let cr = Math.min(CORNER, thickness / 2 - 0.5);
+  let cr = Math.min(corner, thickness / 2 - 0.5);
   let betaOuter = Math.asin(Math.min(1, cr / (outer - cr)));
   let betaInner = Math.asin(Math.min(1, cr / (inner + cr)));
   if (span <= betaOuter + betaInner + 0.01) {
@@ -201,6 +213,19 @@ function wedge(start, end, ring) {
   ].join(" ");
 }
 
+function annulus(ring) {
+  const { cx, cy, outer, inner } = ring;
+  return [
+    `M ${cx + outer} ${cy}`,
+    `A ${outer} ${outer} 0 1 1 ${cx - outer} ${cy}`,
+    `A ${outer} ${outer} 0 1 1 ${cx + outer} ${cy}`,
+    `M ${cx + inner} ${cy}`,
+    `A ${inner} ${inner} 0 1 0 ${cx - inner} ${cy}`,
+    `A ${inner} ${inner} 0 1 0 ${cx + inner} ${cy}`,
+    "Z",
+  ].join(" ");
+}
+
 export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, selected = null, selectedSub = null, startDay = 25 }) {
   const parentSummary = expenseBreakdown(transactions, categories, today, startDay);
   const incomeSummary = expenseBreakdown(transactions, categories, today, startDay, "INCOME");
@@ -217,8 +242,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const [hover, setHover] = useState(null);
   const tap = useTapDetails();
   const active = shownName(hover, pinned || (drill ? selectedSub : null), tap);
-  const total = incomeOpen ? incomeSummary.total : flow && !incomeOpen ? flow.reduce((sum, slice) => sum + slice.amount, 0) : summary.total;
-  const ranked = incomeOpen ? incomeSummary.slices : flow && !incomeOpen ? flow : summary.slices;
+  const total = incomeOpen || showFlow ? incomeSummary.total : summary.total;
+  const ranked = incomeOpen || showFlow ? incomeSummary.slices : summary.slices;
   const slices = ranked.length <= limit
     ? ranked
     : [
@@ -230,7 +255,26 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
         },
       ];
   const month = today.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-  const shape = ring(landscape);
+  const pieRef = useRef(null);
+  const [pieWidth, setPieWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = pieRef.current;
+    if (!el) {return undefined;}
+    const measure = () => {
+      const width = el.clientWidth;
+      if (width > 0) {setPieWidth(width);}
+    };
+    measure();
+    const frame = requestAnimationFrame(measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, []);
+  const band = showFlow ? (8 * 416) / (pieWidth || 240) : 0;
+  const shape = ring(landscape, Math.min(band * 2, INNER - 48), showFlow ? 0.75 : 1);
   const uid = useId().replaceAll(':', "");
   const spans = sliceSpans(slices.map((slice) => slice.amount), shape.sweep);
   let cursor = (landscape ? Math.PI / 2 : Math.PI) - GAP / 2;
@@ -257,6 +301,13 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const expense = flow?.find((slice) => slice.name === "Expense")?.amount ?? 0;
   const saved = income - expense;
   const rate = cashflow ? savingsRate(income, expense) : null;
+  const expenseRatio = expenseRing(income, expense);
+  const expenseShape = { cx: CX, cy: shape.cy, outer: OUTER, inner: Math.max(1, OUTER - band) };
+  const expenseD = !cashflow || band <= 0 || expenseRatio <= 0
+    ? ""
+    : expenseRatio >= 1
+      ? annulus(expenseShape)
+      : wedge(Math.PI / 2, Math.PI / 2 - expenseRatio * Math.PI * 2, expenseShape, (32 * 416) / (pieWidth || 240));
   const leadType = landscape && view === "cashflow" && hovered?.name !== "Expense" ? "INCOME" : "EXPENSE";
   const lead = landscape
     ? biggestExpense(
@@ -277,7 +328,10 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   useEffect(() => {
     if (!pinned) {return undefined;}
     const close = (event) => {
-      if (!cardRef.current?.contains(event.target)) {setPinned(null);}
+      const target = event.target;
+      if (target instanceof Element && target.closest(".spend-slice, .spend-row")) {return;}
+      setPinned(null);
+      setHover(null);
     };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
@@ -357,8 +411,9 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       ref={cardRef}
       className={landscape ? "spend-card is-landscape" : "spend-card"}
       onClick={(event) => {
-        if (event.target.closest("path, .spend-row, .spend-biggest, .spend-tabs")) {return;}
+        if (event.target.closest(".spend-slice, .spend-row")) {return;}
         setPinned(null);
+        setHover(null);
       }}
     >
       <header className="spend-head">
@@ -401,8 +456,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
               if (!tap && !event.relatedTarget?.closest?.(".spend-biggest")) {setHover(null);}
             }}
           >
-            <div className="spend-pie">
-            <svg viewBox={shape.viewBox} role="img" aria-label={cashflow ? `Savings rate ${rate == null ? "unavailable" : formatShare(rate)} of income, ${month}` : drill ? `${drill} by sub-category, ${month}` : `Spending by category, ${month}`}>
+            <div className="spend-pie" ref={pieRef}>
+            <svg viewBox={shape.viewBox} role="img" aria-label={cashflow ? `Income by category, expenses ${formatShare(expenseRing(income, expense))} of income, ${month}` : drill ? `${drill} by sub-category, ${month}` : `Spending by category, ${month}`}>
               <defs>
                 {arcs.flatMap((slice) => {
                   const [r, g, b] = rgbUnit(slice.color);
@@ -428,12 +483,38 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     </filter>,
                   ];
                 })}
+                {cashflow && band > 0 ? (() => {
+                  const [r, g, b] = rgbUnit(NEGATIVE);
+                  return (
+                    <>
+                      <linearGradient id={`spend-expense-fill-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor={NEGATIVE} stopOpacity="0.48" />
+                        <stop offset="1" stopColor={NEGATIVE} stopOpacity="0.08" />
+                      </linearGradient>
+                      <linearGradient id={`spend-expense-stroke-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor={NEGATIVE} stopOpacity="0.04" />
+                        <stop offset="1" stopColor={NEGATIVE} stopOpacity="0.72" />
+                      </linearGradient>
+                      <filter id={`spend-expense-inset-${uid}`} x="-12" y="-12" width="440" height={shape.filterHeight} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+                        <feFlood floodOpacity="0" result="BackgroundImageFix" />
+                        <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+                        <feOffset dy="2" />
+                        <feGaussianBlur stdDeviation="2" />
+                        <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+                        <feColorMatrix type="matrix" values={`0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 0.24 0`} />
+                        <feBlend in2="shape" />
+                      </filter>
+                    </>
+                  );
+                })() : null}
               </defs>
               {arcs.map((slice) => {
                 const id = slice.name.replaceAll(/\s+/g, "-");
                 return slice.d ? (
                   <path
                     key={slice.name}
+                    className="spend-slice"
                     d={slice.d}
                     fill={`url(#spend-fill-${uid}-${id})`}
                     stroke={`url(#spend-stroke-${uid}-${id})`}
@@ -456,6 +537,26 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   />
                 ) : null;
               })}
+              {cashflow && band > 0 ? (
+                <circle
+                  className="spend-expense-track"
+                  cx={CX}
+                  cy={shape.cy}
+                  r={OUTER - band / 2}
+                  strokeWidth={band}
+                />
+              ) : null}
+              {expenseD ? (
+                <path
+                  className="spend-expense-ring"
+                  d={expenseD}
+                  fill={`url(#spend-expense-fill-${uid})`}
+                  stroke={`url(#spend-expense-stroke-${uid})`}
+                  strokeWidth="1"
+                  filter={`url(#spend-expense-inset-${uid})`}
+                  fillRule={expenseRatio >= 1 ? "evenodd" : undefined}
+                />
+              ) : null}
             </svg>
             <p className="spend-total">
               {cashflow && !hovered ? (

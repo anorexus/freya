@@ -1,16 +1,74 @@
 import { inLabeledMonth } from "./period.js";
 
+function signedAmount(row) {
+  const value = typeof row.signed === "number" ? row.signed : Number(row.amount);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function when(row, index) {
+  const raw = row.date;
+  const time = raw instanceof Date ? raw.getTime() : Date.parse(raw);
+  return Number.isFinite(time) ? time : index;
+}
+
+/** Amount that still counts on each row. A later line on the same id reduces the earliest line when its sign is opposite. Same-direction lines stay separate. */
+export function netSpend(transactions) {
+  const spend = transactions.map((row) => (
+    row.type === "INCOME" || row.type === "EXPENSE" ? Math.abs(signedAmount(row)) : 0
+  ));
+  const groups = new Map();
+  transactions.forEach((row, index) => {
+    const id = row.transaction_id ?? row.transactionId ?? "";
+    if (!id || (row.type !== "INCOME" && row.type !== "EXPENSE")) {return;}
+    const list = groups.get(id);
+    if (list) {list.push(index);}
+    else {groups.set(id, [index]);}
+  });
+  for (const indexes of groups.values()) {
+    if (indexes.length < 2) {continue;}
+    const ordered = [...indexes].sort((a, b) => when(transactions[a], a) - when(transactions[b], b) || a - b);
+    const base = ordered[0];
+    const baseSign = Math.sign(signedAmount(transactions[base]));
+    if (baseSign === 0) {continue;}
+    let pool = 0;
+    for (const index of ordered.slice(1)) {
+      const sign = Math.sign(signedAmount(transactions[index]));
+      if (sign === 0 || sign === baseSign) {continue;}
+      pool += Math.abs(signedAmount(transactions[index]));
+      spend[index] = 0;
+    }
+    spend[base] = Math.max(0, spend[base] - pool);
+  }
+  return spend;
+}
+
+const refundCheck = netSpend([
+  { type: "EXPENSE", amount: 50, signed: -50, transaction_id: "id1", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 25, signed: 25, transaction_id: "id1", date: "2026-12-02" },
+  { type: "EXPENSE", amount: 30, signed: -30, transaction_id: "mix", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 20, signed: -20, transaction_id: "mix", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 10, signed: 10, transaction_id: "mix", date: "2026-12-03" },
+  { type: "EXPENSE", amount: 40, signed: -40, transaction_id: "over", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 60, signed: 60, transaction_id: "over", date: "2026-12-02" },
+  { type: "INCOME", amount: 100, signed: 100, transaction_id: "int", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 10, signed: -10, transaction_id: "int", date: "2026-12-01" },
+]);
+if (refundCheck.join() !== "25,0,20,20,0,0,0,90,0") {throw new Error("refund net");}
+
 export function expenseBreakdown(transactions, categories, today = new Date(), startDay = 25, type = "EXPENSE") {
   const colors = new Map(
     categories.filter((category) => category.type === type).map((category) => [category.l1, category.color]),
   );
   const totals = new Map();
+  const spend = netSpend(transactions);
 
-  for (const transaction of transactions) {
-    if (transaction.type !== type || !inLabeledMonth(transaction.date, today, startDay)) {continue;}
+  transactions.forEach((transaction, index) => {
+    if (transaction.type !== type || !inLabeledMonth(transaction.date, today, startDay)) {return;}
+    const amount = spend[index];
+    if (!amount) {return;}
     const name = transaction.category_l1 || "Other";
-    totals.set(name, (totals.get(name) || 0) + transaction.amount);
-  }
+    totals.set(name, (totals.get(name) || 0) + amount);
+  });
 
   const slices = [...totals.entries()]
     .map(([name, amount]) => ({
@@ -74,12 +132,13 @@ export function subcategoryBreakdown(transactions, categories, parent, today = n
   const base = parentCategory?.color || "#9e9e9e";
   const totals = new Map();
 
-  for (const transaction of transactions) {
-    if (transaction.type !== "EXPENSE" || !inLabeledMonth(transaction.date, today, startDay)) {continue;}
-    if ((transaction.category_l1 || "Other") !== parent) {continue;}
+  const spend = netSpend(transactions);
+  transactions.forEach((transaction, index) => {
+    if (!spend[index] || !inLabeledMonth(transaction.date, today, startDay)) {return;}
+    if ((transaction.category_l1 || "Other") !== parent) {return;}
     const name = subcategoryName(parent, transaction.category_l2);
-    totals.set(name, (totals.get(name) || 0) + transaction.amount);
-  }
+    totals.set(name, (totals.get(name) || 0) + spend[index]);
+  });
 
   const ranked = [...totals.entries()].sort((a, b) => b[1] - a[1]);
   const slices = ranked.map(([name, amount], index) => ({

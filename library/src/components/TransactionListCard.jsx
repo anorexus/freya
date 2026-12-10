@@ -6,6 +6,7 @@ import { user as userIcon } from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
+import { netSpend } from "../expense.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
 import { accountMarkSvg } from "./accountMark.js";
@@ -77,7 +78,10 @@ function formatStamp(date, time = "") {
 }
 
 function rowsFor(transactions, today, limit, startDay) {
+  const spend = netSpend(transactions);
   const rows = transactions
+    .map((row, index) => ({ ...row, spent: spend[index] }))
+    .filter((row) => row.spent > 0)
     .filter((row) => inLabeledMonth(row.date, today, startDay))
     .filter((row) => row.type === "INCOME" || row.type === "EXPENSE")
     .sort((a, b) => b.date - a.date || b.amount - a.amount);
@@ -108,8 +112,8 @@ function groupsFor(rows) {
       groups.push(group);
     }
     group.rows.push(row);
-    if (row.type === "EXPENSE") {group.spent += row.amount;}
-    if (row.type === "INCOME") {group.income += row.amount;}
+    if (row.type === "EXPENSE") {group.spent += row.spent ?? row.amount;}
+    if (row.type === "INCOME") {group.income += row.spent ?? row.amount;}
   });
   return groups;
 }
@@ -175,7 +179,7 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
       <span className="tx-side">
         <span className="tx-figures">
           <span className={credit ? "tx-amount is-credit" : "tx-amount"}>
-            {credit ? formatSignedRupiah(row.amount) : formatRupiah(row.amount)}
+            {credit ? formatSignedRupiah(row.spent ?? row.amount) : formatRupiah(row.spent ?? row.amount)}
           </span>
           {account ? (
             <span className="tx-account">
