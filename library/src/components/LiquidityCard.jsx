@@ -45,7 +45,7 @@ export function LiquidityCard({ wallets, periodStartDay = PERIOD_START_DAY, toda
         <div className="liq-amount">
           <div className="liq-balance">
             <p className="liq-amount-label">{amountLabel}</p>
-            <p className="liq-amount-value"><CopyAmount>{formatRupiah(total)}</CopyAmount></p>
+            <p className="liq-amount-value"><CopyAmount odometer>{formatRupiah(total)}</CopyAmount></p>
           </div>
           <div className="liq-timeline">
             <div className="liq-dates">

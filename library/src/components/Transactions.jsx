@@ -329,11 +329,7 @@ export function Transactions({
         </div>
         <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} startDay={startDay} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />
       </div>
-      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={async (draft) => {
-        const adding = !editDraft;
-        await onSave?.(draft);
-        if (adding) {setToast("Added !");}
-      }} />
+      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={(draft) => onSave?.(draft)} />
       <TransactionDetails
         row={detail}
         lines={linesFor(detail, transactions)}

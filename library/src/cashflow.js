@@ -48,7 +48,6 @@ export function cashflowSummary(transactions, today = new Date(), includeTransfe
   const previous = sumWindow(transactions, previousStart, previousEnd, includeTransfers);
   const net = current.income - current.expense;
   const previousNet = previous.income - previous.expense;
-  const flow = current.income + current.expense;
 
   return {
     income: current.income,
@@ -56,7 +55,6 @@ export function cashflowSummary(transactions, today = new Date(), includeTransfe
     net,
     daysElapsed,
     averageSpend: daysElapsed === 0 ? 0 : current.expense / daysElapsed,
-    incomeShare: flow === 0 ? 0 : current.income / flow,
     trend: previousNet === 0 ? null : (net - previousNet) / Math.abs(previousNet),
   };
 }

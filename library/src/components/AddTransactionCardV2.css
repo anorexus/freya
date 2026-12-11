@@ -88,6 +88,47 @@
   height: 16px;
 }
 
+.at2-wave {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--background-primary);
+}
+
+.at2-record {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 100%;
+  padding: 32px 24px 16px;
+  background: var(--background-primary);
+  color: var(--typography-title);
+}
+
+.at2-record-copy h2 {
+  margin: 0 0 8px;
+  font-family: var(--type-title-l-family);
+  font-size: var(--type-title-l-size);
+  font-weight: var(--type-title-l-weight);
+  line-height: var(--type-title-l-line);
+}
+
+.at2-record-copy p {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--typography-tertiary);
+  font-family: var(--type-body-m-family);
+  font-size: var(--type-body-m-size);
+  line-height: var(--type-body-m-line);
+}
+
 .at2-shell {
   display: flex;
   flex: 1;
@@ -180,6 +221,7 @@
   font-size: var(--type-numeric-xxl-size);
   font-weight: var(--type-numeric-xxl-weight);
   line-height: var(--type-numeric-xxl-line);
+  font-variant-numeric: tabular-nums;
 }
 
 .at2-amount label.is-filled {
@@ -215,16 +257,6 @@
   height: 32px;
 }
 
-.at2-amount-fit {
-  position: relative;
-  display: inline-block;
-}
-
-.at2-amount-fit > span {
-  visibility: hidden;
-  white-space: pre;
-}
-
 .at2-amount input {
   position: absolute;
   inset: 0;
@@ -236,7 +268,7 @@
   padding: 0;
   appearance: none;
   background: transparent;
-  color: inherit;
+  color: transparent;
   font: inherit;
   line-height: inherit;
   text-align: left;

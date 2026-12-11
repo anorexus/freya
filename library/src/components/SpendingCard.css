@@ -98,7 +98,7 @@
   flex-direction: column;
   gap: 16px;
   min-height: 0;
-  padding: 16px 20px 8px;
+  padding: 16px 20px;
   border-radius: 12px;
   overflow: hidden;
   background: var(--background-primary);
@@ -193,9 +193,6 @@
   padding: 10px 0;
 }
 
-.spend-pie path {
-  transition: opacity 0.2s ease-out;
-}
 
 .spend-empty-ring {
   pointer-events: none;
@@ -384,7 +381,7 @@
   flex-direction: row;
   align-items: center;
   gap: 16px;
-  height: 413px;
+  height: 440px;
 }
 
 .spend-card.is-landscape .spend-chart {

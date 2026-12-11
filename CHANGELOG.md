@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Health and odometer
+
+- Add a financial health card, and roll amounts with an odometer.
+- Wait for a save to finish before treating it as done. The add card uses a distortion wave.
+- Set the site theme color to `#18181A`.
+
 ## 2026-12-11 — Surplus amount (0.1.13)
 
 - Show the surplus or deficit amount beside the cashflow rate.

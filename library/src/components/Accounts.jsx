@@ -150,10 +150,7 @@ export function Accounts({
         beneficiaries={beneficiaries}
         heading="Add transaction"
         onClose={() => setLogOpen(false)}
-        onSave={async (draft) => {
-          await onSave?.(draft);
-          setToast("Added !");
-        }}
+        onSave={(draft) => onSave?.(draft)}
       />
       {toast ? <ActionToast onDone={() => setToast(null)}>{toast}</ActionToast> : null}
     </main>

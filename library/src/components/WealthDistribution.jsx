@@ -65,11 +65,11 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                     const gid = sliceId(slice.id);
                     return (
                       <g key={slice.id}>
-                        <linearGradient id={`wealth-fill-${uid}-${gid}`} x1="0" y1="0" x2="0" y2="1">
+                        <linearGradient id={`wealth-fill-${uid}-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="416">
                           <stop offset="0" stopColor={slice.color} stopOpacity="0.48" />
                           <stop offset="1" stopColor={slice.color} stopOpacity="0.08" />
                         </linearGradient>
-                        <linearGradient id={`wealth-stroke-${uid}-${gid}`} x1="0" y1="0" x2="0" y2="1">
+                        <linearGradient id={`wealth-stroke-${uid}-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="416">
                           <stop offset="0" stopColor={slice.color} stopOpacity="0.04" />
                           <stop offset="1" stopColor={slice.color} stopOpacity="0.72" />
                         </linearGradient>
@@ -107,7 +107,7 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                 ))}
               </svg>
               <p className="spend-total">
-                <strong><CopyAmount>{formatRupiah(shown ? shown.balance : total)}</CopyAmount></strong>
+                <strong><CopyAmount odometer>{formatRupiah(shown ? shown.balance : total)}</CopyAmount></strong>
                 <span>{shown ? `${shown.name} ${formatShare(shown.share)}` : "Net worth"}</span>
               </p>
             </div>

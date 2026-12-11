@@ -8,7 +8,9 @@ import gopayMark from "../assets/wallets/gopay.png";
 import { scopeSvg } from "../assets/iconography/index.js";
 import { categoryMark } from "./TransactionListCard.jsx";
 import { accountMarkSvg } from "./accountMark.js";
+import { DistortionWave } from "distortion-waves";
 import { Button, buttonIcons } from "./Button.jsx";
+import { Odometer } from "./Odometer.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
 
@@ -258,6 +260,11 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   walletsRef.current = wallets;
   categoriesRef.current = categories;
   const [page, setPage] = useState("form");
+  const [phase, setPhase] = useState("form");
+  const [revealed, setRevealed] = useState(false);
+  const phaseRef = useRef("form");
+  phaseRef.current = phase;
+  const saveRef = useRef(null);
   const [dateOpen, setDateOpen] = useState(false);
   const [dateSpot, setDateSpot] = useState({ top: 0, left: 0 });
   const dateRef = useRef(null);
@@ -290,8 +297,10 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     setDateOpen(false);
     setQuery("");
     setDraft(initialRef.current ?? freshDraft(walletsRef.current, categoriesRef.current));
+    setPhase("form");
+    setRevealed(false);
     function onKey(event) {
-      if (event.key !== "Escape") {return;}
+      if (event.key !== "Escape" || phaseRef.current !== "form") {return;}
       if (dateOpenRef.current) {
         setDateOpen(false);
         return;
@@ -563,15 +572,33 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     event.preventDefault();
     const picked = beneficiaries.filter((person) => draft.people.includes(person.id)).map((person) => person.name);
     const transfer = draft.type === "TRANSFER";
-    onSave?.({
+    const payload = {
       ...draft,
       categoryL1: transfer ? categoryForType(categories, "TRANSFER") : draft.categoryL1,
       categoryL2: transfer ? "" : draft.categoryL2,
       fromName: account?.name ?? "",
       toName: toAccount?.name ?? "",
       people: picked,
+    };
+    if (initial?.transactionId) {
+      onSave?.(payload);
+      if (dialog) {onClose?.();}
+      return;
+    }
+    if (phase !== "form") {return;}
+    setPhase("wait");
+    setRevealed(true);
+    Promise.resolve(onSave?.(payload)).then((saved) => {
+      if (saved === false) {
+        setRevealed(false);
+        setPhase("form");
+        return;
+      }
+      setPhase("done");
+    }).catch(() => {
+      setRevealed(false);
+      setPhase("form");
     });
-    if (dialog) {onClose?.();}
   }
 
   function closeCombo() {
@@ -757,6 +784,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       aria-modal={dialog ? "true" : undefined}
       aria-labelledby={titleId}
       onSubmit={submit}
+      aria-busy={phase !== "form"}
       onMouseDown={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || dialog) {return;}
@@ -777,6 +805,28 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         }
       }}
     >
+      <DistortionWave
+        className="at2-wave"
+        revealed={revealed}
+        source={saveRef}
+        appearance="dark"
+        palette="#009688"
+        revealedContent={(
+          <div className="at2-record" role="status" aria-live="polite" aria-busy={phase !== "done"}>
+            <div className="at2-record-copy">
+              <h2>{phase === "done" ? "Added" : "Recording"}</h2>
+              <p>
+                {phase === "done"
+                  ? `${draft.name?.trim() || draft.categoryL1 || "This transaction"} is in the ledger.`
+                  : "Freya is writing this line. It stays here until the ledger shows it."}
+              </p>
+            </div>
+            {phase === "done" ? (
+              <Button variant="primary" type="button" onClick={() => onClose?.()}>Done</Button>
+            ) : null}
+          </div>
+        )}
+      >
       <header className="at2-nav">
         {page === "form" ? (
           <h2 id={titleId}>{titles.form}</h2>
@@ -845,7 +895,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               <span>Transaction amount</span>
               <label className={draft.amount ? "is-filled" : ""}>
                 <span className="at2-amount-fit">
-                  <span aria-hidden="true">{formatAmount(draft.amount)}</span>
+                  <span className="at2-amount-ghost" aria-hidden="true">{formatAmount(draft.amount)}</span>
+                  <Odometer text={formatAmount(draft.amount)} />
                   <input
                     ref={amountRef}
                     inputMode="numeric"
@@ -1052,8 +1103,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               ) : null}
             </div>
 
-            <div className="at2-footer">
-              <Button variant="primary" icon={buttonIcons.add} className="at2-save" type="submit">
+            <div className="at2-footer" ref={saveRef}>
+              <Button variant="primary" icon={buttonIcons.add} className="at2-save" type="submit" disabled={phase !== "form"}>
                 {heading === "Edit transaction" ? "Save" : "Add transaction"}
               </Button>
             </div>
@@ -1209,13 +1260,14 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
           </div>
         ) : null}
       </div>
+      </DistortionWave>
     </form>
   );
 
   if (!dialog) {return card;}
 
   return (
-    <div className="at2-overlay" onMouseDown={onClose}>
+    <div className="at2-overlay" onMouseDown={() => { if (phase === "form") {onClose?.();} }}>
       {card}
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 
 /** @type {{ id: string, name: string }[]} */
@@ -84,6 +84,22 @@ export function Dashboard({
   useHolidayYears();
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthChosen, setMonthChosen] = useState(false);
+  const skipPillReplay = useRef(true);
+  useEffect(() => {
+    if (skipPillReplay.current) {
+      skipPillReplay.current = false;
+      return;
+    }
+    const root = document.querySelector("main.dash");
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
+    // A finished CSS animation does not replay when the month text changes.
+    root.querySelectorAll(".pill").forEach((node) => {
+      node.getAnimations().forEach((anim) => anim.cancel());
+      node.style.animation = "none";
+      void node.offsetWidth;
+      node.style.animation = "pill-in 0.4s ease-out both";
+    });
+  }, [monthOffset]);
   const [logOpen, setLogOpen] = useState(false);
   const [editDraft, setEditDraft] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -189,11 +205,7 @@ export function Dashboard({
           />
         </section>
       </div>
-      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={async (draft) => {
-        const adding = !editDraft;
-        await onSave?.(draft);
-        if (adding) {setToast("Added !");}
-      }} />
+      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={(draft) => onSave?.(draft)} />
       <TransactionDetails
         row={detail}
         lines={linesFor(detail, transactions)}

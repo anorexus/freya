@@ -9,6 +9,7 @@ import { DatePickerCard } from "./DatePickerCard.jsx";
 import { CashflowCard } from "./CashflowCard.jsx";
 import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
+import { FinancialHealthCard } from "./FinancialHealthCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
@@ -364,6 +365,7 @@ export function DesignSystem({ onMenu = () => {} }) {
             <div className="docs-cards">
               <LiquidityCard wallets={WALLETS} />
               <CashflowCard transactions={sampleTransactions()} />
+              <FinancialHealthCard wallets={WALLETS} transactions={sampleTransactions()} />
               <ExpenseCard transactions={sampleTransactions()} categories={CATEGORIES} />
             </div>
           </div>

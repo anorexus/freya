@@ -34,7 +34,7 @@ export function ExpenseCard({ transactions, categories, today = new Date(), star
         <div className="liq-amount">
           <div className="liq-balance">
             <p className="liq-amount-label">Expenses so far</p>
-            <p className="liq-amount-value"><CopyAmount>{formatRupiah(summary.total)}</CopyAmount></p>
+            <p className="liq-amount-value"><CopyAmount odometer>{formatRupiah(summary.total)}</CopyAmount></p>
           </div>
           <div className="cf-timeline">
             <div className="ex-spacer" aria-hidden="true" />
@@ -54,7 +54,7 @@ export function ExpenseCard({ transactions, categories, today = new Date(), star
                 {top.name}
               </Pill>
               <p className="cf-note">
-                Top category with total
+                total
                 <span className="cf-avg">
                   <CopyAmount>{formatRupiah(top.amount)}</CopyAmount>
                   {` (${formatShare(summary.topShare)})`}
