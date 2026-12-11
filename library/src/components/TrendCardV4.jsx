@@ -57,12 +57,21 @@ function roundPolyline(vertices, radius) {
 }
 
 function columns(points, slot, plotH) {
-  const vertices = points.flatMap((point, index) => {
+  const vertices = [];
+  points.forEach((point, index) => {
     const left = index * slot;
-    return [{ x: left, y: point.y }, { x: left + slot, y: point.y }];
+    const right = left + slot;
+    const last = vertices.at(-1);
+    if (!last || last.y !== point.y) {vertices.push({ x: left, y: point.y });}
+    vertices.push({ x: right, y: point.y });
   });
   const stroke = roundPolyline(vertices, 4);
   return { area: stroke ? `${stroke} V ${plotH} H 0 Z` : "", stroke };
+}
+
+const flatLine = columns([{ y: 40 }, { y: 40 }, { y: 40 }], 20, 100);
+if (!flatLine.stroke.startsWith("M 0 40") || !flatLine.stroke.endsWith("60 40")) {
+  throw new Error("a flat wealth series draws no line");
 }
 
 function accumulate(points, invert) {
@@ -195,8 +204,9 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
     ? accumulate(series, false)
     : series.map((point) => ({ ...point, value: point.amount }));
   const endFlow = flow.at(-1)?.value ?? 0;
-  const points = wealth && Number.isFinite(netWorth)
-    ? flow.map((point) => ({ ...point, value: netWorth - endFlow + point.value }))
+  const opening = Number.isFinite(netWorth) ? netWorth - endFlow : 0;
+  const points = wealth && Number.isFinite(netWorth) && flow.length
+    ? [{ ...flow[0], value: opening, amount: 0, label: "" }, ...flow.map((point) => ({ ...point, value: opening + point.value }))]
     : flow;
   const spent = points.reduce((sum, point) => sum + point.value, 0);
   const latest = wealth && Number.isFinite(netWorth) ? netWorth : (wealth ? (points.at(-1)?.value ?? 0) : spent);

@@ -150,14 +150,20 @@ export function inLabeledMonth(date, today, startDay = PERIOD_START_DAY) {
  * The 25th walks back over Saturday, Sunday, and Indonesian national holidays.
  * startDay 1 is the calendar month.
  */
-export function liquidityPeriod(today = new Date(), startDay = PERIOD_START_DAY) {
+export function liquidityPeriod(today = new Date(), startDay = PERIOD_START_DAY, monthEnd = null) {
   const day = clampDay(startDay);
   const label = activeMonth(today, day);
-  const { start, end } = periodForMonth(label.getFullYear(), label.getMonth(), day);
+  const { start, end: cycleEnd } = periodForMonth(label.getFullYear(), label.getMonth(), day);
   const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const end = monthEnd
+    ? new Date(monthEnd.getFullYear(), monthEnd.getMonth(), monthEnd.getDate())
+    : cycleEnd;
+  const real = new Date();
+  const realDate = new Date(real.getFullYear(), real.getMonth(), real.getDate());
+  const cursor = monthEnd && utcDay(realDate) < utcDay(end) ? realDate : (monthEnd ? end : todayDate);
 
   const totalDays = Math.round((utcDay(end) - utcDay(start)) / 86_400_000) + 1;
-  const daysLeft = Math.max(0, Math.round((utcDay(end) - utcDay(todayDate)) / 86_400_000));
+  const daysLeft = Math.max(0, Math.round((utcDay(end) - utcDay(cursor)) / 86_400_000));
   const elapsedDays = Math.min(totalDays, totalDays - daysLeft);
 
   return { startDate: start, endDate: end, totalDays, daysLeft, elapsedDays, calendarMonth: day === 1 };
@@ -211,6 +217,14 @@ if (
   oct22.getMonth() !== 9 || oct23.getMonth() !== 10
 ) {
   throw new Error("Sunday 25 Oct 2026 pays Friday 23 Oct and opens the next label that day");
+}
+
+const pastNovember = liquidityPeriod(new Date(2026, 10, 24), 25, new Date(2026, 10, 30));
+if (
+  pastNovember.startDate.getMonth() !== 9 || pastNovember.startDate.getDate() !== 23 ||
+  pastNovember.endDate.getMonth() !== 10 || pastNovember.endDate.getDate() !== 30
+) {
+  throw new Error("past November liquidity runs 23 Oct through 30 Nov");
 }
 
 const april = periodForMonth(2026, 3);

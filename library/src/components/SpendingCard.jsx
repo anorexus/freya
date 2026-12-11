@@ -89,6 +89,21 @@ function savingsRate(income, expense) {
   return (income - expense) / income;
 }
 
+/** Income against expense. Positive is a surplus. Null when there is no expense to compare. */
+function expenseGap(income, expense) {
+  if (!(expense > 0)) {return null;}
+  return (income - expense) / expense;
+}
+
+function gapLabel(gap) {
+  if (gap == null) {return "—";}
+  return `${gap < 0 ? "Deficit" : "Surplus"} ${formatShare(Math.abs(gap))}`;
+}
+
+if (gapLabel(expenseGap(120, 100)) !== "Surplus 20.0%" || gapLabel(expenseGap(80, 100)) !== "Deficit 20.0%" || gapLabel(expenseGap(50, 0)) !== "—") {
+  throw new Error("expense gap");
+}
+
 if (savingsRate(20, 5) !== 0.75 || savingsRate(5, 20) !== -3 || savingsRate(0, 5) !== null) {
   throw new Error("savings rate");
 }
@@ -363,6 +378,9 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const listed = landscape ? legend.slice(safePage * PAGE, safePage * PAGE + PAGE) : arcs;
   const income = (flow?.find((slice) => slice.name === "Income")?.amount ?? 0) + (view === "cashflow" ? inbound.total : 0);
   const expense = flow?.find((slice) => slice.name === "Expense")?.amount ?? 0;
+  const headlineIncome = cashflow ? income : incomeSummary.total;
+  const headlineExpense = cashflow ? expense : parentSummary.total;
+  const showGap = landscape && !drill && !incomeOpen;
   const saved = income - expense;
   const rate = cashflow ? savingsRate(income, expense) : null;
   const expenseRatio = expenseRing(income, expense);
@@ -631,8 +649,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
               ) : null}
             </svg>
             <p className="spend-total">
-              {cashflow && !hovered ? (
-                <strong><CopyAmount>{formatRupiah(income)}</CopyAmount></strong>
+              {showGap && !hovered ? (
+                <strong><CopyAmount>{formatRupiah(cashflow ? headlineIncome : headlineExpense)}</CopyAmount></strong>
               ) : (
                 <strong>
                   <CopyAmount>{formatRupiah(hovered ? hovered.amount : total)}</CopyAmount>
@@ -643,10 +661,10 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   cashflow && hovered.name === "Income"
                     ? (rate < 0 ? "Overspent" : `${formatShare(rate)} income left`)
                     : `${hovered.name} ${formatShare(cashflow && income > 0 ? hovered.amount / income : hovered.share)}${cashflow && income > 0 ? " of income" : ""}`
-                ) : cashflow ? (
-                  income > 0 ? `${formatShare(expense / income)} from expense` : "—"
-                ) : landscape && !incomeOpen && incomeSummary.total > 0 ? (
-                  `${formatShare(total / incomeSummary.total)} from income`
+                ) : showGap && cashflow ? (
+                  gapLabel(expenseGap(headlineIncome, headlineExpense))
+                ) : showGap ? (
+                  headlineIncome > 0 ? `${formatShare(headlineExpense / headlineIncome)} from income` : "—"
                 ) : month}
               </span>
             </p>

@@ -472,6 +472,10 @@
   background: var(--background-primary);
 }
 
+.spend-biggest .tx-row.is-empty .tx-main {
+  align-items: center;
+}
+
 .spend-pages {
   flex: none;
 }

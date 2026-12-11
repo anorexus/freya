@@ -22,13 +22,13 @@ function liquidityLevel(daysLeft) {
   return "negative";
 }
 
-export function LiquidityCard({ wallets, periodStartDay = PERIOD_START_DAY, today = new Date() }) {
+export function LiquidityCard({ wallets, periodStartDay = PERIOD_START_DAY, today = new Date(), monthEnd = null }) {
   const creditOnly = wallets.length > 0 && wallets.every((wallet) => !countsTowardLiquidity(wallet));
   const liquid = creditOnly ? wallets : wallets.filter(countsTowardLiquidity);
   const total = creditOnly
     ? liquid.reduce((sum, wallet) => sum + wallet.balance, 0)
     : availableLiquidity(liquid);
-  const period = liquidityPeriod(today, periodStartDay);
+  const period = liquidityPeriod(today, periodStartDay, monthEnd);
   const walletCount = liquid.length;
   const amountLabel = creditOnly ? "Available limit" : "Available liquidity";
   const passed = startOfDay(period.endDate) < startOfDay(new Date());
