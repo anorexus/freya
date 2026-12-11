@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, DropMenu, buttonIcons, useDismiss } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
-import { formatRupiah, formatSignedRupiah } from "../money.js";
+import { countsTowardLiquidity, formatRupiah, formatSignedRupiah } from "../money.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { activeMonth, periodForMonth } from "../period.js";
 import { earliestTrendDate, expenseTrend, formatCompactRupiah, monthsBefore } from "../trend.js";
@@ -74,12 +74,56 @@ if (!flatLine.stroke.startsWith("M 0 40") || !flatLine.stroke.endsWith("60 40"))
   throw new Error("a flat wealth series draws no line");
 }
 
-function accumulate(points, invert) {
-  let running = 0;
-  return points.map((point) => {
-    running += point.amount;
-    return { ...point, value: invert ? -running : running };
-  });
+const MONTH_LABELS = new Set(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
+
+function rowSigned(row) {
+  const value = typeof row.signed === "number" ? row.signed : Number(row.amount);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function isCard(wallet) {
+  return !countsTowardLiquidity({ assetClass: wallet.assetClass || wallet.type || "" });
+}
+
+function wealthAt(transactions, wallets, cutoff) {
+  const cards = new Set(wallets.filter(isCard).map((wallet) => wallet.id));
+  const end = startOfDay(cutoff).getTime();
+  const totals = new Map();
+  for (const row of transactions) {
+    const date = row.date instanceof Date ? row.date : new Date(row.date);
+    if (!Number.isFinite(date.getTime()) || startOfDay(date).getTime() > end) {continue;}
+    const id = row.wallet_id || row.walletId;
+    if (!id) {continue;}
+    totals.set(id, (totals.get(id) || 0) + rowSigned(row));
+  }
+  let sum = 0;
+  for (const [id, balance] of totals) {
+    sum += cards.has(id) ? Math.min(balance, 0) : balance;
+  }
+  return sum;
+}
+
+const wealthCheck = wealthAt(
+  [
+    { date: new Date(2026, 0, 1), wallet_id: "cash", signed: 100 },
+    { date: new Date(2026, 0, 2), wallet_id: "card", signed: 40 },
+    { date: new Date(2026, 0, 3), wallet_id: "card", signed: -15 },
+  ],
+  [{ id: "cash", type: "Cash" }, { id: "card", type: "Credit Card" }],
+  new Date(2026, 0, 3),
+);
+if (wealthCheck !== 100) {throw new Error("wealth is balances minus card debt, and the limit stays out");}
+
+function asOf(point, range, focus) {
+  const startDay = monthStartDay();
+  let end = point.date;
+  if (range === "MAX") {end = periodForMonth(Number(point.day), 11, startDay).end;}
+  else if (range === "3M" || range === "6M" || range === "1Y" || MONTH_LABELS.has(point.weekday)) {
+    end = periodForMonth(point.date.getFullYear(), point.date.getMonth(), startDay).end;
+  }
+  const cap = startOfDay(focus);
+  const day = startOfDay(end);
+  return day < cap ? day : cap;
 }
 
 function yearSeries(transactions, focus, metric) {
@@ -166,7 +210,7 @@ const monthAxis = axisLabels(Array.from({ length: 30 }, (_, index) => ({ label: 
 const monthGaps = monthAxis.slice(1).map((item, index) => item.index - monthAxis[index].index);
 if (monthGaps.length === 0 || monthGaps.some((gap) => gap !== monthGaps[0])) {throw new Error("month axis gaps are uneven");}
 
-export function TrendCardV4({ transactions, today = new Date(), focus = today, kind = "expense", detail = "", netWorth }) {
+export function TrendCardV4({ transactions, wallets = [], today = new Date(), focus = today, kind = "expense", detail = "", netWorth }) {
   const [range, setRange] = useState("1Y");
   const [customStart, setCustomStart] = useState(() => startOfDay(new Date(focus.getFullYear(), focus.getMonth(), focus.getDate() - 29)));
   const [customEnd, setCustomEnd] = useState(() => startOfDay(focus));
@@ -200,24 +244,20 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
   const wealth = kind === "wealth";
   const metric = wealth ? "cashflow" : "expense";
   const series = seriesFor(transactions, range, focus, customStart, customEnd, metric);
-  const flow = wealth
-    ? accumulate(series, false)
+  const worth = wealth ? wealthAt(transactions, wallets, focus) : netWorth;
+  const points = wealth
+    ? series.map((point) => ({ ...point, value: wealthAt(transactions, wallets, asOf(point, range, focus)) }))
     : series.map((point) => ({ ...point, value: point.amount }));
-  const endFlow = flow.at(-1)?.value ?? 0;
-  const opening = Number.isFinite(netWorth) ? netWorth - endFlow : 0;
-  const points = wealth && Number.isFinite(netWorth) && flow.length
-    ? [{ ...flow[0], value: opening, amount: 0, label: "" }, ...flow.map((point) => ({ ...point, value: opening + point.value }))]
-    : flow;
   const spent = points.reduce((sum, point) => sum + point.value, 0);
-  const latest = wealth && Number.isFinite(netWorth) ? netWorth : (wealth ? (points.at(-1)?.value ?? 0) : spent);
+  const latest = wealth ? worth : spent;
   const baseline = points[0]?.value ?? 0;
   const delta = (points.at(-1)?.value ?? 0) - baseline;
-  const rangeChange = (points.at(-1)?.value ?? 0) - (points[0]?.value ?? 0);
-  const percent = baseline === 0 ? null : (delta / Math.abs(baseline)) * 100;
+  const rangeChange = delta;
+  const percent = Math.abs(baseline) < 1 ? null : (delta / Math.abs(baseline)) * 100;
   const width = Math.max(plotWidth, 240);
   const plotH = wealth ? PLOT : Math.max(plotHeight, PLOT);
   const levels = points.map((point) => point.value);
-  const useWorth = wealth && Number.isFinite(netWorth);
+  const useWorth = wealth && Number.isFinite(worth);
   const minLevel = levels.length ? Math.min(...levels) : 0;
   const maxLevel = levels.length ? Math.max(...levels) : 1;
   const span = Math.max(maxLevel - minLevel, 1);
