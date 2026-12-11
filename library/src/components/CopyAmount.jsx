@@ -4,7 +4,7 @@ import { numericValue } from "../numericCopy.js";
 import { Odometer } from "./Odometer.jsx";
 import "./CopyAmount.css";
 
-function RollingAmount({ text, once, play }) {
+function RollingAmount({ text, once, play, intro }) {
   const first = useRef(text);
   const playRef = useRef(play);
   if (playRef.current !== play) {
@@ -16,12 +16,12 @@ function RollingAmount({ text, once, play }) {
   return (
     <span className="at2-amount-fit" aria-label={shown}>
       <span className="at2-amount-ghost">{shown}</span>
-      <Odometer key={play} text={shown} pace={80} />
+      <Odometer key={play} text={shown} intro={intro} />
     </span>
   );
 }
 
-export function CopyAmount({ children, odometer = false, once = false, play }) {
+export function CopyAmount({ children, odometer = false, once = false, play, intro = false }) {
   const text = children == null ? "" : String(children);
   const [toast, setToast] = useState(null);
   const timer = useRef(0);
@@ -45,7 +45,7 @@ export function CopyAmount({ children, odometer = false, once = false, play }) {
         });
       }}
     >
-      {odometer ? <RollingAmount text={text} once={once} play={play} /> : children}
+      {odometer ? <RollingAmount text={text} once={once} play={play} intro={intro} /> : children}
       {toast
         ? createPortal(
             <span className="fy-copied" style={{ left: toast.x, top: toast.y }} role="status">

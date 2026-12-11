@@ -9,7 +9,7 @@ import { scopeSvg } from "../assets/iconography/index.js";
 import { categoryMark } from "./TransactionListCard.jsx";
 import { accountMarkSvg } from "./accountMark.js";
 import { DistortionWave } from "distortion-waves";
-import { Button, buttonIcons } from "./Button.jsx";
+import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { Odometer } from "./Odometer.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
@@ -265,6 +265,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const phaseRef = useRef("form");
   phaseRef.current = phase;
   const saveRef = useRef(null);
+  const finishTimer = useRef(0);
   const [dateOpen, setDateOpen] = useState(false);
   const [dateSpot, setDateSpot] = useState({ top: 0, left: 0 });
   const dateRef = useRef(null);
@@ -291,12 +292,15 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const initialRef = useRef(initial);
   initialRef.current = initial;
 
+  useEffect(() => () => window.clearTimeout(finishTimer.current), []);
+
   useEffect(() => {
     if (!dialog || !open) {return undefined;}
     setPage("form");
     setDateOpen(false);
     setQuery("");
     setDraft(initialRef.current ?? freshDraft(walletsRef.current, categoriesRef.current));
+    window.clearTimeout(finishTimer.current);
     setPhase("form");
     setRevealed(false);
     function onKey(event) {
@@ -585,17 +589,29 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       if (dialog) {onClose?.();}
       return;
     }
-    if (phase !== "form") {return;}
+    if (phaseRef.current !== "form") {return;}
+    phaseRef.current = "wait";
     setPhase("wait");
-    setRevealed(true);
+    setRevealed(false);
+    const started = Date.now();
     Promise.resolve(onSave?.(payload)).then((saved) => {
+      if (phaseRef.current !== "wait") {return;}
       if (saved === false) {
+        phaseRef.current = "form";
         setRevealed(false);
         setPhase("form");
         return;
       }
-      setPhase("done");
+      const reveal = () => {
+        if (phaseRef.current !== "wait") {return;}
+        phaseRef.current = "done";
+        setRevealed(true);
+        setPhase("done");
+      };
+      // Keep the button state readable when the sheet write is faster than a glance.
+      finishTimer.current = window.setTimeout(reveal, Math.max(0, 900 - (Date.now() - started)));
     }).catch(() => {
+      phaseRef.current = "form";
       setRevealed(false);
       setPhase("form");
     });
@@ -775,11 +791,19 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const onClock = dateEdit?.segment === "hour" || dateEdit?.segment === "minute";
   const clockSuggestion = onClock ? nowTime() : "";
 
-  if (dialog && !open) {return null;}
+  if (dialog && !open) {
+    window.clearTimeout(finishTimer.current);
+    if (phase !== "form" || revealed) {
+      phaseRef.current = "form";
+      setPhase("form");
+      setRevealed(false);
+    }
+    return null;
+  }
 
   const card = (
     <form
-      className="at2"
+      className={phase === "wait" ? "at2 is-processing" : "at2"}
       role={dialog ? "dialog" : undefined}
       aria-modal={dialog ? "true" : undefined}
       aria-labelledby={titleId}
@@ -1104,9 +1128,13 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
             </div>
 
             <div className="at2-footer" ref={saveRef}>
-              <Button variant="primary" icon={buttonIcons.add} className="at2-save" type="submit" disabled={phase !== "form"}>
-                {heading === "Edit transaction" ? "Save" : "Add transaction"}
-              </Button>
+              {phase === "wait" ? (
+                <ProcessingButton className="at2-save" type="submit" />
+              ) : (
+                <Button variant="primary" icon={buttonIcons.add} className="at2-save" type="submit">
+                  {heading === "Edit transaction" ? "Save" : "Add transaction"}
+                </Button>
+              )}
             </div>
           </>
         ) : null}
@@ -1266,9 +1294,10 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   if (!dialog) {return card;}
 
-  return (
+  return createPortal(
     <div className="at2-overlay" onMouseDown={() => { if (phase === "form") {onClose?.();} }}>
       {card}
-    </div>
+    </div>,
+    document.body,
   );
 }

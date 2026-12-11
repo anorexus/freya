@@ -4,7 +4,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Accounts } from "../library/src/components/Accounts.jsx";
 import { formatSynced } from "./domain/money";
-import { saveDraft, toLibraryRow } from './pages/Dashboard';
+import { saveOrPreview, toLibraryRow } from './pages/Dashboard';
 import type { LibraryDraft } from './pages/Dashboard';
 import { LogDialog } from "./components/LogDialog";
 import { Shell } from "./components/Shell";
@@ -188,9 +188,9 @@ function Frame() {
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
           syncDisabled={ledger.busy}
-          onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft, ledger.updateTransaction)}
+          onSave={(draft: LibraryDraft) => saveOrPreview(ledger.gate, ledger.addTransaction, draft, ledger.updateTransaction)}
           addDisabled={!ledger.schema.ok || ledger.busy}
-          loggedIn={Boolean(ledger.session)}
+          loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
           onLogIn={ledger.signIn}
           categories={ledger.categories}
           beneficiaries={ledger.beneficiaries}

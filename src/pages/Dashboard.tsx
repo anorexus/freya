@@ -44,10 +44,10 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
       syncDisabled={ledger.busy}
       notice={notice}
       onSeeMore={onSeeMore ?? (() => ledger.setView("transactions"))}
-      onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft, ledger.updateTransaction)}
+      onSave={(draft: LibraryDraft) => saveOrPreview(ledger.gate, ledger.addTransaction, draft, ledger.updateTransaction)}
       onDelete={ledger.deleteTransaction}
       addDisabled={!ledger.schema.ok || ledger.busy}
-      loggedIn={Boolean(ledger.session)}
+      loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
       onLogIn={ledger.signIn}
       categories={ledger.categories}
       beneficiaries={ledger.beneficiaries}
@@ -123,6 +123,17 @@ function walletName(id: string) {
   if (id === "gopay") {return "GoPay";}
   if (id === "cash") {return "Main Cash";}
   return id;
+}
+
+/** Simulation opens the add form. A new row is not written into the sample ledger. */
+export function saveOrPreview(
+  gate: string,
+  addTransaction: (input: NewTransaction | Array<NewTransaction>) => Promise<void>,
+  draft: LibraryDraft,
+  updateTransaction?: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>,
+): Promise<boolean> {
+  if (gate === "simulation" && !draft.transactionId) {return true;}
+  return saveDraft(addTransaction, draft, updateTransaction);
 }
 
 export async function saveDraft(

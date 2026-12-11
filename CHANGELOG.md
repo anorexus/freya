@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12 — Processing button
+
+- Show a processing button while a transaction is saving.
+- Close a spending drill when the click or Escape lands outside it.
+
 ## 2026-12-11 — Health and odometer (0.1.14)
 
 - Add a financial health card, and roll amounts with an odometer.

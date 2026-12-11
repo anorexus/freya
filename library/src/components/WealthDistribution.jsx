@@ -107,7 +107,7 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                 ))}
               </svg>
               <p className="spend-total">
-                <strong><CopyAmount odometer>{formatRupiah(shown ? shown.balance : total)}</CopyAmount></strong>
+                <strong><CopyAmount odometer intro>{formatRupiah(shown ? shown.balance : total)}</CopyAmount></strong>
                 <span>{shown ? `${shown.name} ${formatShare(shown.share)}` : "Net worth"}</span>
               </p>
             </div>

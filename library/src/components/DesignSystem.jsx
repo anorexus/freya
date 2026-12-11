@@ -3,7 +3,7 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 import systemIcon from "../assets/icon/system.svg?raw";
 import { sampleTransactions } from "../cashflow.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
-import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
+import { Button, ProcessingButton, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import { CashflowCard } from "./CashflowCard.jsx";
@@ -313,11 +313,12 @@ export function DesignSystem({ onMenu = () => {} }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Button</h3>
-              <p>Secondary is the quiet action, used for Sync. Primary is the single strong action, Add transaction. Nude is the same shape with no fill until hover. Navigation is the 28px pager used for months and trend columns. Disabled sits on every variant and removes the action.</p>
+              <p>Secondary is the quiet action, used for Sync. Primary is the single strong action, Add transaction. Loading is that same primary button while a transaction is being recorded. Nude is the same shape with no fill until hover. Navigation is the 28px pager used for months and trend columns. Disabled sits on every variant and removes the action.</p>
             </div>
             <div className="docs-stage">
               <Button variant="secondary" icon={buttonIcons.sync}>Sync</Button>
               <Button variant="primary" icon={buttonIcons.add}>Add transaction</Button>
+              <ProcessingButton />
               <Button variant="nude" icon={buttonIcons.sync}>Sync</Button>
               <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next" />
               <Button variant="secondary" disabled>Disabled</Button>

@@ -9,38 +9,56 @@
 }
 
 .odometer {
+  --reel-step-dur: 130ms;
+  --reel-stagger: 90ms;
+  --reel-ease: cubic-bezier(0.35, -0.02, 0.43, 1);
+  --reel-cell: 100%;
+  --reel-side-scale: 0.7;
+  --reel-side-offset: 0.52em;
+  --reel-side-blur: max(0.067em, 0.171em - 2.1px);
+  --reel-side-opacity: 0.17;
+  --reel-center-scale: 0.9;
+  --reel-center-blur: 0.042em;
+  --reel-antic-dur: 100ms;
+  --reel-antic-scale: 0.94;
+  --reel-antic-lift: 0.125em;
+  --reel-land-dur: 740ms;
+  --reel-land-peak: 1.03;
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  pointer-events: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.odometer-col {
+  position: relative;
+  display: inline-block;
+  height: 100%;
+  line-height: 1;
+}
+
+.odometer-sizer {
+  visibility: hidden;
+}
+
+.odometer-digit {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
-  pointer-events: none;
+  justify-content: center;
 }
 
-.odometer-digit {
-  height: 1lh;
-  overflow: hidden;
-}
-
-.odometer-strip {
-  display: flex;
-  flex-direction: column;
-  transform: translateY(calc(var(--n) * -1lh));
-  transition: transform var(--pace, 120ms) cubic-bezier(0.2, 0, 0, 1);
-}
-
-.odometer-strip span {
-  height: 1lh;
-}
-
-.odometer-strip.is-set .is-passing {
-  animation: odometer-blur var(--pace, 120ms) linear var(--delay, 0ms) both;
-}
-
-@keyframes odometer-blur {
-  0% { filter: blur(0); }
-  20% { filter: blur(1.5px); }
-  80% { filter: blur(1.5px); }
-  100% { filter: blur(0); }
+.odometer-sep {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
 }
 
 .spend-total .at2-amount-fit,
@@ -52,9 +70,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .odometer-strip,
-  .odometer-strip.is-set .is-passing {
+  .odometer-digit {
+    filter: none !important;
     transition: none;
-    animation: none;
   }
 }
