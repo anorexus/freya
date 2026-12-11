@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-11 — Month span
+## 2026-12-11 — Month span (0.1.10)
 
 - Stop the month arrows at the first and last month that contains a transaction.
 - On a past month, count liquidity through that month’s end and freeze wallet balances there.
