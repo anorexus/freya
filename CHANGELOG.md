@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-11 — Cashflow rate
+## 2026-12-11 — Cashflow rate (0.1.12)
 
 - Show the cashflow card rate as net divided by income. No income shows a dash.
 
