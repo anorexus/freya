@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Month span
+
+- Stop the month arrows at the first and last month that contains a transaction.
+- On a past month, count liquidity through that month’s end and freeze wallet balances there.
+- Show a surplus or deficit against expenses on the landscape spending ring.
+
 ## 2026-12-11 — Wealth breakdown and line edits (0.1.9)
 
 - Show wealth as its own breakdown on Accounts, and open that wallet’s transactions from a row.
