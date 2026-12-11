@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — Wealth balances
+
+- Plot each wealth point from wallet balances up to that day. Card debt counts, and unused card limit does not.
+
 ## 2026-12-11 — Month span (0.1.10)
 
 - Stop the month arrows at the first and last month that contains a transaction.
