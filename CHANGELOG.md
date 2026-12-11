@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-11 — Surplus amount
+## 2026-12-11 — Surplus amount (0.1.13)
 
 - Show the surplus or deficit amount beside the cashflow rate.
 - Show that signed amount in the center of the cashflow spending ring.
