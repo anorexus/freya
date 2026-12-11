@@ -1,4 +1,4 @@
-import { netSpend } from "./expense.js";
+import { netting } from "./expense.js";
 import { activeMonth, labeledPeriod, paydayDate, periodForMonth, utcDay } from "./period.js";
 
 function startOfDay(date) {
@@ -11,12 +11,12 @@ function inWindow(date, start, end) {
 }
 
 function sumWindow(transactions, start, end, includeTransfers) {
-  const spend = netSpend(transactions);
+  const settled = netting(transactions);
   return transactions.reduce(
     (totals, transaction, index) => {
       if (!inWindow(transaction.date, start, end)) {return totals;}
-      if (transaction.type === "INCOME") {totals.income += spend[index];}
-      if (transaction.type === "EXPENSE") {totals.expense += spend[index];}
+      if (settled.type[index] === "INCOME") {totals.income += settled.spend[index];}
+      if (settled.type[index] === "EXPENSE") {totals.expense += settled.spend[index];}
       if (includeTransfers && transaction.type === "TRANSFER") {
         const signed = typeof transaction.signed === "number" ? transaction.signed : transaction.amount;
         if (signed >= 0) {totals.income += Math.abs(signed);}

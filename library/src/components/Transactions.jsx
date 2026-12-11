@@ -157,6 +157,7 @@ export function Transactions({
   onLogIn,
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
+  initialWallet = "all",
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -178,7 +179,10 @@ export function Transactions({
     return () => window.removeEventListener("freya-add-transaction", onAdd);
   }, [loggedIn, onLogIn]);
   const [query, setQuery] = useState("");
-  const [walletId, setWalletId] = useState("all");
+  const [walletId, setWalletId] = useState(initialWallet);
+  useEffect(() => {
+    setWalletId(initialWallet);
+  }, [initialWallet]);
   const [categoryId, setCategoryId] = useState("all");
   const [subId, setSubId] = useState(null);
   const [sort, setSort] = useState("newest");
@@ -197,7 +201,7 @@ export function Transactions({
   const { start: rangeStart, end: rangeEnd, asOf: today } = labeledPeriod(now, monthOffset, startDay);
   const view = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth(), 1);
   const monthRows = transactions.filter(
-    (row) => inLabeledMonth(row.date, today, startDay) && (row.type === "INCOME" || row.type === "EXPENSE"),
+    (row) => inLabeledMonth(row.date, today, startDay) && (row.type === "INCOME" || row.type === "EXPENSE" || row.type === "TRANSFER"),
   );
   const monthCategoryNames = [...new Set(monthRows.map((row) => row.category_l1).filter(Boolean))];
   const monthWalletIds = new Set(monthRows.map((row) => row.wallet_id));
@@ -258,8 +262,10 @@ export function Transactions({
           wallets={wallets}
           today={today}
           startDay={startDay}
+          transferIn={walletId !== "all"}
           selected={categoryId}
           selectedSub={subId}
+          onOpen={setDetail}
           onSelect={(name, subcategory) => {
             if (subcategory) {
               setSubId((current) => (current === name ? null : name));

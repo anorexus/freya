@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { netSpend } from "../expense.js";
+import { netting } from "../expense.js";
 import { arrowLeft as gripLeft, arrowRight } from "../assets/iconography/index.js";
 import netflixLogo from "../assets/calendar/netflix.png";
 import cursorLogo from "../assets/calendar/cursor.png";
@@ -40,11 +40,11 @@ function dayFacts(transactions, anchor, date) {
   const bills = MOCK_BILLS.filter((bill) => bill.offset === offset).map((bill) => ({ ...bill }));
   let income = 0;
   let expense = 0;
-  const spend = netSpend(transactions);
+  const settled = netting(transactions);
   transactions.forEach((transaction, index) => {
     if (startOfDay(transaction.date).getTime() !== key) {return;}
-    if (transaction.type === "INCOME") {income += spend[index];}
-    if (transaction.type === "EXPENSE") {expense += spend[index];}
+    if (settled.type[index] === "INCOME") {income += settled.spend[index];}
+    if (settled.type[index] === "EXPENSE") {expense += settled.spend[index];}
     const name = transaction.bill || transaction.subscription;
     if (name && !bills.some((bill) => bill.name === name)) {bills.push({ name });}
   });

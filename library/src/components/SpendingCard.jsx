@@ -1,12 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { expenseBreakdown, formatShare, netSpend, subcategoryBreakdown, subcategoryName } from "../expense.js";
+import { expenseBreakdown, formatShare, netting, subcategoryBreakdown, subcategoryName, transferInBreakdown } from "../expense.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
 import { formatCompactRupiah } from "../trend.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
-import { TransactionRow } from "./TransactionListCard.jsx";
+import { categoryMark, TransactionRow } from "./TransactionListCard.jsx";
 import "./CashflowCard.css";
 import "./ExpenseCard.css";
 import "./SpendingCard.css";
@@ -57,12 +57,12 @@ if (Math.abs(used - Math.PI * 2) > 1e-6 || closed.some((span) => span < MIN_SPAN
 function cashflowSlices(transactions, today, startDay) {
   let income = 0;
   let expense = 0;
-  const spend = netSpend(transactions);
+  const settled = netting(transactions);
   transactions.forEach((row, index) => {
     const date = row.date instanceof Date ? row.date : new Date(row.date);
     if (Number.isNaN(date.getTime()) || !inLabeledMonth(date, today, startDay)) {return;}
-    if (row.type === "INCOME") {income += spend[index];}
-    else if (row.type === "EXPENSE") {expense += spend[index];}
+    if (settled.type[index] === "INCOME") {income += settled.spend[index];}
+    else if (settled.type[index] === "EXPENSE") {expense += settled.spend[index];}
   });
   return [
     { name: "Income", amount: income, color: "#00BCD4" },
@@ -104,17 +104,55 @@ if (expenseRing(100, 50) !== 0.5 || expenseRing(100, 150) !== 1 || expenseRing(0
 }
 
 function biggestExpense(transactions, today, category, startDay, subcategory, type = "EXPENSE") {
+  const settled = netting(transactions);
   let best = null;
-  for (const row of transactions) {
-    if (row.type !== type) {continue;}
-    if (category && row.category_l1 !== category) {continue;}
-    if (subcategory && subcategoryName(category, row.category_l2) !== subcategory) {continue;}
+  transactions.forEach((row, index) => {
+    const amount = settled.spend[index];
+    if (settled.type[index] !== type || !(amount > 0)) {return;}
+    if (category && row.category_l1 !== category) {return;}
+    if (subcategory && subcategoryName(category, row.category_l2) !== subcategory) {return;}
     const date = row.date instanceof Date ? row.date : new Date(row.date);
-    if (Number.isNaN(date.getTime())) {continue;}
-    if (!inLabeledMonth(date, today, startDay)) {continue;}
-    if (!best || row.amount > best.amount) {best = row;}
-  }
+    if (Number.isNaN(date.getTime()) || !inLabeledMonth(date, today, startDay)) {return;}
+    if (!best || amount > best.spent) {best = { ...row, spent: amount, shownType: settled.type[index] };}
+  });
   return best;
+}
+
+const biggestRefund = biggestExpense(
+  [
+    { type: "EXPENSE", amount: 40, signed: -40, category_l1: "Travel", transaction_id: "hajj", date: new Date(2026, 11, 2) },
+    { type: "INCOME", amount: 60, signed: 60, category_l1: "Refund", transaction_id: "hajj", date: new Date(2026, 11, 3) },
+  ],
+  new Date(2026, 11, 9),
+  null,
+  1,
+  null,
+  "INCOME",
+);
+if (biggestRefund?.category_l1 !== "Refund" || biggestRefund.spent !== 20) {throw new Error("biggest uses the net refund");}
+
+function biggestTransferIn(transactions, today, category, startDay) {
+  let best = null;
+  transactions.forEach((row) => {
+    if (row.type !== "TRANSFER") {return;}
+    const signed = typeof row.signed === "number" ? row.signed : Number(row.amount);
+    if (!(signed > 0)) {return;}
+    if (category && row.category_l1 !== category) {return;}
+    const date = row.date instanceof Date ? row.date : new Date(row.date);
+    if (Number.isNaN(date.getTime()) || !inLabeledMonth(date, today, startDay)) {return;}
+    if (!best || signed > best.spent) {best = { ...row, spent: signed, shownType: "TRANSFER" };}
+  });
+  return best;
+}
+
+function preferLarger(current, next) {
+  if (!next) {return current;}
+  if (!current || next.spent > current.spent) {return next;}
+  return current;
+}
+
+if (preferLarger({ spent: 10 }, { spent: 40 })?.spent !== 40 || preferLarger(null, { spent: 5 })?.spent !== 5) {
+  throw new Error("prefer larger lead");
 }
 
 const TAP_QUERY = "(width < 1024px), (hover: none), (pointer: coarse)";
@@ -141,7 +179,7 @@ if (shownName("Food", "Rent", false) !== "Food" || shownName(null, "Rent", false
   throw new Error("a tap stays pinned after the pointer leaves");
 }
 
-function rgbUnit(hex) {
+export function rgbUnit(hex) {
   const raw = hex.replace("#", "");
   const full = raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw;
   const value = Number.parseInt(full, 16);
@@ -213,6 +251,27 @@ function wedge(start, end, ring, corner = CORNER) {
   ].join(" ");
 }
 
+/** Full donut, same gap and start as the landscape spending chart. */
+export function donutArcs(amounts) {
+  const shape = ring(true);
+  const spans = sliceSpans(amounts, shape.sweep);
+  let cursor = Math.PI / 2 - GAP / 2;
+  const total = amounts.reduce((sum, amount) => sum + amount, 0);
+  const arcs = amounts.map((amount, index) => {
+    const span = spans[index];
+    const start = cursor;
+    const end = cursor - span;
+    cursor -= span + GAP;
+    return { share: total > 0 ? amount / total : 0, d: wedge(start, end, shape), start, end };
+  });
+  return { viewBox: shape.viewBox, filterHeight: shape.filterHeight, arcs };
+}
+
+const wealthCheck = donutArcs([3, 1]);
+if (wealthCheck.arcs.length !== 2 || wealthCheck.arcs[0].share !== 0.75 || !wealthCheck.arcs[0].d) {
+  throw new Error("donut arcs");
+}
+
 function annulus(ring) {
   const { cx, cy, outer, inner } = ring;
   return [
@@ -226,9 +285,10 @@ function annulus(ring) {
   ].join(" ");
 }
 
-export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, selected = null, selectedSub = null, startDay = 25 }) {
+export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, onOpen, selected = null, selectedSub = null, startDay = 25, transferIn = false }) {
   const parentSummary = expenseBreakdown(transactions, categories, today, startDay);
   const incomeSummary = expenseBreakdown(transactions, categories, today, startDay, "INCOME");
+  const inbound = transferIn ? transferInBreakdown(transactions, categories, today, startDay) : { total: 0, slices: [] };
   const [drill, setDrill] = useState(null);
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [view, setView] = useState("expense");
@@ -242,8 +302,12 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const [hover, setHover] = useState(null);
   const tap = useTapDetails();
   const active = shownName(hover, pinned || (drill ? selectedSub : null), tap);
-  const total = incomeOpen || showFlow ? incomeSummary.total : summary.total;
-  const ranked = incomeOpen || showFlow ? incomeSummary.slices : summary.slices;
+  const inboundNames = new Set(inbound.slices.map((slice) => slice.name));
+  const withInbound = incomeOpen || showFlow;
+  const total = withInbound ? incomeSummary.total + inbound.total : summary.total;
+  const ranked = withInbound
+    ? [...incomeSummary.slices, ...inbound.slices].sort((left, right) => right.amount - left.amount)
+    : summary.slices;
   const slices = ranked.length <= limit
     ? ranked
     : [
@@ -289,15 +353,15 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const hovered = arcs.find((slice) => slice.name === active) ?? null;
   const [page, setPage] = useState(0);
   const legend = showFlow
-    ? incomeSummary.slices.map((slice) => ({
+    ? ranked.map((slice) => ({
       ...slice,
-      share: incomeSummary.total > 0 ? slice.amount / incomeSummary.total : 0,
+      share: total > 0 ? slice.amount / total : 0,
     }))
     : arcs;
   const pageCount = Math.max(1, Math.ceil(legend.length / PAGE));
   const safePage = Math.min(page, pageCount - 1);
   const listed = landscape ? legend.slice(safePage * PAGE, safePage * PAGE + PAGE) : arcs;
-  const income = flow?.find((slice) => slice.name === "Income")?.amount ?? 0;
+  const income = (flow?.find((slice) => slice.name === "Income")?.amount ?? 0) + (view === "cashflow" ? inbound.total : 0);
   const expense = flow?.find((slice) => slice.name === "Expense")?.amount ?? 0;
   const saved = income - expense;
   const rate = cashflow ? savingsRate(income, expense) : null;
@@ -308,17 +372,22 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     : expenseRatio >= 1
       ? annulus(expenseShape)
       : wedge(Math.PI / 2, Math.PI / 2 - expenseRatio * Math.PI * 2, expenseShape, (32 * 416) / (pieWidth || 240));
-  const leadType = landscape && view === "cashflow" && hovered?.name !== "Expense" ? "INCOME" : "EXPENSE";
-  const lead = landscape
-    ? biggestExpense(
-      transactions,
-      today,
-      incomeOpen && hovered && hovered.name !== "Others" ? hovered.name : cashflow ? null : drill || (hovered?.name === "Others" ? null : hovered?.name),
-      startDay,
-      cashflow || incomeOpen ? null : drill ? hovered?.name : null,
-      leadType,
-    )
-    : null;
+  const leadType = inboundNames.has(hovered?.name) ? "TRANSFER" : landscape && view === "cashflow" && hovered?.name !== "Expense" ? "INCOME" : "EXPENSE";
+  const incomeLead = biggestExpense(
+    transactions,
+    today,
+    incomeOpen && hovered && hovered.name !== "Others" ? hovered.name : cashflow ? null : drill || (hovered?.name === "Others" ? null : hovered?.name),
+    startDay,
+    cashflow || incomeOpen ? null : drill ? hovered?.name : null,
+    leadType === "EXPENSE" ? "EXPENSE" : "INCOME",
+  );
+  const lead = !landscape
+    ? null
+    : leadType === "TRANSFER"
+      ? biggestTransferIn(transactions, today, hovered?.name, startDay)
+      : leadType === "INCOME" && transferIn
+        ? preferLarger(incomeLead, biggestTransferIn(transactions, today, null, startDay))
+        : incomeLead;
   const parentNames = parentSummary.slices.map((slice) => slice.name).join("\0");
 
   useEffect(() => {
@@ -509,6 +578,9 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   );
                 })() : null}
               </defs>
+              {landscape && arcs.every((slice) => !slice.d) ? (
+                <path className="spend-empty-ring" d={annulus(shape)} fill="var(--background-secondary)" fillRule="evenodd" />
+              ) : null}
               {arcs.map((slice) => {
                 const id = slice.name.replaceAll(/\s+/g, "-");
                 return slice.d ? (
@@ -537,7 +609,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   />
                 ) : null;
               })}
-              {cashflow && band > 0 ? (
+              {cashflow && band > 0 && (income > 0 || expense > 0) ? (
                 <circle
                   className="spend-expense-track"
                   cx={CX}
@@ -560,7 +632,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             </svg>
             <p className="spend-total">
               {cashflow && !hovered ? (
-                <strong>{rate == null ? "—" : formatShare(rate)}</strong>
+                <strong><CopyAmount>{formatRupiah(income)}</CopyAmount></strong>
               ) : (
                 <strong>
                   <CopyAmount>{formatRupiah(hovered ? hovered.amount : total)}</CopyAmount>
@@ -572,11 +644,9 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     ? (rate < 0 ? "Overspent" : `${formatShare(rate)} income left`)
                     : `${hovered.name} ${formatShare(cashflow && income > 0 ? hovered.amount / income : hovered.share)}${cashflow && income > 0 ? " of income" : ""}`
                 ) : cashflow ? (
-                  <>
-                    Cashflow rate
-                    <br />
-                    {`in ${month}`}
-                  </>
+                  income > 0 ? `${formatShare(expense / income)} from expense` : "—"
+                ) : landscape && !incomeOpen && incomeSummary.total > 0 ? (
+                  `${formatShare(total / incomeSummary.total)} from income`
                 ) : month}
               </span>
             </p>
@@ -590,11 +660,20 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
           >
             {landscape ? (
               <div className="spend-biggest">
-                <p>{leadType === "INCOME" ? "Biggest income" : "Biggest spending"}</p>
+                <p>{leadType === "INCOME" ? "Biggest income" : leadType === "TRANSFER" ? "Biggest transfer" : "Biggest spending"}</p>
                 {lead ? (
-                  <TransactionRow row={lead} iconId={`${uid}-lead`} categories={categories} wallets={wallets} />
+                  <TransactionRow row={lead} iconId={`${uid}-lead`} categories={categories} wallets={wallets} onOpen={onOpen} />
                 ) : (
-                  <p className="spend-biggest-empty">{leadType === "INCOME" ? "No income yet" : "No expenses yet"}</p>
+                  <div className="tx-row is-empty">
+                    <div className="tx-main">
+                      <span className="tx-mark" style={{ "--tx": "#FFFFFF" }} dangerouslySetInnerHTML={{ __html: categoryMark("unknown", "Unknown", "#FFFFFF", `${uid}-empty`) }} />
+                      <span className="tx-copy">
+                        <span className="tx-title">
+                          <span className="tx-name">There's no transaction yet</span>
+                        </span>
+                      </span>
+                    </div>
+                  </div>
                 )}
               </div>
             ) : null}

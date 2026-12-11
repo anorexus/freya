@@ -15,10 +15,14 @@ if (rows.some((row) => {
   throw new Error("simulation ledger category or account");
 }
 
+function randomBalance(min: number, max: number): number {
+  return Math.round((min + Math.random() * (max - min)) / 1000) * 1000;
+}
+
 const SIMULATION_WALLETS: Array<WalletOption> = [
-  { id: "cash", name: "Cash", assetClass: "Cash", currentValue: 0, lastUpdated: "", notes: "", logo: "", icon: "", color: "#4CAF50" },
-  { id: "bca", name: "BCA", assetClass: "Bank", currentValue: 0, lastUpdated: "", notes: "", logo: "", icon: "", color: "#2196F3" },
-  { id: "gopay", name: "GoPay", assetClass: "E-wallet", currentValue: 0, lastUpdated: "", notes: "", logo: "", icon: "", color: "#00BCD4" },
+  { id: "cash", name: "Cash", assetClass: "Cash", currentValue: randomBalance(50_000, 2_500_000), lastUpdated: "", notes: "", logo: "", icon: "", color: "#4CAF50" },
+  { id: "bca", name: "BCA", assetClass: "Bank", currentValue: randomBalance(1_500_000, 25_000_000), lastUpdated: "", notes: "", logo: "", icon: "", color: "#2196F3" },
+  { id: "gopay", name: "GoPay", assetClass: "E-wallet", currentValue: randomBalance(20_000, 1_800_000), lastUpdated: "", notes: "", logo: "", icon: "", color: "#00BCD4" },
 ];
 
 export const SIMULATION_ROWS = rows;

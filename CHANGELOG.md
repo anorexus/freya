@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Wealth breakdown and line edits
+
+- Show wealth as its own breakdown on Accounts, and open that wallet’s transactions from a row.
+- Edit one line of a receipt in place. The other lines that share its id stay.
+- Add an unknown mark for a wallet or category that has no icon.
+
 ## 2026-12-10 — Deploy check (0.1.8)
 
 - Run `npm ci` and the production build on this machine before a deploy push.

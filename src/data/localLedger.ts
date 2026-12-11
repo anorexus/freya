@@ -52,6 +52,28 @@ export function dropTransaction(current: Array<StoredRow>, transactionId: string
   return current.filter((row) => row.transaction_id !== transactionId);
 }
 
+/** Replaces one line. Other lines that share the transaction id stay. */
+export function replaceTransactionRow(current: Array<StoredRow>, transactionId: string, index: number, next: StoredRow): Array<StoredRow> {
+  const row = current[index];
+  if (!row || row.transaction_id !== transactionId) {throw new Error("That transaction is not on the sheet.");}
+  const copy = current.slice();
+  copy[index] = next;
+  return copy;
+}
+
+const kept = replaceTransactionRow(
+  [
+    { transaction_id: "same", date: "", type: "EXPENSE", amount: "-50", category_l1: "Food", category_l2: "", item_name: "", notes: "", wallet_id: "", beneficiary: "" },
+    { transaction_id: "same", date: "", type: "INCOME", amount: "60", category_l1: "Refund", category_l2: "", item_name: "", notes: "", wallet_id: "", beneficiary: "" },
+  ],
+  "same",
+  1,
+  { transaction_id: "same", date: "", type: "INCOME", amount: "70", category_l1: "Refund", category_l2: "", item_name: "", notes: "", wallet_id: "", beneficiary: "" },
+);
+if (kept.length !== 2 || kept[0].amount !== "-50" || kept[1].amount !== "70" || kept[1].transaction_id !== "same") {
+  throw new Error("edit keeps the other line");
+}
+
 export function appendTransaction(current: Array<StoredRow>, input: NewTransaction, transactionId: string = newTransactionId(input.date)): Array<StoredRow> {
   return [
     ...current,

@@ -9,7 +9,7 @@ import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
 import { appendTransactions, clearSheetLink, createFreyaSheet, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writeSheetLink } from '../data/googleSheet';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
-import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
+import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransactionRow, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
 import type { LedgerSnapshot } from '../data/localLedger';
 import { SIMULATION_REVISION, SIMULATION_ROWS, simulationSnapshot } from "../data/simulationLedger";
 
@@ -33,7 +33,7 @@ type LedgerState = LedgerSnapshot & {
   sync: () => void;
   addTransaction: (input: NewTransaction | Array<NewTransaction>) => void;
   deleteTransaction: (transactionId: string) => Promise<void>;
-  updateTransaction: (transactionId: string, input: NewTransaction | Array<NewTransaction>) => Promise<void>;
+  updateTransaction: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>;
   clearLedger: () => void;
   loadSample: () => void;
   signIn: () => void;
@@ -288,9 +288,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         replaceLedger(next, false);
         setSnapshot(snapshotFrom(next, false));
       },
-      updateTransaction: async (transactionId: string, input: NewTransaction | Array<NewTransaction>) => {
+      updateTransaction: async (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => {
         const inputs = Array.isArray(input) ? input : [input];
+        const oneLine = typeof rowNumber === "number" && inputs.length === 1 ? transactionRows(inputs[0], transactionId)[0] : null;
+        const editedIndex = typeof rowNumber === "number" ? rowNumber - 2 : -1;
         const write = (rows: Array<StoredRow>) => {
+          if (oneLine) {return replaceTransactionRow(rows, transactionId, editedIndex, oneLine);}
           const rest = dropTransaction(rows, transactionId);
           if (inputs.length === 1) {return appendTransaction(rest, inputs[0], transactionId);}
           return inputs.reduce((current, item) => appendTransaction(current, item), rest);
@@ -310,10 +313,23 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             ? transactionRows(inputs[0], transactionId)
             : inputs.flatMap((item) => transactionRows(item));
           const existing = snapshot.rows.filter((row) => row.transactionId === transactionId);
+          const single = oneLine ? snapshot.rows.find((row) => row.rowNumber === rowNumber) : null;
           writeEpoch.current += 1;
           setBusy(true);
           setAuthError(null);
           try {
+            if (oneLine && typeof rowNumber === "number") {
+              if (!single || single.transactionId !== transactionId) {throw new Error("That transaction is not on the sheet.");}
+              await updateSheetRows(session.accessToken, sheet.id, [{ rowNumber, row: oneLine }]);
+              const [placed] = parseLedger(withRowNumbers([oneLine], [rowNumber])).rows;
+              pullNotBefore.current = Date.now() + 3000;
+              setSnapshot((current) => ({
+                ...current,
+                rows: placed ? current.rows.map((row) => row.rowNumber === rowNumber ? placed : row) : current.rows,
+                syncedAt: new Date(),
+              }));
+              return;
+            }
             if (!existing.length) {throw new Error("That transaction is not on the sheet.");}
             const count = Math.min(existing.length, rows.length);
             await updateSheetRows(
