@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-12 — Processing button
+## 2026-12-12 — Processing button (0.1.15)
 
 - Show a processing button while a transaction is saving.
 - Close a spending drill when the click or Escape lands outside it.
