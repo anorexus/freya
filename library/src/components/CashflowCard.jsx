@@ -15,6 +15,7 @@ function cashflowLevel(share) {
 
 export function CashflowCard({ transactions, today = new Date(), includeTransfers = false, startDay = 25 }) {
   const summary = cashflowSummary(transactions, today, includeTransfers, startDay);
+  const surplus = summary.net >= 0;
   const rate = summary.income > 0 ? summary.net / summary.income : null;
 
   return (
@@ -45,8 +46,13 @@ export function CashflowCard({ transactions, today = new Date(), includeTransfer
           </div>
         </div>
         <footer className="liq-foot">
-          <Pill tone={rate == null ? "down" : rate < 0 ? "negative" : "positive"}>{rate == null ? "—" : formatShare(rate)}</Pill>
-          <p className="cf-note">Cashflow rate</p>
+          <Pill tone={rate == null ? "down" : surplus ? "positive" : "negative"}>{rate == null ? "—" : formatShare(rate)}</Pill>
+          <p className="cf-note">
+            {surplus ? "Surplus" : "Deficit"}
+            <span className="cf-avg">
+              <CopyAmount>{formatRupiah(Math.abs(summary.net))}</CopyAmount>
+            </span>
+          </p>
         </footer>
       </div>
     </article>
