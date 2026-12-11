@@ -17,6 +17,7 @@ export function CashflowCard({ transactions, today = new Date(), includeTransfer
   const summary = cashflowSummary(transactions, today, includeTransfers, startDay);
   const surplus = summary.net >= 0;
   const rate = summary.income > 0 ? summary.net / summary.income : null;
+  const remaining = summary.income > 0 ? Math.max(0, summary.net) / summary.income : 0;
 
   return (
     <article className="liq-card">
@@ -27,7 +28,7 @@ export function CashflowCard({ transactions, today = new Date(), includeTransfer
         <div className="liq-amount">
           <div className="liq-balance">
             <p className="liq-amount-label">Cashflow</p>
-            <p className="liq-amount-value"><CopyAmount>{formatRupiah(summary.net)}</CopyAmount></p>
+            <p className="liq-amount-value"><CopyAmount odometer>{formatRupiah(summary.net)}</CopyAmount></p>
           </div>
           <div className="cf-timeline is-split">
             <div className="cf-split">
@@ -41,7 +42,7 @@ export function CashflowCard({ transactions, today = new Date(), includeTransfer
               </p>
             </div>
             <div className="cf-track" aria-hidden="true">
-              <ProgressBar level={cashflowLevel(summary.incomeShare)} value={summary.incomeShare * 100} />
+              <ProgressBar level={cashflowLevel(remaining)} value={remaining * 100} />
             </div>
           </div>
         </div>

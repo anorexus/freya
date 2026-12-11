@@ -145,7 +145,7 @@ export function TrendCardV3({ transactions, today = new Date(), focus = today })
             <p>Average spending • {pageLabel(summary.points, monthly)}</p>
             <div className="st3-amount">
               <p className="st3-value">
-                <CopyAmount>{formatRupiah(summary.average)}</CopyAmount>
+                <CopyAmount odometer>{formatRupiah(summary.average)}</CopyAmount>
               </p>
               <TrendPill change={overall} />
             </div>

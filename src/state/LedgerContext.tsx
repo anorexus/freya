@@ -31,7 +31,7 @@ type LedgerState = LedgerSnapshot & {
   setView: (view: AppView) => void;
   setLogOpen: (open: boolean) => void;
   sync: () => void;
-  addTransaction: (input: NewTransaction | Array<NewTransaction>) => void;
+  addTransaction: (input: NewTransaction | Array<NewTransaction>) => Promise<void>;
   deleteTransaction: (transactionId: string) => Promise<void>;
   updateTransaction: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>;
   clearLedger: () => void;
@@ -220,39 +220,37 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         const stored = readStored();
         setSnapshot(snapshotFrom(stored.rows, stored.sample));
       },
-      addTransaction: (input: NewTransaction | Array<NewTransaction>) => {
+      addTransaction: async (input: NewTransaction | Array<NewTransaction>) => {
         const inputs = Array.isArray(input) ? input : [input];
         if (gate === "simulation") {
           const next = inputs.reduce((rows, item) => appendTransaction(rows, item), readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
           writeSimulation(SIMULATION_REVISION, next);
           setSnapshot(simulationSnapshot(next));
-          setView("dashboard");
-          setLogOpen(false);
           return;
         }
         if (sheet) {
-          if (!snapshot.schema.ok) {return;}
+          if (!snapshot.schema.ok) {throw new Error("This ledger cannot take a new line yet.");}
           if (!session) {
             setAuthError("Sign in again before logging.");
-            return;
+            throw new Error("Sign in again before logging.");
           }
           setBusy(true);
           setAuthError(null);
-          appendTransactions(session.accessToken, sheet.id, inputs.flatMap((item) => transactionRows(item)))
-            .then(() => pullSheet(session.accessToken, sheet))
-            .then(() => {
-              setView("dashboard");
-              setLogOpen(false);
-            })
-            .catch((error: unknown) => setAuthError(error instanceof Error ? error.message : "Could not log the transaction."))
-            .finally(() => setBusy(false));
+          try {
+            await appendTransactions(session.accessToken, sheet.id, inputs.flatMap((item) => transactionRows(item)));
+            await pullSheet(session.accessToken, sheet);
+          } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Could not log the transaction.";
+            setAuthError(message);
+            throw error instanceof Error ? error : new Error(message);
+          } finally {
+            setBusy(false);
+          }
           return;
         }
         const stored = readStored();
         const next = inputs.reduce((rows, item) => saveTransaction(rows, item), stored.rows);
         setSnapshot(snapshotFrom(next, false));
-        setView("dashboard");
-        setLogOpen(false);
       },
       deleteTransaction: async (transactionId: string) => {
         if (gate === "simulation") {

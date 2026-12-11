@@ -125,24 +125,24 @@ function walletName(id: string) {
   return id;
 }
 
-export function saveDraft(
-  addTransaction: (input: NewTransaction | Array<NewTransaction>) => void,
+export async function saveDraft(
+  addTransaction: (input: NewTransaction | Array<NewTransaction>) => Promise<void>,
   draft: LibraryDraft,
   updateTransaction?: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>,
-) {
+): Promise<boolean> {
   const amount = Number(draft.amount);
-  if (!Number.isFinite(amount) || amount <= 0) {return;}
-  const save = (input: NewTransaction | Array<NewTransaction>) => {
+  if (!Number.isFinite(amount) || amount <= 0) {return false;}
+  const save = async (input: NewTransaction | Array<NewTransaction>) => {
     if (draft.transactionId && updateTransaction) {
-      void updateTransaction(draft.transactionId, input, draft.rowNumber);
+      await updateTransaction(draft.transactionId, input, draft.rowNumber);
       return;
     }
-    addTransaction(input);
+    await addTransaction(input);
   };
   if (draft.type === "TRANSFER") {
-    if (!draft.toAccount || draft.toAccount === draft.account) {return;}
+    if (!draft.toAccount || draft.toAccount === draft.account) {return false;}
     const shared = { date: ledgerStamp(draft.date, draft.time), type: "TRANSFER" as const, notes: draft.notes, beneficiary: "" };
-    save([
+    await save([
       {
         ...shared,
         walletId: draft.account,
@@ -154,10 +154,10 @@ export function saveDraft(
         lines: [{ amount, categoryL1: "Transfer In", categoryL2: "", itemName: `Transfer to "${draft.toName || draft.toAccount}"` }],
       },
     ]);
-    return;
+    return true;
   }
-  if (draft.type !== "INCOME" && draft.type !== "EXPENSE") {return;}
-  save({
+  if (draft.type !== "INCOME" && draft.type !== "EXPENSE") {return false;}
+  await save({
     date: ledgerStamp(draft.date, draft.time),
     type: draft.type,
     notes: draft.notes,
@@ -172,4 +172,5 @@ export function saveDraft(
       },
     ],
   });
+  return true;
 }

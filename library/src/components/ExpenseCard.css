@@ -12,6 +12,12 @@
   border-radius: 32px;
   background: var(--liq-card);
   box-shadow: 0 2px 1px rgba(255, 255, 255, 0.02);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.ex-track.is-shown {
+  opacity: 1;
 }
 
 .ex-seg {
@@ -26,6 +32,13 @@
     color-mix(in srgb, var(--seg) 8%, transparent)
   );
   box-shadow: inset -2px 0 4px color-mix(in srgb, var(--seg) 24%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-track {
+    opacity: 1;
+    transition: none;
+  }
 }
 
 .ex-seg .chart-tip {

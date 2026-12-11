@@ -132,7 +132,7 @@ export function CashflowCardV2({ transactions, today = new Date(), focus = today
             <p>Average cashflow • {rangeLabel(summary.points)}</p>
             <div className="cf2-amount">
               <p className="cf2-value">
-                <CopyAmount>{formatRupiah(summary.average)}</CopyAmount>
+                <CopyAmount odometer>{formatRupiah(summary.average)}</CopyAmount>
               </p>
               <TrendPill change={overall} />
             </div>

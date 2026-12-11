@@ -1,0 +1,175 @@
+.health-card {
+  height: auto;
+}
+
+.health-score {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 16px 8px;
+  background: var(--liq-panel);
+}
+
+.health-figure {
+  position: relative;
+  flex: none;
+  width: 140px;
+  height: 140px;
+}
+
+.health-dial {
+  display: block;
+  width: 140px;
+  height: 140px;
+}
+
+.health-dial-track,
+.health-dial-value {
+  fill: none;
+}
+
+.health-dial-track {
+  stroke: var(--liq-card);
+  stroke-width: 16;
+}
+
+.health-dial-value {
+  stroke-width: 12;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 70px 70px;
+}
+
+.health-dial.is-positive {
+  --ring-start: color-mix(in srgb, var(--lightblue-50) 8%, transparent);
+  --ring-end: color-mix(in srgb, var(--green-50) 48%, transparent);
+}
+
+.health-dial.is-warning {
+  --ring-start: color-mix(in srgb, var(--yellow-50) 8%, transparent);
+  --ring-end: color-mix(in srgb, var(--orange-50) 48%, transparent);
+}
+
+.health-dial.is-negative {
+  --ring-start: color-mix(in srgb, var(--purple-50) 8%, transparent);
+  --ring-end: color-mix(in srgb, var(--pink-50) 64%, transparent);
+}
+
+.health-score-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--liq-text);
+  font-family: var(--liq-font-numeric);
+  font-size: 32px;
+  font-weight: var(--type-numeric-xxl-weight);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.health-score-value span {
+  margin-top: 4px;
+  color: var(--typography-body);
+  font-family: var(--liq-font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.health-lead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.health-lead p,
+.health-row p,
+.health-note,
+.health-target,
+.health-tips p,
+.health-tips li {
+  margin: 0;
+  font-family: var(--liq-font-ui);
+  font-weight: 500;
+}
+
+.health-lead p {
+  color: var(--liq-text);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.health-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 16px 16px;
+  list-style: none;
+  background: var(--liq-panel);
+}
+
+.health-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--outline-low);
+}
+
+.health-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.health-row p,
+.health-note,
+.health-target {
+  color: var(--typography-body);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.health-value {
+  margin: 0;
+  color: var(--liq-text);
+  font-family: var(--liq-font-numeric);
+  font-size: 20px;
+  font-weight: var(--type-numeric-xxl-weight);
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.health-target,
+.health-tips li {
+  color: var(--liq-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.health-tips {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.health-tips ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.health-tips li {
+  color: var(--liq-text);
+}

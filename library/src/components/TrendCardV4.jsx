@@ -56,14 +56,19 @@ function roundPolyline(vertices, radius) {
   return parts.join(" ");
 }
 
+function segment(index, count, slot) {
+  const column = slot / 1.5;
+  const inset = (slot - column) / 2;
+  const left = index === 0 ? 0 : index * slot + inset;
+  const right = index === count - 1 ? count * slot : left + column + (index === 0 ? inset : 0);
+  return { left, right };
+}
+
 function columns(points, slot, plotH) {
-  const vertices = [];
-  points.forEach((point, index) => {
-    const left = index * slot;
-    const right = left + slot;
-    const last = vertices.at(-1);
-    if (!last || last.y !== point.y) {vertices.push({ x: left, y: point.y });}
-    vertices.push({ x: right, y: point.y });
+  const count = points.length;
+  const vertices = points.flatMap((point, index) => {
+    const { left, right } = segment(index, count, slot);
+    return [{ x: left, y: point.y }, { x: right, y: point.y }];
   });
   const stroke = roundPolyline(vertices, 4);
   return { area: stroke ? `${stroke} V ${plotH} H 0 Z` : "", stroke };
@@ -72,6 +77,10 @@ function columns(points, slot, plotH) {
 const flatLine = columns([{ y: 40 }, { y: 40 }, { y: 40 }], 20, 100);
 if (!flatLine.stroke.startsWith("M 0 40") || !flatLine.stroke.endsWith("60 40")) {
   throw new Error("a flat wealth series draws no line");
+}
+const monthEdges = [0, 1, 2].map((index) => segment(index, 3, 90));
+if (monthEdges[0].left !== 0 || monthEdges[2].right !== 270 || monthEdges[1].left <= monthEdges[0].right || monthEdges[2].left <= monthEdges[1].right) {
+  throw new Error("month gaps stay between the ends");
 }
 
 const MONTH_LABELS = new Set(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
@@ -266,7 +275,10 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const ticks = [axisHigh, (axisHigh + axisLow) / 2, axisLow];
   const yOf = (value) => ((axisHigh - value) / (axisHigh - axisLow)) * (plotH - 8) + 4;
   const slot = points.length === 0 ? width : width / points.length;
-  const coords = points.map((point, index) => ({ x: (index + 0.5) * slot, y: yOf(point.value) }));
+  const coords = points.map((point, index) => {
+    const { left, right } = segment(index, points.length, slot);
+    return { x: (left + right) / 2, y: yOf(point.value) };
+  });
   const { area, stroke } = columns(coords, slot, plotH);
   const labels = axisLabels(points);
   const caption = RANGES.find(([id]) => id === range)?.[1] ?? "All history";
@@ -326,7 +338,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             <p>{wealth ? "Total wealth" : "Total spending"} · {caption}</p>
             <div className="st4-amount">
               <p className="st4-value">
-                <CopyAmount>{wealth ? (useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)) : formatRupiah(latest)}</CopyAmount>
+                <CopyAmount odometer={wealth}>{wealth ? (useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)) : formatRupiah(latest)}</CopyAmount>
               </p>
               {percent == null ? null : (
                 <Pill tone={rose ? "negative" : "positive"}>
@@ -338,7 +350,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             {useWorth ? (
               <p className={rangeChange < 0 ? "st4-change is-down" : "st4-change"}>
                 <span>Changes</span>
-                <CopyAmount>{formatSignedRupiah(rangeChange)}</CopyAmount>
+                <CopyAmount odometer play={range}>{formatSignedRupiah(rangeChange)}</CopyAmount>
               </p>
             ) : null}
           </div>
@@ -352,7 +364,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             ) : null}
             <div className="st4-plot">
             <div className="st4-stage" ref={plotRef} onMouseMove={onPlotMove} onMouseLeave={() => setHover(null)}>
-              <svg className="st4-svg" viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
+              <svg key={wealth ? range : "spend"} className={wealth && plotWidth > 0 ? "st4-svg is-draw" : "st4-svg"} viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
                 <defs>
                   <pattern id={dotId} patternUnits="userSpaceOnUse" width="5" height="5">
                     <rect width="5" height="5" fill={line} opacity="0.16" />
@@ -389,7 +401,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                       <span className="st4-pop-row">
                         <span className="st4-swatch" style={{ background: line }} />
                         <span>{wealth ? "Wealth" : "Spending"}</span>
-                        <CopyAmount>{wealth ? (useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)) : formatRupiah(active.value)}</CopyAmount>
+                        <CopyAmount odometer={wealth}>{wealth ? (useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)) : formatRupiah(active.value)}</CopyAmount>
                       </span>
                     </span>
                   </span>
@@ -398,7 +410,8 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             </div>
             <div className="st4-axis">
               {labels.map((item) => {
-                const pct = ((item.index + 0.5) / points.length) * 100;
+                const edge = segment(item.index, points.length, slot);
+                const pct = ((edge.left + edge.right) / 2 / width) * 100;
                 const transform = pct < 4 ? "translateX(0)" : pct > 96 ? "translateX(-100%)" : "translateX(-50%)";
                 return (
                   <span key={`${item.index}-${item.label}`} style={{ left: `${pct}%`, transform }}>{item.label}</span>

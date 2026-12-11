@@ -251,6 +251,17 @@ function wedge(start, end, ring, corner = CORNER) {
   ].join(" ");
 }
 
+/** How far a clockwise wedge is drawn. Null means the needle has not reached it. */
+function gaugeTip(start, end, origin, sweep, progress) {
+  if (progress >= 1) {return end;}
+  const needle = origin - sweep * Math.min(1, Math.max(0, progress));
+  if (needle >= start) {return null;}
+  return Math.max(end, needle);
+}
+if (gaugeTip(1, 0.5, 1, 1, 0) !== null || gaugeTip(1, 0.5, 1, 1, 0.25) !== 0.75 || gaugeTip(1, 0.5, 1, 1, 1) !== 0.5) {
+  throw new Error("gauge tip");
+}
+
 /** Full donut, same gap and start as the landscape spending chart. */
 export function donutArcs(amounts) {
   const shape = ring(true);
@@ -341,17 +352,22 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const shape = ring(landscape, Math.min(band * 2, INNER - 48), showFlow ? 0.75 : 1);
   const uid = useId().replaceAll(':', "");
   const spans = sliceSpans(slices.map((slice) => slice.amount), shape.sweep);
-  let cursor = (landscape ? Math.PI / 2 : Math.PI) - GAP / 2;
+  const origin = (landscape ? Math.PI / 2 : Math.PI) - GAP / 2;
+  let cursor = origin;
   const arcs = slices.map((slice, index) => {
     const span = spans[index];
     const start = cursor;
     const end = cursor - span;
     cursor -= span + GAP;
-    return { ...slice, share: total > 0 ? slice.amount / total : 0, d: wedge(start, end, shape) };
+    return { ...slice, share: total > 0 ? slice.amount / total : 0, start, end };
   });
   const top = arcs[0];
   const hovered = arcs.find((slice) => slice.name === active) ?? null;
   const [page, setPage] = useState(0);
+  const gaugeKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}-${drill ?? ""}-${view}`;
+  const reduceMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const gaugeRef = useRef(reduceMotion ? 1 : 0);
+  const paintGauge = useRef(() => {});
   const legend = showFlow
     ? ranked.map((slice) => ({
       ...slice,
@@ -370,11 +386,55 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const rate = cashflow ? savingsRate(income, expense) : null;
   const expenseRatio = expenseRing(income, expense);
   const expenseShape = { cx: CX, cy: shape.cy, outer: OUTER, inner: Math.max(1, OUTER - band) };
-  const expenseD = !cashflow || band <= 0 || expenseRatio <= 0
-    ? ""
-    : expenseRatio >= 1
-      ? annulus(expenseShape)
-      : wedge(Math.PI / 2, Math.PI / 2 - expenseRatio * Math.PI * 2, expenseShape, (32 * 416) / (pieWidth || 240));
+  const expenseStart = Math.PI / 2;
+  const expenseSweep = (expenseRatio >= 1 ? 1 : expenseRatio) * Math.PI * 2;
+  const expenseCorner = (32 * 416) / (pieWidth || 240);
+  paintGauge.current = () => {
+    const svg = pieRef.current?.querySelector("svg");
+    if (!svg) {return;}
+    const progress = gaugeRef.current;
+    svg.querySelectorAll("[data-gauge]").forEach((node) => {
+      const start = Number(node.dataset.start);
+      const end = Number(node.dataset.end);
+      const from = Number(node.dataset.origin);
+      const sweep = Number(node.dataset.sweep);
+      const tip = gaugeTip(start, end, from, sweep, progress);
+      if (tip == null) {
+        node.setAttribute("d", "");
+        return;
+      }
+      if (node.dataset.full === "1" && progress >= 1) {
+        node.setAttribute("d", annulus(expenseShape));
+        return;
+      }
+      const drawn = node.dataset.full != null
+        ? wedge(start, tip, expenseShape, expenseCorner)
+        : wedge(start, tip, shape);
+      node.setAttribute("d", drawn);
+    });
+  };
+  useLayoutEffect(() => {
+    paintGauge.current();
+  });
+  useEffect(() => {
+    if (reduceMotion) {
+      gaugeRef.current = 1;
+      paintGauge.current();
+      return undefined;
+    }
+    const started = performance.now();
+    let frame = 0;
+    const tick = (now) => {
+      const t = Math.min(1, (now - started) / 900);
+      gaugeRef.current = 1 - (1 - t) ** 3;
+      paintGauge.current();
+      if (t < 1) {frame = requestAnimationFrame(tick);}
+    };
+    gaugeRef.current = 0;
+    paintGauge.current();
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [gaugeKey, reduceMotion]);
   const leadType = inboundNames.has(hovered?.name) ? "TRANSFER" : landscape && view === "cashflow" && hovered?.name !== "Expense" ? "INCOME" : "EXPENSE";
   const incomeLead = biggestExpense(
     transactions,
@@ -529,17 +589,21 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             }}
           >
             <div className="spend-pie" ref={pieRef}>
-            <svg viewBox={shape.viewBox} role="img" aria-label={cashflow ? `Income by category, expenses ${formatShare(expenseRing(income, expense))} of income, ${month}` : drill ? `${drill} by sub-category, ${month}` : `Spending by category, ${month}`}>
+            <svg
+              viewBox={shape.viewBox}
+              role="img"
+              aria-label={cashflow ? `Income by category, expenses ${formatShare(expenseRing(income, expense))} of income, ${month}` : drill ? `${drill} by sub-category, ${month}` : `Spending by category, ${month}`}
+            >
               <defs>
                 {arcs.flatMap((slice) => {
                   const [r, g, b] = rgbUnit(slice.color);
                   const id = slice.name.replaceAll(/\s+/g, "-");
                   return [
-                    <linearGradient key={`fill-${id}`} id={`spend-fill-${uid}-${id}`} x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient key={`fill-${id}`} id={`spend-fill-${uid}-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={shape.sweep > 4 ? 416 : 208}>
                       <stop offset="0" stopColor={slice.color} stopOpacity="0.48" />
                       <stop offset="1" stopColor={slice.color} stopOpacity="0.08" />
                     </linearGradient>,
-                    <linearGradient key={`stroke-${id}`} id={`spend-stroke-${uid}-${id}`} x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient key={`stroke-${id}`} id={`spend-stroke-${uid}-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={shape.sweep > 4 ? 416 : 208}>
                       <stop offset="0" stopColor={slice.color} stopOpacity="0.04" />
                       <stop offset="1" stopColor={slice.color} stopOpacity="0.72" />
                     </linearGradient>,
@@ -559,11 +623,11 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   const [r, g, b] = rgbUnit(NEGATIVE);
                   return (
                     <>
-                      <linearGradient id={`spend-expense-fill-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                      <linearGradient id={`spend-expense-fill-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={shape.sweep > 4 ? 416 : 208}>
                         <stop offset="0" stopColor={NEGATIVE} stopOpacity="0.48" />
                         <stop offset="1" stopColor={NEGATIVE} stopOpacity="0.08" />
                       </linearGradient>
-                      <linearGradient id={`spend-expense-stroke-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                      <linearGradient id={`spend-expense-stroke-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={shape.sweep > 4 ? 416 : 208}>
                         <stop offset="0" stopColor={NEGATIVE} stopOpacity="0.04" />
                         <stop offset="1" stopColor={NEGATIVE} stopOpacity="0.72" />
                       </linearGradient>
@@ -581,16 +645,21 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   );
                 })() : null}
               </defs>
-              {landscape && arcs.every((slice) => !slice.d) ? (
+              {landscape && arcs.every((slice) => slice.start - slice.end <= 0.012) ? (
                 <path className="spend-empty-ring" d={annulus(shape)} fill="var(--background-secondary)" fillRule="evenodd" />
               ) : null}
               {arcs.map((slice) => {
                 const id = slice.name.replaceAll(/\s+/g, "-");
-                return slice.d ? (
+                return slice.start - slice.end > 0.012 ? (
                   <path
                     key={slice.name}
                     className="spend-slice"
-                    d={slice.d}
+                    data-gauge=""
+                    data-start={slice.start}
+                    data-end={slice.end}
+                    data-origin={origin}
+                    data-sweep={shape.sweep}
+                    d=""
                     fill={`url(#spend-fill-${uid}-${id})`}
                     stroke={`url(#spend-stroke-${uid}-${id})`}
                     strokeWidth="1"
@@ -621,10 +690,16 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   strokeWidth={band}
                 />
               ) : null}
-              {expenseD ? (
+              {cashflow && band > 0 && expenseRatio > 0 ? (
                 <path
                   className="spend-expense-ring"
-                  d={expenseD}
+                  data-gauge=""
+                  data-start={expenseStart}
+                  data-end={expenseStart - expenseSweep}
+                  data-origin={expenseStart}
+                  data-sweep={expenseSweep || 1}
+                  data-full={expenseRatio >= 1 ? "1" : "0"}
+                  d=""
                   fill={`url(#spend-expense-fill-${uid})`}
                   stroke={`url(#spend-expense-stroke-${uid})`}
                   strokeWidth="1"
@@ -635,10 +710,10 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             </svg>
             <p className="spend-total">
               {showGap && !hovered ? (
-                <strong><CopyAmount>{formatRupiah(cashflow ? headlineIncome : headlineExpense)}</CopyAmount></strong>
+                <strong><CopyAmount odometer play={`${view}-${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`}>{formatRupiah(cashflow ? headlineIncome : headlineExpense)}</CopyAmount></strong>
               ) : (
                 <strong>
-                  <CopyAmount>{formatRupiah(hovered ? hovered.amount : total)}</CopyAmount>
+                  <CopyAmount odometer play={`${view}-${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`}>{formatRupiah(hovered ? hovered.amount : total)}</CopyAmount>
                 </strong>
               )}
               <span>
