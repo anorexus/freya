@@ -20,9 +20,10 @@ export type LibraryDraft = {
   toName?: string;
   people: Array<string>;
   transactionId?: string;
+  rowNumber?: number;
 };
 
-export function Dashboard({ onMenu = () => {} }: { onMenu?: () => void }) {
+export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => void; onSeeMore?: () => void }) {
   const ledger = useLedger();
   const summary = issueSummary(ledger.issues);
   const notice = ledger.authError
@@ -37,12 +38,12 @@ export function Dashboard({ onMenu = () => {} }: { onMenu?: () => void }) {
     <LibraryDashboard
       onMenu={onMenu}
       transactions={ledger.rows.map(toLibraryRow)}
-      wallets={walletsFrom(ledger.rows, ledger.wallets)}
+      wallets={walletsFrom(ledger.rows, ledger.wallets, ledger.isSample)}
       syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
       onSync={ledger.sync}
       syncDisabled={ledger.busy}
       notice={notice}
-      onSeeMore={() => ledger.setView("transactions")}
+      onSeeMore={onSeeMore ?? (() => ledger.setView("transactions"))}
       onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft, ledger.updateTransaction)}
       onDelete={ledger.deleteTransaction}
       addDisabled={!ledger.schema.ok || ledger.busy}
@@ -70,10 +71,11 @@ export function toLibraryRow(row: ParsedRow) {
     beneficiary: row.beneficiary,
     category_l2: row.categoryL2,
     transaction_id: row.transactionId,
+    row_number: row.rowNumber,
   };
 }
 
-export function walletsFrom(rows: Array<ParsedRow>, options: Array<WalletOption> = []) {
+export function walletsFrom(rows: Array<ParsedRow>, options: Array<WalletOption> = [], sample = false) {
   const totals = new Map<string, number>();
   for (const row of rows) {
     const id = row.walletId || "cash";
@@ -85,7 +87,7 @@ export function walletsFrom(rows: Array<ParsedRow>, options: Array<WalletOption>
     return {
       id: option.id,
       name: option.name,
-      balance: totals.get(option.id) ?? 0,
+      balance: sample && option.currentValue ? option.currentValue : (totals.get(option.id) ?? 0),
       assetClass: option.assetClass,
       icon: option.icon,
       color: option.color,
@@ -126,13 +128,13 @@ function walletName(id: string) {
 export function saveDraft(
   addTransaction: (input: NewTransaction | Array<NewTransaction>) => void,
   draft: LibraryDraft,
-  updateTransaction?: (transactionId: string, input: NewTransaction | Array<NewTransaction>) => Promise<void>,
+  updateTransaction?: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>,
 ) {
   const amount = Number(draft.amount);
   if (!Number.isFinite(amount) || amount <= 0) {return;}
   const save = (input: NewTransaction | Array<NewTransaction>) => {
     if (draft.transactionId && updateTransaction) {
-      void updateTransaction(draft.transactionId, input);
+      void updateTransaction(draft.transactionId, input, draft.rowNumber);
       return;
     }
     addTransaction(input);

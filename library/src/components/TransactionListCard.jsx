@@ -6,7 +6,7 @@ import { user as userIcon } from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
-import { netSpend } from "../expense.js";
+import { netting } from "../expense.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
 import { accountMarkSvg } from "./accountMark.js";
@@ -38,7 +38,14 @@ function iconKey(icon) {
   return (file || raw).replace(/\.svg$/, "").replaceAll(/\s+/g, "_");
 }
 
+/** Question-mark paths from variants=unknown.svg, inside the shared category container. */
+function unknownCategorySvg() {
+  const glyph = [...CATEGORY_SVGS.unknown.matchAll(/<path [^>]*fill="#E8E8E8"\/>/g)].map((match) => match[0]).join("");
+  return CATEGORY_SVGS.expense.replace(/<path [^>]*fill="#E8E8E8"\/>/, glyph);
+}
+
 function categorySvg(icon, name) {
+  if (iconKey(icon) === "unknown") {return unknownCategorySvg();}
   const keys = [iconKey(icon), ICON_ALIAS[iconKey(icon)], iconKey(name), ICON_ALIAS[iconKey(name)]];
   return keys.map((key) => CATEGORY_SVGS[key]).find(Boolean) || CATEGORY_SVGS.expense;
 }
@@ -49,9 +56,9 @@ export function categoryMark(icon, name, color, id) {
   const full = hex.length === 3 ? hex.split("").map((char) => char + char).join("") : hex;
   const channel = (start) => (Number.parseInt(full.slice(start, start + 2), 16) / 255).toFixed(5);
   const shadow = `0 0 0 0 ${channel(0)} 0 0 0 0 ${channel(2)} 0 0 0 0 ${channel(4)} 0 0 0 0.24 0`;
+  const glyph = iconKey(icon) === "unknown" ? svg : svg.replaceAll("#E8E8E8", color);
   return scopeSvg(
-    svg
-      .replaceAll("#E8E8E8", color)
+    glyph
       .replaceAll('stop-color="white"', `stop-color="${color}"`)
       .replaceAll("0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.24 0", shadow),
     id,
@@ -61,13 +68,21 @@ export function categoryMark(icon, name, color, id) {
 export function categoryPaint(name, categories, type) {
   const typed = type ? categories.find((category) => category.l1 === name && category.type === type) : null;
   const match = typed || categories.find((category) => category.l1 === name);
-  return { color: match?.color || "#9E9E9E", icon: match?.icon || "expense" };
+  if (!match) {return { color: "#FFFFFF", icon: "unknown" };}
+  return { color: match.color || "#9E9E9E", icon: match.icon || "expense" };
 }
 if (categoryPaint("Gifts", [
   { type: "INCOME", l1: "Gifts", icon: "gift", color: "#81C784" },
   { type: "EXPENSE", l1: "Gifts", icon: "gift", color: "#EC407A" },
 ], "EXPENSE").color !== "#EC407A") {
   throw new Error("expense gifts keep the expense color");
+}
+if (categoryPaint("Nope", [{ type: "EXPENSE", l1: "Food", icon: "consumables", color: "#111111" }], "EXPENSE").icon !== "unknown") {
+  throw new Error("unmatched category uses the unknown mark");
+}
+const unknownMark = categoryMark("unknown", "Nope", "#FFFFFF", "unknown-check");
+if (!unknownMark.includes("#E8E8E8") || !unknownMark.includes('stop-color="#FFFFFF"')) {
+  throw new Error("unknown category keeps the glyph on a white container");
 }
 
 function formatStamp(date, time = "") {
@@ -78,12 +93,16 @@ function formatStamp(date, time = "") {
 }
 
 function rowsFor(transactions, today, limit, startDay) {
-  const spend = netSpend(transactions);
+  const settled = netting(transactions);
   const rows = transactions
-    .map((row, index) => ({ ...row, spent: spend[index] }))
+    .map((row, index) => {
+      const signed = typeof row.signed === "number" ? row.signed : Number(row.amount);
+      const transfer = row.type === "TRANSFER" && signed !== 0;
+      return { ...row, spent: transfer ? Math.abs(signed) : settled.spend[index], shownType: transfer ? "TRANSFER" : settled.type[index] };
+    })
     .filter((row) => row.spent > 0)
     .filter((row) => inLabeledMonth(row.date, today, startDay))
-    .filter((row) => row.type === "INCOME" || row.type === "EXPENSE")
+    .filter((row) => row.type === "INCOME" || row.type === "EXPENSE" || row.type === "TRANSFER")
     .sort((a, b) => b.date - a.date || b.amount - a.amount);
   return limit ? rows.slice(0, limit) : rows;
 }
@@ -112,8 +131,9 @@ function groupsFor(rows) {
       groups.push(group);
     }
     group.rows.push(row);
-    if (row.type === "EXPENSE") {group.spent += row.spent ?? row.amount;}
-    if (row.type === "INCOME") {group.income += row.spent ?? row.amount;}
+    const kind = row.shownType ?? row.type;
+    if (kind === "EXPENSE" || (kind === "TRANSFER" && !(Number(row.signed) > 0))) {group.spent += row.spent ?? row.amount;}
+    if (kind === "INCOME" || (kind === "TRANSFER" && Number(row.signed) > 0)) {group.income += row.spent ?? row.amount;}
   });
   return groups;
 }
@@ -143,13 +163,17 @@ function AccountMark({ id, icon }) {
 }
 
 export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
-  const paint = categoryPaint(row.category_l1, categories, row.type);
+  const kind = row.shownType ?? row.type;
+  const paint = categoryPaint(row.category_l1, categories, kind);
   const color = paint.color;
-  const credit = row.type === "INCOME";
-  const category = row.category_l1 || "";
+  const credit = kind === "INCOME" || (kind === "TRANSFER" && Number(row.signed) > 0);
+  const category = row.category_l1 || (paint.icon === "unknown" ? "Unknown" : "");
   const item = row.name && row.name !== category ? row.name : "";
   const beneficiary = beneficiaryLabel(row.beneficiary);
-  const account = wallets.find((wallet) => wallet.id === row.wallet_id) ?? wallets[0];
+  const account = wallets.find((wallet) => wallet.id === row.wallet_id);
+  const accountName = account?.name || row.wallet_id || "Unknown";
+  const accountIcon = account ? account.icon : "unknown";
+  const accountId = account ? account.id : "unknown";
   return (
     <button type="button" className="tx-row" onClick={() => onOpen?.(row)}>
       <div className="tx-main">
@@ -181,12 +205,10 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
           <span className={credit ? "tx-amount is-credit" : "tx-amount"}>
             {credit ? formatSignedRupiah(row.spent ?? row.amount) : formatRupiah(row.spent ?? row.amount)}
           </span>
-          {account ? (
-            <span className="tx-account">
-              <span className="tx-account-name">{account.name}</span>
-              <AccountMark id={account.id} icon={account.icon} />
-            </span>
-          ) : null}
+          <span className="tx-account">
+            <span className="tx-account-name">{accountName}</span>
+            <AccountMark id={accountId} icon={accountIcon} />
+          </span>
         </span>
       </span>
     </button>

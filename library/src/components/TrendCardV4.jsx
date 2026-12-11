@@ -11,6 +11,8 @@ import "./TrendCardV4.css";
 const RANGES = [
   ["7D", "Last 7 days"],
   ["1M", "Last 30 days"],
+  ["3M", "Last 3 months"],
+  ["6M", "Last 6 months"],
   ["1Y", "Last 12 months"],
   ["MAX", "All history"],
   ["Custom", "Custom"],
@@ -55,26 +57,20 @@ function roundPolyline(vertices, radius) {
 }
 
 function columns(points, slot, plotH) {
-  const column = slot / 1.5;
-  const inset = (slot - column) / 2;
   const vertices = points.flatMap((point, index) => {
-    const left = index * slot + inset;
-    return [{ x: left, y: point.y }, { x: left + column, y: point.y }];
+    const left = index * slot;
+    return [{ x: left, y: point.y }, { x: left + slot, y: point.y }];
   });
   const stroke = roundPolyline(vertices, 4);
-  return { area: stroke ? `${stroke} V ${plotH} H ${inset} Z` : "", stroke };
+  return { area: stroke ? `${stroke} V ${plotH} H 0 Z` : "", stroke };
 }
 
 function accumulate(points, invert) {
   let running = 0;
-  const values = points.map((point) => {
+  return points.map((point) => {
     running += point.amount;
     return { ...point, value: invert ? -running : running };
   });
-  const first = points[0];
-  if (!first) {return [];}
-  const origin = new Date(first.date.getFullYear(), first.date.getMonth(), first.date.getDate() - 1);
-  return [{ date: origin, weekday: "", day: "", value: 0, label: "" }, ...values];
 }
 
 function yearSeries(transactions, focus, metric) {
@@ -100,8 +96,9 @@ function yearSeries(transactions, focus, metric) {
 
 function seriesFor(transactions, range, focus, customStart, customEnd, metric) {
   if (range === "MAX") {return yearSeries(transactions, focus, metric);}
-  if (range === "1Y") {
-    return expenseTrend(transactions, "month", focus, 0, 12, metric).points.map((point) => ({
+  const months = range === "3M" ? 3 : range === "6M" ? 6 : range === "1Y" ? 12 : 0;
+  if (months) {
+    return expenseTrend(transactions, "month", focus, 0, months, metric).points.map((point) => ({
       ...point,
       label: point.weekday,
     }));
@@ -144,12 +141,21 @@ function tipDate(point, range) {
 
 function axisLabels(points) {
   const marked = points.map((point, index) => ({ index, label: point.label })).filter((item) => item.label);
-  const count = Math.min(marked.length, 6);
-  if (count === 0) {return [];}
-  if (count === marked.length) {return marked;}
+  if (marked.length <= 7) {return marked;}
   const last = marked.length - 1;
-  return Array.from({ length: count }, (_, step) => marked[Math.round((last * step) / (count - 1))]);
+  let step = Math.max(1, Math.round(last / 6));
+  while (Math.floor(last / step) + 1 > 7) {step += 1;}
+  const start = last % step;
+  const labels = [];
+  for (let index = start; index <= last; index += step) {labels.push(marked[index]);}
+  return labels;
 }
+
+const weekAxis = axisLabels(["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"].map((label) => ({ label }))).map((item) => item.label).join(" ");
+if (weekAxis !== "Sat Sun Mon Tue Wed Thu Fri") {throw new Error("7 day axis drops a weekday");}
+const monthAxis = axisLabels(Array.from({ length: 30 }, (_, index) => ({ label: String(index + 1) })));
+const monthGaps = monthAxis.slice(1).map((item, index) => item.index - monthAxis[index].index);
+if (monthGaps.length === 0 || monthGaps.some((gap) => gap !== monthGaps[0])) {throw new Error("month axis gaps are uneven");}
 
 export function TrendCardV4({ transactions, today = new Date(), focus = today, kind = "expense", detail = "", netWorth }) {
   const [range, setRange] = useState("1Y");
@@ -194,7 +200,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
     : flow;
   const spent = points.reduce((sum, point) => sum + point.value, 0);
   const latest = wealth && Number.isFinite(netWorth) ? netWorth : (wealth ? (points.at(-1)?.value ?? 0) : spent);
-  const baseline = points.at(-2)?.value ?? 0;
+  const baseline = points[0]?.value ?? 0;
   const delta = (points.at(-1)?.value ?? 0) - baseline;
   const rangeChange = (points.at(-1)?.value ?? 0) - (points[0]?.value ?? 0);
   const percent = baseline === 0 ? null : (delta / Math.abs(baseline)) * 100;
@@ -223,6 +229,7 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
   const footChange = !picked || !prior || prior.value === 0 ? null : (picked.value - prior.value) / Math.abs(prior.value);
   const footRose = (footChange ?? 0) > 0;
   const grain = range === "1Y" || range === "MAX" ? "month" : "week";
+  const line = wealth ? "var(--fill-positive)" : "var(--fill-primary)";
 
   function onPlotMove(event) {
     const node = plotRef.current;
@@ -298,8 +305,8 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
               <svg className="st4-svg" viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
                 <defs>
                   <pattern id={dotId} patternUnits="userSpaceOnUse" width="5" height="5">
-                    <rect width="5" height="5" fill="var(--fill-primary)" opacity="0.16" />
-                    <circle cx="2.5" cy="2.5" r="1" fill="var(--fill-primary)" />
+                    <rect width="5" height="5" fill={line} opacity="0.16" />
+                    <circle cx="2.5" cy="2.5" r="1" fill={line} />
                   </pattern>
                   <linearGradient id={fadeId} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="white" stopOpacity="0.72" />
@@ -309,11 +316,11 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
                     <rect width="1" height="1" fill={`url(#${fadeId})`} />
                   </mask>
                   <filter id={glowId} x="-20%" y="-80%" width="140%" height="260%" colorInterpolationFilters="sRGB">
-                    <feDropShadow dx="0" dy="-1" stdDeviation="2" floodColor="#ffffff" floodOpacity="0.35" />
+                    <feDropShadow dx="0" dy="-1" stdDeviation="2" floodColor={line} floodOpacity="0.35" />
                   </filter>
                   <linearGradient id={strokeId} x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="var(--fill-primary)" stopOpacity="0.4" />
-                    <stop offset="100%" stopColor="var(--fill-primary)" stopOpacity="1" />
+                    <stop offset="0%" stopColor={line} stopOpacity="0.4" />
+                    <stop offset="100%" stopColor={line} stopOpacity="1" />
                   </linearGradient>
                 </defs>
                 <path className="st4-area" d={area} fill={`url(#${dotId})`} mask={`url(#${maskId})`} />
@@ -326,11 +333,11 @@ export function TrendCardV4({ transactions, today = new Date(), focus = today, k
                     className={["st4-pin", activeCoord.y < 88 ? "is-below" : "", activeCoord.x < 120 ? "is-start" : "", activeCoord.x > width - 120 ? "is-end" : ""].filter(Boolean).join(" ")}
                     style={{ left: `${(activeCoord.x / width) * 100}%`, top: `${(activeCoord.y / plotH) * 100}%` }}
                   >
-                    <span className="st4-dot" style={{ background: "var(--fill-primary)" }} />
+                    <span className="st4-dot" style={{ background: line }} />
                     <span className="st4-pop">
                       <span className="st4-when">{tipDate(active, range)}</span>
                       <span className="st4-pop-row">
-                        <span className="st4-swatch" style={{ background: "var(--fill-primary)" }} />
+                        <span className="st4-swatch" style={{ background: line }} />
                         <span>{wealth ? "Wealth" : "Spending"}</span>
                         <CopyAmount>{wealth ? (useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)) : formatRupiah(active.value)}</CopyAmount>
                       </span>

@@ -93,6 +93,7 @@ export function draftFromRow(row, beneficiaries = []) {
   const day = String(date.getDate()).padStart(2, "0");
   return {
     transactionId: row.transaction_id,
+    rowNumber: row.row_number,
     type: row.type === "INCOME" || row.type === "TRANSFER" ? row.type : "EXPENSE",
     amount: String(Math.round(Math.abs(row.amount || 0))),
     name: row.name || "",
@@ -106,6 +107,16 @@ export function draftFromRow(row, beneficiaries = []) {
     people,
   };
 }
+
+function shownTotal(row, receipt) {
+  if (row.type === "TRANSFER") {
+    const signed = typeof row.signed === "number" ? row.signed : Number(row.amount);
+    return Math.abs(signed) || Math.abs(Number(row.amount) || 0);
+  }
+  return netSpend(receipt).reduce((sum, amount) => sum + amount, 0);
+}
+
+if (shownTotal({ type: "TRANSFER", amount: 40, signed: -40 }, []) !== 40) {throw new Error("transfer detail amount");}
 
 export function linesFor(row, transactions) {
   if (!row) {return [];}
@@ -141,8 +152,12 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const paint = categoryPaint(categoryName, categories, type);
   const title = row.name && row.name !== categoryName ? row.name : categoryName;
   const account = wallets.find((wallet) => wallet.id === row.wallet_id);
+  const accountMark = account
+    ? { id: account.id, icon: account.icon, color: account.color, name: account.name }
+    : { id: "unknown", icon: "unknown", color: "", name: row.wallet_id || "Unknown" };
+  const categoryLabel = categoryName || (paint.icon === "unknown" ? "Unknown" : "Transaction");
   const people = peopleNames(row.beneficiary);
-  const total = netSpend(receipt).reduce((sum, amount) => sum + amount, 0);
+  const total = shownTotal(row, receipt);
   const skus = receipt.length > 1 ? receipt : [];
 
   const section = (
@@ -167,12 +182,12 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, categoryName, paint.color, titleId) }}
             />
             <label className="is-filled">{formatRupiah(total)}</label>
-            <span className="at2-amount-name">{categoryName || "Transaction"}</span>
+            <span className="at2-amount-name">{categoryLabel}</span>
           </div>
           <div className="at2-well is-details">
             {type === "TRANSFER" ? null : (
               <>
-                <div className="at2-title-row">{title || "Transaction"}</div>
+                <div className="at2-title-row">{title || categoryLabel}</div>
                 {row.note ? <p className="at2-detail-note">{row.note}</p> : null}
                 <div className="at2-rule" />
               </>
@@ -181,8 +196,8 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               <div className="at2-row">
                 <span>Account</span>
                 <span className="at2-value">
-                  {account ? <WalletMark id={account.id} icon={account.icon} color={account.color} /> : null}
-                  {account?.name || "Cash"}
+                  <WalletMark id={accountMark.id} icon={accountMark.icon} color={accountMark.color} />
+                  {accountMark.name}
                 </span>
               </div>
             ) : (
@@ -199,8 +214,8 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 <div className="at2-row">
                   <span>Account</span>
                   <span className="at2-value">
-                    {account ? <WalletMark id={account.id} icon={account.icon} color={account.color} /> : null}
-                    {account?.name || "Cash"}
+                    <WalletMark id={accountMark.id} icon={accountMark.icon} color={accountMark.color} />
+                    {accountMark.name}
                   </span>
                 </div>
               </>

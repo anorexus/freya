@@ -197,6 +197,11 @@
   transition: opacity 0.2s ease-out;
 }
 
+.spend-empty-ring {
+  pointer-events: none;
+  filter: drop-shadow(var(--liq-glow-bottom-low));
+}
+
 .spend-expense-track {
   fill: none;
   stroke: var(--background-secondary);
@@ -424,7 +429,9 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
+  align-self: stretch;
   width: auto;
+  height: 100%;
   min-width: 0;
   padding: 8px;
 }
@@ -457,6 +464,14 @@
   box-shadow: var(--liq-shadow-medium);
 }
 
+.spend-biggest .tx-row.is-empty,
+.spend-biggest .tx-row.is-empty:hover,
+.spend-biggest .tx-row.is-empty:active {
+  cursor: default;
+  pointer-events: none;
+  background: var(--background-primary);
+}
+
 .spend-pages {
   flex: none;
 }
@@ -467,6 +482,7 @@
   align-items: flex-end;
   gap: 16px;
   min-height: 28px;
+  margin-top: auto;
   padding: 16px 0 0;
 }
 

@@ -1,4 +1,4 @@
-import { netSpend } from "../../library/src/expense.js";
+import { netting } from "../../library/src/expense.js";
 import { monthEnd, shiftMonth } from "./money";
 import type { ParsedRow, Receipt } from "./types";
 
@@ -79,12 +79,12 @@ export function receiptMatches(receipt: Receipt, query: string): boolean {
 
 export function monthTotals(rows: Array<ParsedRow>, month: string) {
   const inMonth = rows.filter((row) => row.date.startsWith(month) && row.type !== "TRANSFER");
-  const spend = netSpend(rows);
+  const settled = netting(rows);
   const income = rows.reduce((total, row, index) => (
-    row.date.startsWith(month) && row.type === "INCOME" ? total + spend[index] : total
+    row.date.startsWith(month) && settled.type[index] === "INCOME" ? total + settled.spend[index] : total
   ), 0);
   const expense = rows.reduce((total, row, index) => (
-    row.date.startsWith(month) && row.type === "EXPENSE" ? total + spend[index] : total
+    row.date.startsWith(month) && settled.type[index] === "EXPENSE" ? total + settled.spend[index] : total
   ), 0);
   return {
     income,
@@ -115,11 +115,11 @@ export function trailingMonthSeries(rows: Array<ParsedRow>, anchor: string, coun
 
 export function trailingExpenseDays(rows: Array<ParsedRow>, anchor: string, count = 7): Array<DayPoint> {
   const points: Array<DayPoint> = [];
-  const spend = netSpend(rows);
+  const settled = netting(rows);
   for (let offset = count - 1; offset >= 0; offset -= 1) {
     const key = addUtcDays(anchor, -offset);
     const amount = rows.reduce((total, row, index) => (
-      row.date === key && row.type === "EXPENSE" ? total + spend[index] : total
+      row.date === key && settled.type[index] === "EXPENSE" ? total + settled.spend[index] : total
     ), 0);
     points.push({
       key,
@@ -133,10 +133,10 @@ export function trailingExpenseDays(rows: Array<ParsedRow>, anchor: string, coun
 
 export function categoryBreakdown(rows: Array<ParsedRow>, from: string, to: string): Array<CategorySlice> {
   const buckets = new Map<string, CategorySlice>();
-  const spend = netSpend(rows);
+  const settled = netting(rows);
   rows.forEach((row, index) => {
-    const amount = spend[index];
-    if (row.type !== "EXPENSE" || amount <= 0 || row.date < from || row.date > to) {return;}
+    const amount = settled.spend[index];
+    if (settled.type[index] !== "EXPENSE" || amount <= 0 || row.date < from || row.date > to) {return;}
     const categoryL2 = row.categoryL2 || "—";
     const key = `${row.categoryL1}\u0000${categoryL2}`;
     const current = buckets.get(key);
@@ -157,7 +157,7 @@ export function rangeForPreset(preset: "month" | "six" | "all", anchor: string):
 }
 
 function receiptTotal(lines: Array<ParsedRow>): number {
-  return netSpend(lines).reduce((sum: number, amount: number) => sum + amount, 0);
+  return netting(lines).spend.reduce((sum: number, amount: number) => sum + amount, 0);
 }
 
 function addUtcDays(iso: string, delta: number): string {

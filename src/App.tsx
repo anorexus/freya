@@ -40,6 +40,7 @@ export function App() {
 function Frame() {
   const ledger = useLedger();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [txWallet, setTxWallet] = useState("all");
   const inside = ledger.gate === "simulation" || ledger.gate === "app";
 
   useEffect(() => {
@@ -158,6 +159,7 @@ function Frame() {
         onClose={() => setMenuOpen(false)}
         onNavigate={(id: string) => {
           if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "settings") {
+            if (id === "transactions") {setTxWallet("all");}
             ledger.setView(id);
             const base = import.meta.env.BASE_URL.replace(/\/$/, "");
             const next = id === "system" ? `${base}/library` : `${base}/` || "/";
@@ -173,10 +175,14 @@ function Frame() {
         onCreateLedger={ledger.createSheet}
       />
       {ledger.view === "transactions" ? (
-        <Transactions onMenu={() => setMenuOpen(true)} />
+        <Transactions onMenu={() => setMenuOpen(true)} initialWallet={txWallet} />
       ) : ledger.view === "accounts" ? (
         <Accounts
           onMenu={() => setMenuOpen(true)}
+          onOpenWallet={(id: string) => {
+            setTxWallet(id);
+            ledger.setView("transactions");
+          }}
           transactions={ledger.rows.map(toLibraryRow)}
           wallets={ledger.wallets}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
@@ -192,7 +198,13 @@ function Frame() {
       ) : ledger.view === "system" ? (
         <DesignSystem onMenu={() => setMenuOpen(true)} />
       ) : (
-        <Dashboard onMenu={() => setMenuOpen(true)} />
+        <Dashboard
+          onMenu={() => setMenuOpen(true)}
+          onSeeMore={() => {
+            setTxWallet("all");
+            ledger.setView("transactions");
+          }}
+        />
       )}
     </div>
   );

@@ -4,14 +4,14 @@ import { Transactions as LibraryTransactions } from "../../library/src/component
 import { saveDraft, toLibraryRow, walletsFrom } from './Dashboard';
 import type { LibraryDraft } from './Dashboard';
 
-export function Transactions({ onMenu = () => {} }: { onMenu?: () => void }) {
+export function Transactions({ onMenu = () => {}, initialWallet = "all" }: { onMenu?: () => void; initialWallet?: string }) {
   const ledger = useLedger();
 
   return (
     <LibraryTransactions
       onMenu={onMenu}
       transactions={ledger.rows.map(toLibraryRow)}
-      wallets={walletsFrom(ledger.rows, ledger.wallets)}
+      wallets={walletsFrom(ledger.rows, ledger.wallets, ledger.isSample)}
       syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
       onSync={ledger.sync}
       syncDisabled={ledger.busy}
@@ -22,6 +22,7 @@ export function Transactions({ onMenu = () => {} }: { onMenu?: () => void }) {
       onLogIn={ledger.signIn}
       categories={ledger.categories}
       beneficiaries={ledger.beneficiaries}
+      initialWallet={initialWallet}
     />
   );
 }

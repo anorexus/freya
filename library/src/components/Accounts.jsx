@@ -10,9 +10,9 @@ import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast } from "./TransactionDetails.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
-import { SegmentBar } from "./SegmentBar.jsx";
 import { useHolidayYears } from "../period.js";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
+import { WealthDistribution } from "./WealthDistribution.jsx";
 import "./Dashboard.css";
 import "./Accounts.css";
 
@@ -61,6 +61,7 @@ export function Accounts({
   onLogIn,
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
+  onOpenWallet,
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -80,8 +81,7 @@ export function Accounts({
   const transactions = transactionsProp ?? sampleTransactions();
   const accounts = accountsFrom(wallets);
   const total = accounts.reduce((sum, account) => sum + account.balance, 0);
-  const positive = accounts.filter((account) => account.balance > 0).sort((a, b) => b.balance - a.balance);
-  const positiveSum = positive.reduce((sum, account) => sum + account.balance, 0);
+  const positiveSum = accounts.reduce((sum, account) => sum + (account.balance > 0 ? account.balance : 0), 0);
   const rows = [...accounts].sort((a, b) => b.balance - a.balance);
 
   return (
@@ -109,33 +109,37 @@ export function Accounts({
       </header>
       <div className="dash-content">
         <TrendCardV4 transactions={transactions} kind="wealth" netWorth={total} detail={`From ${accounts.length} wallets`} />
+        <WealthDistribution accounts={accounts} onOpenWallet={onOpenWallet} />
         <article className="acct-card">
           <header className="acct-head">
             <h2>Accounts</h2>
           </header>
-          <div className="acct-panel">
-            <p>Wealth breakdown</p>
-            <p className="acct-total">{formatRupiah(total)}</p>
-            <SegmentBar
-              label="Wealth breakdown"
-              slices={positive.map((account) => ({ id: account.id, name: account.name, amount: account.balance, color: account.color }))}
-            />
-          </div>
           <ul className="acct-rows">
-            {rows.map((account) => (
-              <li key={account.id}>
-                <AccountGlyph account={account} />
-                <span className="acct-copy">
-                  <span className="acct-name">
-                    {account.name}
-                    <span className="acct-dot" />
-                    <span>{positiveSum > 0 && account.balance > 0 ? `${((account.balance / positiveSum) * 100).toFixed(1)}%` : "0.0%"}</span>
+            {rows.map((account) => {
+              const body = (
+                <>
+                  <AccountGlyph account={account} />
+                  <span className="acct-copy">
+                    <span className="acct-name">
+                      {account.name}
+                      <span className="acct-dot" />
+                      <span>{positiveSum > 0 && account.balance > 0 ? `${((account.balance / positiveSum) * 100).toFixed(1)}%` : "0.0%"}</span>
+                    </span>
+                    <span className="acct-type">{account.type}</span>
                   </span>
-                  <span className="acct-type">{account.type}</span>
-                </span>
-                <span className="acct-balance">{formatRupiah(account.balance)}</span>
-              </li>
-            ))}
+                  <span className="acct-balance">{formatRupiah(account.balance)}</span>
+                </>
+              );
+              return (
+                <li key={account.id}>
+                  {onOpenWallet ? (
+                    <button type="button" className="acct-row" onClick={() => onOpenWallet(account.id)}>
+                      {body}
+                    </button>
+                  ) : body}
+                </li>
+              );
+            })}
           </ul>
         </article>
       </div>

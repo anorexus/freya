@@ -11,11 +11,12 @@ function when(row, index) {
   return Number.isFinite(time) ? time : index;
 }
 
-/** Amount that still counts on each row. A later line on the same id reduces the earliest line when its sign is opposite. Same-direction lines stay separate. */
-export function netSpend(transactions) {
+/** What still counts. A later opposite line reduces the earliest line. Anything left over counts on that later line, as income when the money came in. */
+export function netting(transactions) {
   const spend = transactions.map((row) => (
     row.type === "INCOME" || row.type === "EXPENSE" ? Math.abs(signedAmount(row)) : 0
   ));
+  const type = transactions.map((row) => row.type);
   const groups = new Map();
   transactions.forEach((row, index) => {
     const id = row.transaction_id ?? row.transactionId ?? "";
@@ -30,16 +31,24 @@ export function netSpend(transactions) {
     const base = ordered[0];
     const baseSign = Math.sign(signedAmount(transactions[base]));
     if (baseSign === 0) {continue;}
-    let pool = 0;
+    let remaining = spend[base];
     for (const index of ordered.slice(1)) {
       const sign = Math.sign(signedAmount(transactions[index]));
       if (sign === 0 || sign === baseSign) {continue;}
-      pool += Math.abs(signedAmount(transactions[index]));
-      spend[index] = 0;
+      const size = Math.abs(signedAmount(transactions[index]));
+      const used = Math.min(remaining, size);
+      remaining -= used;
+      const extra = size - used;
+      spend[index] = extra;
+      if (extra > 0) {type[index] = sign > 0 ? "INCOME" : "EXPENSE";}
     }
-    spend[base] = Math.max(0, spend[base] - pool);
+    spend[base] = remaining;
   }
-  return spend;
+  return { spend, type };
+}
+
+export function netSpend(transactions) {
+  return netting(transactions).spend;
 }
 
 const refundCheck = netSpend([
@@ -53,18 +62,23 @@ const refundCheck = netSpend([
   { type: "INCOME", amount: 100, signed: 100, transaction_id: "int", date: "2026-12-01" },
   { type: "EXPENSE", amount: 10, signed: -10, transaction_id: "int", date: "2026-12-01" },
 ]);
-if (refundCheck.join() !== "25,0,20,20,0,0,0,90,0") {throw new Error("refund net");}
+if (refundCheck.join() !== "25,0,20,20,0,0,20,90,0") {throw new Error("refund net");}
+const overType = netting([
+  { type: "EXPENSE", amount: 40, signed: -40, transaction_id: "over", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 60, signed: 60, transaction_id: "over", date: "2026-12-02" },
+]).type;
+if (overType[1] !== "INCOME") {throw new Error("refund extra is income");}
 
 export function expenseBreakdown(transactions, categories, today = new Date(), startDay = 25, type = "EXPENSE") {
   const colors = new Map(
     categories.filter((category) => category.type === type).map((category) => [category.l1, category.color]),
   );
   const totals = new Map();
-  const spend = netSpend(transactions);
+  const settled = netting(transactions);
 
   transactions.forEach((transaction, index) => {
-    if (transaction.type !== type || !inLabeledMonth(transaction.date, today, startDay)) {return;}
-    const amount = spend[index];
+    if (settled.type[index] !== type || !inLabeledMonth(transaction.date, today, startDay)) {return;}
+    const amount = settled.spend[index];
     if (!amount) {return;}
     const name = transaction.category_l1 || "Other";
     totals.set(name, (totals.get(name) || 0) + amount);
@@ -132,12 +146,12 @@ export function subcategoryBreakdown(transactions, categories, parent, today = n
   const base = parentCategory?.color || "#9e9e9e";
   const totals = new Map();
 
-  const spend = netSpend(transactions);
+  const settled = netting(transactions);
   transactions.forEach((transaction, index) => {
-    if (!spend[index] || !inLabeledMonth(transaction.date, today, startDay)) {return;}
+    if (settled.type[index] !== "EXPENSE" || !settled.spend[index] || !inLabeledMonth(transaction.date, today, startDay)) {return;}
     if ((transaction.category_l1 || "Other") !== parent) {return;}
     const name = subcategoryName(parent, transaction.category_l2);
-    totals.set(name, (totals.get(name) || 0) + spend[index]);
+    totals.set(name, (totals.get(name) || 0) + settled.spend[index]);
   });
 
   const ranked = [...totals.entries()].sort((a, b) => b[1] - a[1]);
@@ -164,6 +178,39 @@ const subcategoryCheck = subcategoryBreakdown(
 );
 if (subcategoryCheck.total !== 47 || subcategoryCheck.slices.length !== 3 || subcategoryCheck.slices[0].name !== "Groceries" || !subcategoryCheck.slices.some((slice) => slice.name === "Food")) {
   throw new Error("subcategory breakdown");
+}
+
+/** Money that arrived in one wallet. Transfer out stays out. */
+export function transferInBreakdown(transactions, categories, today = new Date(), startDay = 25) {
+  const colors = new Map(
+    categories.filter((category) => category.type === "TRANSFER").map((category) => [category.l1, category.color]),
+  );
+  const totals = new Map();
+  transactions.forEach((row) => {
+    if (row.type !== "TRANSFER") {return;}
+    const signed = typeof row.signed === "number" ? row.signed : Number(row.amount);
+    if (!(signed > 0) || !inLabeledMonth(row.date, today, startDay)) {return;}
+    const name = row.category_l1 || "Transfer In";
+    totals.set(name, (totals.get(name) || 0) + signed);
+  });
+  const slices = [...totals.entries()]
+    .map(([name, amount]) => ({ name, amount, color: colors.get(name) || "#607D8B" }))
+    .sort((left, right) => right.amount - left.amount);
+  return { total: slices.reduce((sum, slice) => sum + slice.amount, 0), slices };
+}
+
+const transferInCheck = transferInBreakdown(
+  [
+    { type: "TRANSFER", date: new Date(2026, 11, 2), amount: 8, signed: 8, category_l1: "Transfer In" },
+    { type: "TRANSFER", date: new Date(2026, 11, 2), amount: 8, signed: -8, category_l1: "Transfer Out" },
+    { type: "INCOME", date: new Date(2026, 11, 2), amount: 3, signed: 3, category_l1: "Salary" },
+  ],
+  [],
+  new Date(2026, 11, 9),
+  1,
+);
+if (transferInCheck.total !== 8 || transferInCheck.slices.length !== 1 || transferInCheck.slices[0].name !== "Transfer In") {
+  throw new Error("transfer in only");
 }
 
 export function formatShare(share) {

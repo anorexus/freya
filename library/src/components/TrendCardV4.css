@@ -160,7 +160,7 @@
 .st4-chart {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 4px;
   min-height: 220px;
   margin-top: 12px;
 }
@@ -203,7 +203,7 @@
   flex: none;
   flex-direction: column;
   justify-content: space-between;
-  width: 52px;
+  width: max-content;
   height: 220px;
   color: var(--typography-tertiary);
   font-family: var(--type-caption-m-family);
