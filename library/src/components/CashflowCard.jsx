@@ -1,5 +1,6 @@
 import { CopyAmount } from "./CopyAmount.jsx";
-import { cashflowSummary, formatTrend } from "../cashflow.js";
+import { cashflowSummary } from "../cashflow.js";
+import { formatShare } from "../expense.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { Pill } from "./Pill.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
@@ -14,7 +15,7 @@ function cashflowLevel(share) {
 
 export function CashflowCard({ transactions, today = new Date(), includeTransfers = false, startDay = 25 }) {
   const summary = cashflowSummary(transactions, today, includeTransfers, startDay);
-  const trendLevel = summary.trend > 0 ? "positive" : summary.trend < 0 ? "negative" : null;
+  const rate = summary.income > 0 ? summary.net / summary.income : null;
 
   return (
     <article className="liq-card">
@@ -44,11 +45,8 @@ export function CashflowCard({ transactions, today = new Date(), includeTransfer
           </div>
         </div>
         <footer className="liq-foot">
-          <Pill tone={trendLevel || "down"}>{formatTrend(summary.trend)}</Pill>
-          <p className="cf-note">
-            Average from last month. Spending per day
-            <span className="cf-avg"><CopyAmount>{formatRupiah(summary.averageSpend)}</CopyAmount></span>
-          </p>
+          <Pill tone={rate == null ? "down" : rate < 0 ? "negative" : "positive"}>{rate == null ? "—" : formatShare(rate)}</Pill>
+          <p className="cf-note">Cashflow rate</p>
         </footer>
       </div>
     </article>
