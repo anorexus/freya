@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Surplus amount
+
+- Show the surplus or deficit amount beside the cashflow rate.
+- Show that signed amount in the center of the cashflow spending ring.
+
 ## 2026-12-11 — Cashflow rate (0.1.12)
 
 - Show the cashflow card rate as net divided by income. No income shows a dash.

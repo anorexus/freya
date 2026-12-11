@@ -394,14 +394,14 @@
   justify-content: center;
   width: auto;
   max-width: none;
-  min-height: 320px;
+  min-height: 400px;
   padding: 8px;
 }
 
 .spend-card.is-landscape .spend-pie {
-  width: min(100%, 320px);
+  width: min(100%, 400px);
   height: auto;
-  max-height: 320px;
+  max-height: 400px;
   aspect-ratio: 1;
 }
 
@@ -423,6 +423,26 @@
   font-size: var(--type-numeric-l-size);
   line-height: var(--type-numeric-l-line);
   letter-spacing: var(--type-numeric-l-tracking);
+}
+
+.spend-total .is-surplus .fy-amount {
+  color: var(--typography-positive);
+}
+
+.spend-total .is-deficit .fy-amount {
+  color: var(--typography-negative);
+}
+
+.spend-total .is-surplus .fy-amount,
+.spend-total .is-deficit .fy-amount,
+.spend-card.is-landscape .spend-total .is-surplus .fy-amount,
+.spend-card.is-landscape .spend-total .is-deficit .fy-amount {
+  font-family: var(--type-numeric-s-family);
+  font-size: var(--type-numeric-s-size);
+  font-weight: var(--type-numeric-s-weight);
+  line-height: var(--type-numeric-s-line);
+  letter-spacing: var(--type-numeric-s-tracking);
+  font-variant-numeric: tabular-nums;
 }
 
 .spend-card.is-landscape .spend-rows {
@@ -546,6 +566,6 @@
   }
 
   .spend-card.is-landscape .spend-pie {
-    width: min(100%, 240px);
+    width: min(100%, 300px);
   }
 }

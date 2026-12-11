@@ -89,21 +89,6 @@ function savingsRate(income, expense) {
   return (income - expense) / income;
 }
 
-/** Income against expense. Positive is a surplus. Null when there is no expense to compare. */
-function expenseGap(income, expense) {
-  if (!(expense > 0)) {return null;}
-  return (income - expense) / expense;
-}
-
-function gapLabel(gap) {
-  if (gap == null) {return "—";}
-  return `${gap < 0 ? "Deficit" : "Surplus"} ${formatShare(Math.abs(gap))}`;
-}
-
-if (gapLabel(expenseGap(120, 100)) !== "Surplus 20.0%" || gapLabel(expenseGap(80, 100)) !== "Deficit 20.0%" || gapLabel(expenseGap(50, 0)) !== "—") {
-  throw new Error("expense gap");
-}
-
 if (savingsRate(20, 5) !== 0.75 || savingsRate(5, 20) !== -3 || savingsRate(0, 5) !== null) {
   throw new Error("savings rate");
 }
@@ -662,7 +647,9 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     ? (rate < 0 ? "Overspent" : `${formatShare(rate)} income left`)
                     : `${hovered.name} ${formatShare(cashflow && income > 0 ? hovered.amount / income : hovered.share)}${cashflow && income > 0 ? " of income" : ""}`
                 ) : showGap && cashflow ? (
-                  gapLabel(expenseGap(headlineIncome, headlineExpense))
+                  <span className={saved < 0 ? "is-deficit" : "is-surplus"}>
+                    <CopyAmount>{formatSignedRupiah(saved)}</CopyAmount>
+                  </span>
                 ) : showGap ? (
                   headlineIncome > 0 ? `${formatShare(headlineExpense / headlineIncome)} from income` : "—"
                 ) : month}
