@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-11 — Health and odometer
+## 2026-12-11 — Health and odometer (0.1.14)
 
 - Add a financial health card, and roll amounts with an odometer.
 - Wait for a save to finish before treating it as done. The add card uses a distortion wave.
