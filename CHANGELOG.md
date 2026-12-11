@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-11 — Wealth balances
+## 2026-12-11 — Wealth balances (0.1.11)
 
 - Plot each wealth point from wallet balances up to that day. Card debt counts, and unused card limit does not.
 
