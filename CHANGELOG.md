@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — Cashflow rate
+
+- Show the cashflow card rate as net divided by income. No income shows a dash.
+
 ## 2026-12-11 — Wealth balances (0.1.11)
 
 - Plot each wealth point from wallet balances up to that day. Card debt counts, and unused card limit does not.
