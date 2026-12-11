@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-11 — Wealth breakdown and line edits
+## 2026-12-11 — Wealth breakdown and line edits (0.1.9)
 
 - Show wealth as its own breakdown on Accounts, and open that wallet’s transactions from a row.
 - Edit one line of a receipt in place. The other lines that share its id stay.
