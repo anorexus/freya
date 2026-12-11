@@ -67,6 +67,107 @@
   color: var(--typography-title);
 }
 
+.fy-btn.is-processing {
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  border-color: transparent;
+}
+
+.fy-btn.is-processing .fy-matrix,
+.fy-btn.is-processing .fy-shimmer {
+  position: relative;
+  z-index: 1;
+}
+
+.fy-matrix {
+  display: grid;
+  grid-template-columns: repeat(4, 3px);
+  gap: 2px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.fy-matrix span {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: fy-matrix 1.05s ease-in-out infinite;
+}
+
+.fy-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    var(--typography-tertiary) 20%,
+    var(--typography-title) 42%,
+    #fff 50%,
+    var(--typography-title) 58%,
+    var(--typography-tertiary) 80%
+  );
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: fy-shimmer 1.35s linear infinite;
+}
+
+.fy-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--fy-beam), transparent 0deg, #22d3ee 36deg, #a78bfa 78deg, #fb7185 118deg, transparent 168deg);
+  animation: fy-beam 2.2s linear infinite;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.fy-beam.is-glow {
+  padding: 0;
+  opacity: 0.55;
+  filter: blur(6px);
+  -webkit-mask: none;
+  mask: none;
+}
+
+@property --fy-beam {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes fy-beam {
+  to { --fy-beam: 360deg; }
+}
+
+@keyframes fy-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+@keyframes fy-matrix {
+  0%, 100% { opacity: 0.18; transform: scale(0.55); }
+  45% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fy-matrix span,
+  .fy-shimmer,
+  .fy-beam {
+    animation: none;
+  }
+
+  .fy-shimmer {
+    color: var(--typography-title);
+    background: none;
+  }
+}
+
 .fy-btn:disabled,
 .fy-btn:disabled:hover,
 .fy-btn:disabled:active {

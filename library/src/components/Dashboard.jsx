@@ -101,11 +101,13 @@ export function Dashboard({
     });
   }, [monthOffset]);
   const [logOpen, setLogOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
   const [editDraft, setEditDraft] = useState(null);
   const [detail, setDetail] = useState(null);
   const [toast, setToast] = useState(null);
   useEffect(() => {
     function onAdd() {
+      setFormKey((key) => key + 1);
       setLogOpen(true);
     }
     window.addEventListener("freya-add-transaction", onAdd);
@@ -151,7 +153,7 @@ export function Dashboard({
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
           {loggedIn ? (
-            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => { setEditDraft(null); setLogOpen(true); }}>Add transaction</Button>
+            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => { setEditDraft(null); setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
           ) : (
             <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
           )}
@@ -205,7 +207,7 @@ export function Dashboard({
           />
         </section>
       </div>
-      <AddTransactionCardV2 open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={(draft) => onSave?.(draft)} />
+      <AddTransactionCardV2 key={formKey} open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={(draft) => onSave?.(draft)} />
       <TransactionDetails
         row={detail}
         lines={linesFor(detail, transactions)}

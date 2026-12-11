@@ -338,10 +338,10 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             <p>{wealth ? "Total wealth" : "Total spending"} · {caption}</p>
             <div className="st4-amount">
               <p className="st4-value">
-                <CopyAmount odometer={wealth}>{wealth ? (useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)) : formatRupiah(latest)}</CopyAmount>
+                <CopyAmount odometer={wealth} intro={wealth}>{wealth ? (useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)) : formatRupiah(latest)}</CopyAmount>
               </p>
               {percent == null ? null : (
-                <Pill tone={rose ? "negative" : "positive"}>
+                <Pill key={`${rose ? "down" : "up"}-${Math.abs(percent).toFixed(2)}`} tone={rose ? "negative" : "positive"}>
                   <span className="pill-arrow" dangerouslySetInnerHTML={{ __html: rose ? buttonIcons.trendDown : buttonIcons.trendUp }} />
                   {`${Math.abs(percent).toFixed(2)}%`}
                 </Pill>
@@ -350,7 +350,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             {useWorth ? (
               <p className={rangeChange < 0 ? "st4-change is-down" : "st4-change"}>
                 <span>Changes</span>
-                <CopyAmount odometer play={range}>{formatSignedRupiah(rangeChange)}</CopyAmount>
+                <CopyAmount odometer intro>{formatSignedRupiah(rangeChange)}</CopyAmount>
               </p>
             ) : null}
           </div>

@@ -17,7 +17,7 @@
 }
 
 .progress-bar-fill.meter.is-meter {
-  transition: width 400ms cubic-bezier(0.2, 0, 0, 1);
+  transition: width 600ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -469,6 +469,34 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     return () => document.removeEventListener("pointerdown", close);
   }, [pinned]);
 
+  useEffect(() => {
+    if (!drill && !incomeOpen) {return undefined;}
+    const name = drill;
+    const close = (event) => {
+      if (event.type === "keydown") {
+        if (event.key !== "Escape") {return;}
+      } else {
+        const target = event.target;
+        if (target instanceof Element && target.closest(".spend-pie, .spend-row, .spend-grip, .tx-row")) {return;}
+      }
+      if (incomeOpen) {
+        setIncomeOpen(false);
+      } else {
+        setDrill(null);
+        if (name && selected === name) {onSelect?.(name);}
+      }
+      setPinned(null);
+      setHover(null);
+      setPage(0);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [drill, incomeOpen, onSelect, selected]);
+
   function reveal(name) {
     setPinned((current) => (current === name ? null : name));
   }
@@ -479,26 +507,6 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     setHover(null);
     setPage(0);
     if (selected !== name) {onSelect?.(name);}
-  }
-
-  function closeIncome() {
-    setIncomeOpen(false);
-    setPinned(null);
-    setHover(null);
-    setPage(0);
-  }
-
-  function back() {
-    if (incomeOpen) {
-      closeIncome();
-      return;
-    }
-    const name = drill;
-    setDrill(null);
-    setPinned(null);
-    setHover(null);
-    setPage(0);
-    if (name && selected === name) {onSelect?.(name);}
   }
 
   function pick(name, fromGraph) {
@@ -549,10 +557,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       }}
     >
       <header className="spend-head">
-        {drill || incomeOpen ? (
-          <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label={incomeOpen ? "Back to cashflow" : "Back to categories"} onClick={back} />
-        ) : null}
-        {landscape && !drill && !incomeOpen ? (
+        {landscape ? (
           <div className="spend-tabs" role="tablist" aria-label="Spending view">
             {VIEWS.map((item, index) => (
               <Button
@@ -570,14 +575,14 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   setView(VIEWS[next].id);
                   event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
                 }}
-                onClick={() => { setView(item.id); closeIncome(); }}
+                onClick={() => setView(item.id)}
               >
                 {item.label}
               </Button>
             ))}
           </div>
         ) : (
-          <h2>{incomeOpen ? "Income" : drill || "Spending by category"}</h2>
+          <h2>Spending by category</h2>
         )}
       </header>
       <div className="spend-inner">
@@ -709,13 +714,11 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
               ) : null}
             </svg>
             <p className="spend-total">
-              {showGap && !hovered ? (
-                <strong><CopyAmount odometer play={`${view}-${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`}>{formatRupiah(cashflow ? headlineIncome : headlineExpense)}</CopyAmount></strong>
-              ) : (
-                <strong>
-                  <CopyAmount odometer play={`${view}-${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`}>{formatRupiah(hovered ? hovered.amount : total)}</CopyAmount>
-                </strong>
-              )}
+              <strong>
+                <CopyAmount odometer intro>
+                  {formatRupiah(showGap && !hovered ? (cashflow ? headlineIncome : headlineExpense) : (hovered ? hovered.amount : total))}
+                </CopyAmount>
+              </strong>
               <span>
                 {hovered ? (
                   cashflow && hovered.name === "Income"

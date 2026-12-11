@@ -34,6 +34,29 @@ function Glyph({ svg }) {
   return <span className="fy-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
+const MATRIX_STEPS = [0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2];
+
+function MatrixLoader() {
+  return (
+    <span className="fy-matrix" aria-hidden="true">
+      {MATRIX_STEPS.map((step, index) => (
+        <span key={index} style={{ animationDelay: `${step * 0.15}s` }} />
+      ))}
+    </span>
+  );
+}
+
+export function ProcessingButton({ className, children = "Processing your transaction", ...props }) {
+  return (
+    <Button variant="primary" className={["is-processing", className].filter(Boolean).join(" ")} aria-busy="true" aria-disabled="true" {...props}>
+      <MatrixLoader />
+      <span className="fy-shimmer">{children}</span>
+      <span className="fy-beam" aria-hidden="true" />
+      <span className="fy-beam is-glow" aria-hidden="true" />
+    </Button>
+  );
+}
+
 export function Button({ variant = "secondary", icon, iconOnly = false, className, children, ...props }) {
   const leading = variant !== "dropdown";
   const classes = [`fy-btn`, `is-${variant}`, iconOnly ? "is-icon" : "", className].filter(Boolean).join(" ");

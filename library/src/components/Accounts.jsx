@@ -66,6 +66,7 @@ export function Accounts({
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
   const [logOpen, setLogOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
   const [toast, setToast] = useState(null);
   useEffect(() => {
     function onAdd() {
@@ -73,6 +74,7 @@ export function Accounts({
         onLogIn();
         return;
       }
+      setFormKey((key) => key + 1);
       setLogOpen(true);
     }
     window.addEventListener("freya-add-transaction", onAdd);
@@ -101,7 +103,7 @@ export function Accounts({
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
           {loggedIn ? (
-            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => setLogOpen(true)}>Add transaction</Button>
+            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => { setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
           ) : (
             <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
           )}
@@ -144,6 +146,7 @@ export function Accounts({
         </article>
       </div>
       <AddTransactionCardV2
+        key={formKey}
         open={logOpen}
         wallets={wallets?.length ? wallets : ACCOUNTS}
         categories={categories}
