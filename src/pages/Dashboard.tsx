@@ -132,7 +132,7 @@ export function saveOrPreview(
   draft: LibraryDraft,
   updateTransaction?: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>,
 ): Promise<boolean> {
-  if (gate === "simulation" && !draft.transactionId) {return true;}
+  if (gate === "simulation" && !draft.transactionId) {return Promise.resolve(true);}
   return saveDraft(addTransaction, draft, updateTransaction);
 }
 
