@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-12 — Transition blur
+## 2026-12-12 — Transition blur (0.1.16)
 
 - Add transition-blur tokens: soft while something is moving, sharp when it rests.
 - Draw the wealth pie in, and let the simulation add a transaction from the phone tab bar.
