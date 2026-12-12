@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./CopyAmount.css";
 import { scopeSvg } from "../assets/iconography/index.js";
@@ -129,9 +129,20 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const held = useRef(row);
+  if (row) {held.current = row;}
+  const [present, setPresent] = useState(Boolean(row));
+  if (row && !present) {setPresent(true);}
 
   useEffect(() => {
-    if (!row || preview) {return undefined;}
+    if (preview || row || !present) {return undefined;}
+    // Matches the 0.1s card leave plus the 0.2s overlay fade.
+    const timer = window.setTimeout(() => setPresent(false), 300);
+    return () => window.clearTimeout(timer);
+  }, [row, preview, present]);
+
+  useEffect(() => {
+    if (!present || preview) {return undefined;}
     function onKey(event) {
       if (event.key === "Escape") {onCloseRef.current?.();}
     }
@@ -142,22 +153,23 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
-  }, [row, preview]);
+  }, [present, preview]);
 
-  if (!row) {return null;}
+  const view = row || held.current;
+  if (preview ? !row : !present || !view) {return null;}
 
-  const receipt = lines?.length ? lines : [row];
-  const type = TYPES.some((item) => item.id === row.type) ? row.type : "EXPENSE";
-  const categoryName = row.category_l1 || "";
+  const receipt = lines?.length ? lines : [view];
+  const type = TYPES.some((item) => item.id === view.type) ? view.type : "EXPENSE";
+  const categoryName = view.category_l1 || "";
   const paint = categoryPaint(categoryName, categories, type);
-  const title = row.name && row.name !== categoryName ? row.name : categoryName;
-  const account = wallets.find((wallet) => wallet.id === row.wallet_id);
+  const title = view.name && view.name !== categoryName ? view.name : categoryName;
+  const account = wallets.find((wallet) => wallet.id === view.wallet_id);
   const accountMark = account
     ? { id: account.id, icon: account.icon, color: account.color, name: account.name }
-    : { id: "unknown", icon: "unknown", color: "", name: row.wallet_id || "Unknown" };
+    : { id: "unknown", icon: "unknown", color: "", name: view.wallet_id || "Unknown" };
   const categoryLabel = categoryName || (paint.icon === "unknown" ? "Unknown" : "Transaction");
-  const people = peopleNames(row.beneficiary);
-  const total = shownTotal(row, receipt);
+  const people = peopleNames(view.beneficiary);
+  const total = shownTotal(view, receipt);
   const skus = receipt.length > 1 ? receipt : [];
 
   const section = (
@@ -188,7 +200,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             {type === "TRANSFER" ? null : (
               <>
                 <div className="at2-title-row">{title || categoryLabel}</div>
-                {row.note ? <p className="at2-detail-note">{row.note}</p> : null}
+                {view.note ? <p className="at2-detail-note">{view.note}</p> : null}
                 <div className="at2-rule" />
               </>
             )}
@@ -202,11 +214,11 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               </div>
             ) : (
               <>
-                {row.category_l2 ? (
+                {view.category_l2 ? (
                   <>
                     <div className="at2-row">
                       <span>Sub-category</span>
-                      <span className="at2-value">{row.category_l2}</span>
+                      <span className="at2-value">{view.category_l2}</span>
                     </div>
                     <div className="at2-rule" />
                   </>
@@ -225,17 +237,17 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               <span>Date</span>
               <span className="at2-value">
                 <Glyph svg={buttonIcons.calendar} className="at2-chevron" />
-                {formatDate(row.date)}
+                {formatDate(view.date)}
               </span>
             </div>
-            {row.time ? (
+            {view.time ? (
               <>
                 <div className="at2-rule" />
                 <div className="at2-row">
                   <span>Time</span>
                   <span className="at2-value">
                     <Glyph svg={buttonIcons.time} className="at2-chevron" />
-                    {row.time}
+                    {view.time}
                   </span>
                 </div>
               </>
@@ -278,7 +290,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   if (preview) {return section;}
 
   return (
-    <div className="at2-overlay" onMouseDown={onClose}>
+    <div className={row ? "at2-overlay" : "at2-overlay is-out"} onMouseDown={() => { if (row) {onClose?.();} }}>
       {section}
     </div>
   );

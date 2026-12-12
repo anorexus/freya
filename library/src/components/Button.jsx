@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { forwardRef, useEffect, useId, useRef, useState } from "react";
 import {
   scopeSvg,
   sync as syncIcon,
@@ -57,18 +57,18 @@ export function ProcessingButton({ className, children = "Processing your transa
   );
 }
 
-export function Button({ variant = "secondary", icon, iconOnly = false, className, children, ...props }) {
+export const Button = forwardRef(function Button({ variant = "secondary", icon, iconOnly = false, className, children, ...props }, ref) {
   const leading = variant !== "dropdown";
   const classes = [`fy-btn`, `is-${variant}`, iconOnly ? "is-icon" : "", className].filter(Boolean).join(" ");
 
   return (
-    <button type="button" className={classes} {...props}>
+    <button ref={ref} type="button" className={classes} {...props}>
       {leading && icon ? <Glyph svg={icon} /> : null}
       {variant === "dropdown" ? <span className="fy-btn-label">{children}</span> : children}
       {variant === "dropdown" ? <Glyph svg={arrowDown} /> : null}
     </button>
   );
-}
+});
 
 function WalletMark({ id, icon, color }) {
   const uid = useId().replaceAll(':', "");

@@ -1,10 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { formatShare } from "../expense.js";
 import { formatRupiah } from "../money.js";
 import { formatCompactRupiah } from "../trend.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { CopyAmount } from "./CopyAmount.jsx";
-import { donutArcs, rgbUnit } from "./SpendingCard.jsx";
+import { donutArcs, gaugeTip, PIE_DRAW_MS, rgbUnit, ring, wedge } from "./SpendingCard.jsx";
 import "./SpendingCard.css";
 import "./TransactionListCard.css";
 
@@ -21,6 +21,49 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
   const arcs = donut.arcs.map((arc, index) => ({ ...drawn[index], ...arc }));
   const legend = drawn.length ? arcs : slices.map((account) => ({ ...account, share: 0 }));
   const cardRef = useRef(null);
+  const pieRef = useRef(null);
+  const gaugeKey = drawn.map((account) => `${account.id}:${account.balance}`).join("|");
+  const reduceMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const gaugeRef = useRef(reduceMotion ? 1 : 0);
+  const paintGauge = useRef(() => {});
+  const shape = ring(true);
+  paintGauge.current = () => {
+    const svg = pieRef.current?.querySelector("svg");
+    if (!svg) {return;}
+    const progress = gaugeRef.current;
+    svg.querySelectorAll("[data-gauge]").forEach((node) => {
+      const start = Number(node.dataset.start);
+      const end = Number(node.dataset.end);
+      const tip = gaugeTip(start, end, Number(node.dataset.origin), Number(node.dataset.sweep), progress);
+      if (tip == null) {
+        node.setAttribute("d", "");
+        return;
+      }
+      node.setAttribute("d", wedge(start, tip, shape));
+    });
+  };
+  useLayoutEffect(() => {
+    paintGauge.current();
+  });
+  useEffect(() => {
+    if (reduceMotion) {
+      gaugeRef.current = 1;
+      paintGauge.current();
+      return undefined;
+    }
+    const started = performance.now();
+    let frame = 0;
+    const tick = (now) => {
+      const t = Math.min(1, (now - started) / PIE_DRAW_MS);
+      gaugeRef.current = 1 - (1 - t) ** 3;
+      paintGauge.current();
+      if (t < 1) {frame = requestAnimationFrame(tick);}
+    };
+    gaugeRef.current = 0;
+    paintGauge.current();
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [gaugeKey, reduceMotion]);
   const [hover, setHover] = useState(null);
   const [pinned, setPinned] = useState(null);
   useEffect(() => {
@@ -57,7 +100,7 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
       <div className="spend-inner">
         <div className="spend-body">
           <div className="spend-chart">
-            <div className="spend-pie">
+            <div className="spend-pie" ref={pieRef}>
               <svg viewBox={donut.viewBox} role="img" aria-label={`Wealth distribution, ${formatRupiah(total)}`}>
                 <defs>
                   {arcs.map((slice) => {
@@ -95,7 +138,12 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                     <path
                       key={slice.id}
                       className="spend-slice"
-                      d={slice.d}
+                      data-gauge=""
+                      data-start={slice.start}
+                      data-end={slice.end}
+                      data-origin={donut.origin}
+                      data-sweep={donut.sweep}
+                      d=""
                       fill={`url(#wealth-fill-${uid}-${sliceId(slice.id)})`}
                       stroke={`url(#wealth-stroke-${uid}-${sliceId(slice.id)})`}
                       strokeWidth="1"

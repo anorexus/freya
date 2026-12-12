@@ -20,6 +20,7 @@ const Sidebar = LibrarySidebar as (props: {
   onClose?: () => void;
   onNavigate?: (id: string) => void;
   onLogIn?: () => void;
+  canAdd?: boolean;
   onSignOut?: () => void;
   loginDisabled?: boolean;
   user?: { name: string; email: string; picture?: string } | null;
@@ -168,6 +169,7 @@ function Frame() {
           setMenuOpen(false);
         }}
         onLogIn={ledger.session ? undefined : ledger.signIn}
+        canAdd={ledger.gate === "simulation"}
         onSignOut={ledger.session ? ledger.signOut : undefined}
         loginDisabled={ledger.busy}
         user={ledger.session ? { name: ledger.session.name, email: ledger.session.email, picture: ledger.session.picture } : null}

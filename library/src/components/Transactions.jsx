@@ -24,6 +24,17 @@ const WALLETS = [
   { id: "gopay", name: "GoPay", balance: 1_280_000 },
 ];
 
+/** Credit-card spend is shown against the card limit, not income. */
+function cardLimitOf(wallet) {
+  const key = `${wallet?.id ?? ""} ${wallet?.name ?? ""}`;
+  if (key.includes("4407")) {return 10_000_000;}
+  if (key.includes("4607")) {return 20_000_000;}
+  return 0;
+}
+if (cardLimitOf({ name: "BSI 4407" }) !== 10_000_000 || cardLimitOf({ id: "4607" }) !== 20_000_000 || cardLimitOf({ name: "BCA" }) !== 0) {
+  throw new Error("card limit");
+}
+
 function formatMonth(date) {
   return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
@@ -80,6 +91,13 @@ function SortDropdown({ value, onChange }) {
       </DropMenu>
     </div>
   );
+}
+
+function listedRows(rows, walletId) {
+  return walletId === "all" ? rows.filter((row) => row.type !== "TRANSFER") : rows;
+}
+if (listedRows([{ type: "TRANSFER" }, { type: "EXPENSE" }], "all").length !== 1 || listedRows([{ type: "TRANSFER" }], "bca").length !== 1) {
+  throw new Error("all wallets hides transfers");
 }
 
 function rowsInCategory(rows, categoryId, subId) {
@@ -220,7 +238,8 @@ export function Transactions({
   const canFilter = transactions.some((row) => row.wallet_id);
   const inWallet = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
   const inCategory = rowsInCategory(inWallet, categoryId, subId);
-  const visible = needle ? inCategory.filter((row) => matches(row, needle)) : inCategory;
+  const matched = needle ? inCategory.filter((row) => matches(row, needle)) : inCategory;
+  const visible = listedRows(matched, walletId);
 
   return (
     <main className="dash tx-screen">
@@ -261,6 +280,8 @@ export function Transactions({
         </div>
         <SpendingCardLandscape
           transactions={inWallet}
+          incomeBase={walletId === "all" ? null : transactions}
+          shareLimit={cardLimitOf(wallets.find((wallet) => wallet.id === walletId))}
           categories={categories}
           wallets={wallets}
           today={today}

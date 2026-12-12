@@ -106,6 +106,19 @@
   padding-top: 28px;
 }
 
+.st3-chart.is-draw {
+  animation: st3-rise 900ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+@keyframes st3-rise {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st3-chart.is-draw { animation: none; }
+}
+
 .st3-col {
   display: flex;
   flex: 1 1 0;
