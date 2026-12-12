@@ -165,33 +165,38 @@ function formatAmount(digits) {
   return `Rp${Number(digits).toLocaleString("en-US")}`;
 }
 
-function subtleSlots(from, to) {
-  const same = from.length === to.length;
-  return [...to].map((ch, index) => (same && from[index] === ch ? ch : { old: same ? from[index] : "", ch }));
+function leadIn(digit) {
+  const n = Number(digit);
+  return [1, 0].map((back) => String((n - back + 10) % 10));
 }
 
-if (subtleSlots("Rp12", "Rp13")[2] !== "1" || subtleSlots("Rp12", "Rp13")[3].ch !== "3" || subtleSlots("Rp9", "Rp10")[2].old !== "") {
-  throw new Error("only a same-length digit change keeps the old glyph");
+function typedDigit(fromText, toText) {
+  const from = fromText.replace(/\D/g, "");
+  const to = toText.replace(/\D/g, "");
+  if (to.length === from.length + 1 && to.startsWith(from)) {return to.at(-1);}
+  return "";
+}
+
+if (leadIn("0").join("") !== "90" || leadIn("5").join("") !== "45" || typedDigit("Rp1", "Rp10") !== "0" || typedDigit("Rp10", "Rp1") !== "") {
+  throw new Error("a typed digit rolls through the one before it");
 }
 
 function SubtleAmount({ text }) {
   const prev = useRef(text);
   const from = prev.current;
   useEffect(() => { prev.current = text; }, [text]);
-  const dir = Number(text.replace(/\D/g, "") || 0) >= Number(from.replace(/\D/g, "") || 0) ? 1 : -1;
+  const digit = typedDigit(from, text);
+  const rollAt = digit ? text.split("").findLastIndex((ch) => ch >= "0" && ch <= "9") : -1;
   return (
-    <span
-      key={text}
-      className={from === text ? "t-subtle-number" : "t-subtle-number is-animating"}
-      style={{ "--subtle-dir": dir }}
-    >
-      {subtleSlots(from, text).map((slot, index) => (
-        typeof slot === "string" ? slot : (
-          <span key={index} className="t-subtle-slot">
-            {slot.old ? <span className="t-subtle-old">{slot.old}</span> : null}
-            <span className="t-subtle-new">{slot.ch}</span>
+    <span className="at2-amount-figures">
+      {text.split("").map((ch, index) => (
+        index === rollAt ? (
+          <span key={`${text}-${index}`} className="at2-digit-roll">
+            <span className="at2-digit-strip">
+              {leadIn(digit).map((step) => <span key={step}>{step}</span>)}
+            </span>
           </span>
-        )
+        ) : ch
       ))}
     </span>
   );

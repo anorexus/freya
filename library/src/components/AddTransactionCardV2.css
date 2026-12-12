@@ -388,54 +388,40 @@
   white-space: pre;
 }
 
-.at2-amount {
-  --subtle-dur: 455ms;
-  --subtle-distance: 0.14em;
-  --subtle-blur: var(--transition-blur-center);
-  --subtle-ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.at2-amount .t-subtle-number {
+.at2-amount-figures {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   font-variant-numeric: tabular-nums;
+  line-height: inherit;
 }
 
-.at2-amount .t-subtle-slot { position: relative; display: inline-block; }
-.at2-amount .t-subtle-new { display: inline-block; }
-.at2-amount .t-subtle-old {
-  position: absolute;
-  inset: 0;
-  text-align: center;
+.at2-digit-roll {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  line-height: inherit;
 }
 
-.at2-amount .t-subtle-number.is-animating .t-subtle-new {
-  animation: t-subtle-in var(--subtle-dur) var(--subtle-ease) both;
+.at2-digit-strip {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-1lh);
+  animation: at2-digit-roll 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.at2-amount .t-subtle-number.is-animating .t-subtle-old {
-  animation: t-subtle-out var(--subtle-dur) var(--subtle-ease) both;
+.at2-digit-strip span {
+  height: 1lh;
+  line-height: 1lh;
 }
 
-@keyframes t-subtle-in {
-  from {
-    transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1)));
-    opacity: 0;
-    filter: blur(var(--subtle-blur));
-  }
-}
-
-@keyframes t-subtle-out {
-  to {
-    transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1) * -1));
-    opacity: 0;
-    filter: blur(var(--subtle-blur));
-  }
+@keyframes at2-digit-roll {
+  0% { transform: translateY(0); filter: blur(var(--transition-blur-side)); }
+  55% { filter: blur(var(--transition-blur-center)); }
+  100% { transform: translateY(-1lh); filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .at2-amount .t-subtle-number .t-subtle-new { animation: none; }
-  .at2-amount .t-subtle-number .t-subtle-old { display: none; }
+  .at2-digit-strip { animation: none; filter: none; }
 }
 
 .at2-amount input:focus {
