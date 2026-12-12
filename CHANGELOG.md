@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-12 — Amount roll
+## 2026-12-12 — Amount roll (0.1.17)
 
 - Roll the last typed digit on the add-card amount through the digit before it.
 - Flatten the sidebar wordmark to a single color and fit it to the nav slot.
