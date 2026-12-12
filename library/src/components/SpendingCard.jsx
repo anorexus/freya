@@ -192,7 +192,7 @@ const OUTER = 200;
 const INNER = 136;
 const CORNER = 4;
 
-function ring(full, inset = 0, scale = 1) {
+export function ring(full, inset = 0, scale = 1) {
   const outer = OUTER - inset;
   return {
     cx: CX,
@@ -205,7 +205,7 @@ function ring(full, inset = 0, scale = 1) {
   };
 }
 
-function wedge(start, end, ring, corner = CORNER) {
+export function wedge(start, end, ring, corner = CORNER) {
   const { cx, cy, outer, inner } = ring;
   const point = (radius, angle) => [cx + radius * Math.cos(angle), cy - radius * Math.sin(angle)];
   const shift = (origin, angle, distance) => {
@@ -252,7 +252,7 @@ function wedge(start, end, ring, corner = CORNER) {
 }
 
 /** How far a clockwise wedge is drawn. Null means the needle has not reached it. */
-function gaugeTip(start, end, origin, sweep, progress) {
+export function gaugeTip(start, end, origin, sweep, progress) {
   if (progress >= 1) {return end;}
   const needle = origin - sweep * Math.min(1, Math.max(0, progress));
   if (needle >= start) {return null;}
@@ -261,6 +261,8 @@ function gaugeTip(start, end, origin, sweep, progress) {
 if (gaugeTip(1, 0.5, 1, 1, 0) !== null || gaugeTip(1, 0.5, 1, 1, 0.25) !== 0.75 || gaugeTip(1, 0.5, 1, 1, 1) !== 0.5) {
   throw new Error("gauge tip");
 }
+
+export const PIE_DRAW_MS = 900;
 
 /** Full donut, same gap and start as the landscape spending chart. */
 export function donutArcs(amounts) {
@@ -275,7 +277,7 @@ export function donutArcs(amounts) {
     cursor -= span + GAP;
     return { share: total > 0 ? amount / total : 0, d: wedge(start, end, shape), start, end };
   });
-  return { viewBox: shape.viewBox, filterHeight: shape.filterHeight, arcs };
+  return { viewBox: shape.viewBox, filterHeight: shape.filterHeight, origin: Math.PI / 2 - GAP / 2, sweep: shape.sweep, arcs };
 }
 
 const wealthCheck = donutArcs([3, 1]);
@@ -296,9 +298,10 @@ function annulus(ring) {
   ].join(" ");
 }
 
-export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, onOpen, selected = null, selectedSub = null, startDay = 25, transferIn = false }) {
+export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, onOpen, selected = null, selectedSub = null, startDay = 25, transferIn = false, incomeBase = null, shareLimit = 0 }) {
   const parentSummary = expenseBreakdown(transactions, categories, today, startDay);
   const incomeSummary = expenseBreakdown(transactions, categories, today, startDay, "INCOME");
+  const pooledIncome = incomeBase == null ? incomeSummary.total : expenseBreakdown(incomeBase, categories, today, startDay, "INCOME").total;
   const inbound = transferIn ? transferInBreakdown(transactions, categories, today, startDay) : { total: 0, slices: [] };
   const [drill, setDrill] = useState(null);
   const [incomeOpen, setIncomeOpen] = useState(false);
@@ -381,6 +384,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const expense = flow?.find((slice) => slice.name === "Expense")?.amount ?? 0;
   const headlineIncome = cashflow ? income : incomeSummary.total;
   const headlineExpense = cashflow ? expense : parentSummary.total;
+  const shareOf = shareLimit > 0 ? shareLimit : (incomeBase == null ? headlineIncome : pooledIncome);
+  const shareCaption = shareOf > 0 ? `${formatShare(headlineExpense / shareOf)} ${shareLimit > 0 ? "from limit" : "from income"}` : "—";
   const showGap = landscape && !drill && !incomeOpen;
   const saved = income - expense;
   const rate = cashflow ? savingsRate(income, expense) : null;
@@ -405,12 +410,12 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       }
       if (node.dataset.full === "1" && progress >= 1) {
         node.setAttribute("d", annulus(expenseShape));
-        return;
+      } else {
+        const drawn = node.dataset.full != null
+          ? wedge(start, tip, expenseShape, expenseCorner)
+          : wedge(start, tip, shape);
+        node.setAttribute("d", drawn);
       }
-      const drawn = node.dataset.full != null
-        ? wedge(start, tip, expenseShape, expenseCorner)
-        : wedge(start, tip, shape);
-      node.setAttribute("d", drawn);
     });
   };
   useLayoutEffect(() => {
@@ -425,7 +430,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     const started = performance.now();
     let frame = 0;
     const tick = (now) => {
-      const t = Math.min(1, (now - started) / 900);
+      const t = Math.min(1, (now - started) / PIE_DRAW_MS);
       gaugeRef.current = 1 - (1 - t) ** 3;
       paintGauge.current();
       if (t < 1) {frame = requestAnimationFrame(tick);}
@@ -728,9 +733,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   <span className={saved < 0 ? "is-deficit" : "is-surplus"}>
                     <CopyAmount>{formatSignedRupiah(saved)}</CopyAmount>
                   </span>
-                ) : showGap ? (
-                  headlineIncome > 0 ? `${formatShare(headlineExpense / headlineIncome)} from income` : "—"
-                ) : month}
+                ) : showGap ? shareCaption : month}
               </span>
             </p>
             </div>

@@ -1,0 +1,16 @@
+---
+description: Transition blur — soft while a transition is moving, sharp at rest. Use these tokens for any other transition blur.
+alwaysApply: true
+---
+
+# Transition blur
+
+Name: **transition blur**. Tokens in `library/src/tokens.css`:
+
+- `--transition-blur-center: 0.042em` — the part in focus, while it is still moving
+- `--transition-blur-side: max(0.067em, 0.171em - 2.1px)` — the part off focus, while it is still moving
+- At rest: no blur (`filter: none`, or SVG `stdDeviation` `0`)
+
+Apply only during the transition. Mix center toward side by how far the moving part is from focus. Clear it when the motion ends. Skip it when `prefers-reduced-motion: reduce`.
+
+CSS: `filter: blur(...)`. SVG: `feGaussianBlur`, with those lengths converted to user units. The odometer uses this. Charts do not, for now.

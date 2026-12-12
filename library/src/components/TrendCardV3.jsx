@@ -150,7 +150,7 @@ export function TrendCardV3({ transactions, today = new Date(), focus = today })
               <TrendPill change={overall} />
             </div>
           </div>
-          <div className="st3-chart" role="listbox" aria-label="Spending">
+          <div key={range} className="st3-chart is-draw" role="listbox" aria-label="Spending">
             {summary.points.map((point) => {
               const magnitude = Math.abs(point.amount);
               const ratio = magnitude / max;

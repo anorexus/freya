@@ -10,7 +10,6 @@ import { categoryMark } from "./TransactionListCard.jsx";
 import { accountMarkSvg } from "./accountMark.js";
 import { DistortionWave } from "distortion-waves";
 import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
-import { Odometer } from "./Odometer.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
 
@@ -19,6 +18,14 @@ const TYPES = [
   { id: "INCOME", label: "Income", icon: buttonIcons.income },
   { id: "TRANSFER", label: "Transfer", icon: buttonIcons.transfer },
 ];
+
+function TypeSlot({ open, children }) {
+  return (
+    <div className={open ? "at2-slot is-open" : "at2-slot"} inert={open ? undefined : ""}>
+      <div className="at2-slot-in">{children}</div>
+    </div>
+  );
+}
 
 const PEOPLE = [
   { id: "mamoy", name: "Mamoy" },
@@ -158,6 +165,38 @@ function formatAmount(digits) {
   return `Rp${Number(digits).toLocaleString("en-US")}`;
 }
 
+function subtleSlots(from, to) {
+  const same = from.length === to.length;
+  return [...to].map((ch, index) => (same && from[index] === ch ? ch : { old: same ? from[index] : "", ch }));
+}
+
+if (subtleSlots("Rp12", "Rp13")[2] !== "1" || subtleSlots("Rp12", "Rp13")[3].ch !== "3" || subtleSlots("Rp9", "Rp10")[2].old !== "") {
+  throw new Error("only a same-length digit change keeps the old glyph");
+}
+
+function SubtleAmount({ text }) {
+  const prev = useRef(text);
+  const from = prev.current;
+  useEffect(() => { prev.current = text; }, [text]);
+  const dir = Number(text.replace(/\D/g, "") || 0) >= Number(from.replace(/\D/g, "") || 0) ? 1 : -1;
+  return (
+    <span
+      key={text}
+      className={from === text ? "t-subtle-number" : "t-subtle-number is-animating"}
+      style={{ "--subtle-dir": dir }}
+    >
+      {subtleSlots(from, text).map((slot, index) => (
+        typeof slot === "string" ? slot : (
+          <span key={index} className="t-subtle-slot">
+            {slot.old ? <span className="t-subtle-old">{slot.old}</span> : null}
+            <span className="t-subtle-new">{slot.ch}</span>
+          </span>
+        )
+      ))}
+    </span>
+  );
+}
+
 function WalletMark({ id, icon, color }) {
   const uid = useId().replaceAll(':', "");
   const style = { "--wallet": color || "#9E9E9E" };
@@ -250,27 +289,32 @@ function freshDraft(wallets, categories = CATEGORIES) {
   };
 }
 
-export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, categories = CATEGORIES, beneficiaries = PEOPLE, heading = "Add transaction", initial = null }) {
+export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, categories = CATEGORIES, beneficiaries = PEOPLE, heading = "Add transaction", initial = null, status = "form" }) {
   const titleId = useId();
   const dialog = typeof open === "boolean";
+  const [present, setPresent] = useState(() => Boolean(open));
+  if (dialog && open && !present) {setPresent(true);}
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const walletsRef = useRef(wallets);
   const categoriesRef = useRef(categories);
   walletsRef.current = wallets;
   categoriesRef.current = categories;
+  const settled = status === "success";
   const [page, setPage] = useState("form");
-  const [phase, setPhase] = useState("form");
-  const [revealed, setRevealed] = useState(false);
-  const phaseRef = useRef("form");
+  const [phase, setPhase] = useState(settled ? "done" : "form");
+  const [revealed, setRevealed] = useState(settled);
+  const phaseRef = useRef(settled ? "done" : "form");
   phaseRef.current = phase;
   const saveRef = useRef(null);
   const finishTimer = useRef(0);
   const [dateOpen, setDateOpen] = useState(false);
+  const [dateFocus, setDateFocus] = useState(0);
   const [dateSpot, setDateSpot] = useState({ top: 0, left: 0 });
   const dateRef = useRef(null);
   const datePopRef = useRef(null);
   const amountRef = useRef(null);
+  const wellRef = useRef(null);
   const dateOpenRef = useRef(false);
   dateOpenRef.current = dateOpen;
   const [accountTarget, setAccountTarget] = useState("from");
@@ -281,7 +325,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const [comboText, setComboText] = useState("");
   const [comboIndex, setComboIndex] = useState(0);
   const [openGroups, setOpenGroups] = useState(() => new Set());
-  const [draft, setDraft] = useState(() => freshDraft(wallets));
+  const [draft, setDraft] = useState(() => settled ? { ...freshDraft(wallets), ...initial } : freshDraft(wallets));
   const fields = useRef({});
   const searchRef = useRef(null);
   const openerKey = useRef("category");
@@ -295,7 +339,14 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   useEffect(() => () => window.clearTimeout(finishTimer.current), []);
 
   useEffect(() => {
-    if (!dialog || !open) {return undefined;}
+    if (!dialog || open || !present) {return undefined;}
+    // Matches the 0.1s card leave plus the 0.2s overlay fade.
+    const timer = window.setTimeout(() => setPresent(false), 300);
+    return () => window.clearTimeout(timer);
+  }, [dialog, open, present]);
+
+  useEffect(() => {
+    if (!dialog || !present) {return undefined;}
     setPage("form");
     setDateOpen(false);
     setQuery("");
@@ -330,7 +381,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
-  }, [dialog, open]);
+  }, [dialog, present]);
 
   useLayoutEffect(() => {
     if (!dateOpen) {return undefined;}
@@ -396,6 +447,20 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   function patch(next) {
     setDraft((current) => ({ ...current, ...next }));
+  }
+
+  function chooseType(id) {
+    if (id === draft.type) {return;}
+    patch({
+      type: id,
+      categoryL1: categoryForType(categories, id),
+      categoryL2: "",
+    });
+    const node = wellRef.current;
+    if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
+    node.classList.remove("is-blur");
+    void node.offsetWidth;
+    node.classList.add("is-blur");
   }
 
   function bind(name) {
@@ -507,6 +572,22 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   function focusField(name) {
     fields.current[name]?.focus();
+  }
+
+  function openDateFromField() {
+    setDateOpen(true);
+    setDateFocus((current) => current + 1);
+  }
+
+  function leaveDatePop(dir) {
+    const form = dateRef.current?.closest("form");
+    const field = fields.current.date;
+    const list = form
+      ? [...form.querySelectorAll("input, textarea, select, button")].filter((node) => !node.disabled && node.tabIndex >= 0 && node.getClientRects().length > 0)
+      : [];
+    const index = list.indexOf(field);
+    setDateOpen(false);
+    (dir === "forward" ? fields.current.notes : list[index - 1])?.focus();
   }
 
   const account = wallets.find((wallet) => wallet.id === draft.account) ?? wallets[0];
@@ -791,7 +872,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const onClock = dateEdit?.segment === "hour" || dateEdit?.segment === "minute";
   const clockSuggestion = onClock ? nowTime() : "";
 
-  if (dialog && !open) {
+  if (dialog && !present) {
     window.clearTimeout(finishTimer.current);
     if (phase !== "form" || revealed) {
       phaseRef.current = "form";
@@ -801,9 +882,39 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     return null;
   }
 
+  const record = (
+    <div className="at2-record" role="status" aria-live="polite" aria-busy={phase !== "done"}>
+      <div className="at2-record-copy">
+        <h2 id={settled ? titleId : undefined}>{phase === "done" ? "Added" : "Recording"}</h2>
+        <p>
+          {phase === "done"
+            ? `${draft.name?.trim() || draft.categoryL1 || "This transaction"} is in the ledger.`
+            : "Freya is writing this line. It stays here until the ledger shows it."}
+        </p>
+      </div>
+      {phase === "done" && settled ? (
+        <Button variant="primary" type="button" onClick={() => onClose?.()}>Done</Button>
+      ) : null}
+    </div>
+  );
+
+  const cta = (
+    <div className="at2-footer" ref={saveRef}>
+      {phase === "done" ? (
+        <Button variant="primary" className="at2-save" type="button" onClick={() => onClose?.()}>Done</Button>
+      ) : phase === "wait" ? (
+        <ProcessingButton className="at2-save" type="submit" />
+      ) : (
+        <Button variant="primary" icon={buttonIcons.add} className="at2-save" type="submit">
+          {heading === "Edit transaction" ? "Save" : "Add transaction"}
+        </Button>
+      )}
+    </div>
+  );
+
   const card = (
     <form
-      className={phase === "wait" ? "at2 is-processing" : "at2"}
+      className={phase === "wait" ? "at2 is-processing" : settled ? "at2 is-settled" : "at2"}
       role={dialog ? "dialog" : undefined}
       aria-modal={dialog ? "true" : undefined}
       aria-labelledby={titleId}
@@ -829,27 +940,15 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         }
       }}
     >
+      {settled ? record : (
       <DistortionWave
         className="at2-wave"
         revealed={revealed}
         source={saveRef}
         appearance="dark"
         palette="#009688"
-        revealedContent={(
-          <div className="at2-record" role="status" aria-live="polite" aria-busy={phase !== "done"}>
-            <div className="at2-record-copy">
-              <h2>{phase === "done" ? "Added" : "Recording"}</h2>
-              <p>
-                {phase === "done"
-                  ? `${draft.name?.trim() || draft.categoryL1 || "This transaction"} is in the ledger.`
-                  : "Freya is writing this line. It stays here until the ledger shows it."}
-              </p>
-            </div>
-            {phase === "done" ? (
-              <Button variant="primary" type="button" onClick={() => onClose?.()}>Done</Button>
-            ) : null}
-          </div>
-        )}
+        revealedContent={record}
+        overlay={page === "form" ? cta : null}
       >
       <header className="at2-nav">
         {page === "form" ? (
@@ -877,7 +976,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         )}
       </header>
 
-      <div className="at2-shell">
+      <div className={page === "form" ? "at2-shell is-form" : "at2-shell"}>
         {page === "form" ? (
           <>
             <div className="at2-types" role="tablist" aria-label="Transaction type">
@@ -895,20 +994,10 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                     event.preventDefault();
                     const next = (index + (event.key === "ArrowRight" ? 1 : TYPES.length - 1)) % TYPES.length;
                     const chosen = TYPES[next];
-                    patch({
-                      type: chosen.id,
-                      categoryL1: categoryForType(categories, chosen.id),
-                      categoryL2: "",
-                    });
+                    chooseType(chosen.id);
                     event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
                   }}
-                  onClick={() => {
-                    patch({
-                      type: type.id,
-                      categoryL1: categoryForType(categories, type.id),
-                      categoryL2: "",
-                    });
-                  }}
+                  onClick={() => chooseType(type.id)}
                 >
                   {type.label}
                 </Button>
@@ -920,7 +1009,9 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               <label className={draft.amount ? "is-filled" : ""}>
                 <span className="at2-amount-fit">
                   <span className="at2-amount-ghost" aria-hidden="true">{formatAmount(draft.amount)}</span>
-                  <Odometer text={formatAmount(draft.amount)} />
+                  <span className="at2-amount-value" aria-hidden="true">
+                    <SubtleAmount text={formatAmount(draft.amount)} />
+                  </span>
                   <input
                     ref={amountRef}
                     inputMode="numeric"
@@ -952,40 +1043,33 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               </label>
             </div>
 
-            <div className="at2-well">
-              {draft.type === "TRANSFER" ? null : (
-                <>
-                  <label className="at2-title-row">
-                    <input
-                      ref={bind("name")}
-                      aria-label="Transaction name"
-                      placeholder="Transaction name"
-                      value={draft.name}
-                      onChange={(event) => patch({ name: event.target.value })}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Enter") {return;}
-                        event.preventDefault();
-                        focusField("category");
-                      }}
-                    />
-                  </label>
-                  <div className="at2-rule" />
-                </>
-              )}
+            <div className="at2-well" ref={wellRef}>
+              <TypeSlot open={draft.type !== "TRANSFER"}>
+                <label className="at2-title-row">
+                  <input
+                    ref={bind("name")}
+                    aria-label="Transaction name"
+                    placeholder="Transaction name"
+                    value={draft.name}
+                    onChange={(event) => patch({ name: event.target.value })}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") {return;}
+                      event.preventDefault();
+                      focusField("category");
+                    }}
+                  />
+                </label>
+                <div className="at2-rule" />
+              </TypeSlot>
 
-              {draft.type === "EXPENSE" ? categoryField() : null}
+              <TypeSlot open={draft.type !== "TRANSFER"}>
+                {categoryField()}
+              </TypeSlot>
 
-              {draft.type === "TRANSFER" ? (
-                <>
-                  {accountField("from")}
-                  {accountField("to")}
-                </>
-              ) : (
-                <>
-                  {draft.type === "INCOME" ? categoryField() : null}
-                  {accountField("from")}
-                </>
-              )}
+              {accountField("from")}
+              <TypeSlot open={draft.type === "TRANSFER"}>
+                {accountField("to")}
+              </TypeSlot>
 
               <div className="at2-date at2-row at2-combo" ref={dateRef}>
                 <span>Date</span>
@@ -1004,49 +1088,15 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                       <span aria-hidden="true">{dateValue || dateEdit?.segment === "week" ? dateValue || "Day" : dateValue || " "}</span>
                     <input
                       ref={bind("date")}
+                      readOnly
                       aria-label="Date"
-                      placeholder={dateEdit?.segment === "week" ? "Day" : onClock ? clockSuggestion : ""}
-                      value={dateValue}
-                      onFocus={() => {
-                        if (dateEditRef.current) {return;}
-                        putDateEdit(seedDateEdit(draft.date, draft.time));
-                      }}
-                      onBlur={() => stopDate()}
-                      onChange={() => {}}
-                      onKeyDown={(event) => {
-                        const edit = dateEditRef.current;
-                        if (!edit) {return;}
-                        if (event.key === "ArrowDown") {
-                          event.preventDefault();
-                          setDateOpen(true);
-                          return;
-                        }
-                        if (event.key === "Escape") {
-                          event.preventDefault();
-                          dateEditRef.current = null;
-                          setDateEdit(null);
-                          return;
-                        }
-                        if (event.key === "Backspace") {
-                          event.preventDefault();
-                          putDateEdit({ segment: "week", week: "", weekName: "", day: "", month: "", year: "", hour: "", minute: "", fresh: false, stamp: null });
-                          return;
-                        }
-                        if (event.key === "Tab" && !event.shiftKey) {
-                          event.preventDefault();
-                          if (edit.fresh) {stopDate("notes");}
-                          else {advanceDate(edit);}
-                          return;
-                        }
-                        if (event.key === " " || event.key === "Enter") {
-                          event.preventDefault();
-                          advanceDate(edit);
-                          return;
-                        }
-                        if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) {return;}
+                      value={dateLabel}
+                      onMouseDown={(event) => {
                         event.preventDefault();
-                        typeDate(edit, event.key);
+                        openDateFromField();
                       }}
+                      onFocus={openDateFromField}
+                      onChange={() => {}}
                     />
                     </span>
                   </span>
@@ -1094,6 +1144,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                       <div className="at2-date-pop" ref={datePopRef} style={{ top: dateSpot.top, left: dateSpot.left }}>
                         <DatePickerCard
                           defaultValue={dateWithTime(draft.date, draft.time)}
+                          focusToken={dateFocus}
+                          onTabOut={leaveDatePop}
                           onCancel={() => setDateOpen(false)}
                           onApply={(date) => {
                             const hours = String(date.getHours()).padStart(2, "0");
@@ -1119,23 +1171,12 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                 />
               </label>
 
-              {draft.type === "EXPENSE" ? (
-                <>
-                  <div className="at2-rule" />
-                  {beneficiaryField()}
-                </>
-              ) : null}
+              <TypeSlot open={draft.type === "EXPENSE"}>
+                <div className="at2-rule" />
+                {beneficiaryField()}
+              </TypeSlot>
             </div>
 
-            <div className="at2-footer" ref={saveRef}>
-              {phase === "wait" ? (
-                <ProcessingButton className="at2-save" type="submit" />
-              ) : (
-                <Button variant="primary" icon={buttonIcons.add} className="at2-save" type="submit">
-                  {heading === "Edit transaction" ? "Save" : "Add transaction"}
-                </Button>
-              )}
-            </div>
           </>
         ) : null}
 
@@ -1289,13 +1330,14 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         ) : null}
       </div>
       </DistortionWave>
+      )}
     </form>
   );
 
   if (!dialog) {return card;}
 
   return createPortal(
-    <div className="at2-overlay" onMouseDown={() => { if (phase === "form") {onClose?.();} }}>
+    <div className={open ? "at2-overlay" : "at2-overlay is-out"} onMouseDown={() => { if (phase === "form" && open) {onClose?.();} }}>
       {card}
     </div>,
     document.body,

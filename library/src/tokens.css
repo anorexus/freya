@@ -492,6 +492,9 @@
   --ease: ease;
   --ease-in: var(--ease);
   --ease-out: var(--ease);
+  /* transition blur: soft while moving, none at rest. Center is the part in focus. Side is off it. */
+  --transition-blur-center: 0.042em;
+  --transition-blur-side: max(0.067em, 0.171em - 2.1px);
 
   /* roles used by the library, bound to the semantic tokens */
   --background-ground: var(--background-quaternary);

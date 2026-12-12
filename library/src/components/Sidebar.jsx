@@ -47,7 +47,7 @@ function PlusGlyph() {
   return <span className="tabbar-plus-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(addOutline, uid) }} />;
 }
 
-export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen = false, onClose = () => {}, onLogIn = null, onSignOut = null, loginDisabled = false, user = null, showCreateLedger = false, onCreateLedger = null }) {
+export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen = false, onClose = () => {}, onLogIn = null, onSignOut = null, loginDisabled = false, user = null, canAdd = false, showCreateLedger = false, onCreateLedger = null }) {
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -243,9 +243,9 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
             type="button"
             className="tabbar-add"
             aria-label={item.label}
-            disabled={!user && loginDisabled}
+            disabled={!user && !canAdd && loginDisabled}
             onClick={() => {
-              if (!user && onLogIn) {
+              if (!user && !canAdd && onLogIn) {
                 onLogIn();
                 return;
               }

@@ -2,11 +2,11 @@ import { useLayoutEffect, useRef } from "react";
 import "./Odometer.css";
 
 const STEP = (50 * Math.PI) / 180;
-const ENTER_MS = 120;
+const ENTER_MS = 60;
 const FADE_END = 1.8;
 const LAND_AT = 0.6;
 const ARRIVE_AT = 0.29;
-const CLEAR_MS = 200;
+const CLEAR_MS = 100;
 
 function digitsOnly(text) {
   return [...text].filter((char) => char >= "0" && char <= "9").join("");
@@ -27,8 +27,13 @@ function rollTarget(from, to) {
   return [...from].map((char) => (char >= "0" && char <= "9" ? padded[index++] : char)).join("");
 }
 
-if (places("Rp1", "Rp15") !== "01,15" || places("Rp15", "Rp15") !== "11,55" || rollTarget("+Rp401,787,000", "Rp0") !== "+Rp000,000,000") {
-  throw new Error("drum places align from the right and a still digit stays");
+function rolls(index, count, fromDigit, toDigit, tail) {
+  if (fromDigit === toDigit) {return false;}
+  return tail ? index === count - 1 : true;
+}
+
+if (places("Rp1", "Rp15") !== "01,15" || places("Rp15", "Rp15") !== "11,55" || rollTarget("+Rp401,787,000", "Rp0") !== "+Rp000,000,000" || !rolls(0, 2, 1, 5, false) || !rolls(1, 2, 1, 5, false) || rolls(0, 1, 3, 3, false) || rolls(0, 2, 1, 5, true) || !rolls(1, 2, 1, 5, true)) {
+  throw new Error("drum places align from the right; only an input rolls the last digit");
 }
 
 function token(el, name, fallback) {
@@ -79,8 +84,8 @@ const WAVE_TROUGH = (() => {
 function readTokens(el) {
   const curve = getComputedStyle(el).getPropertyValue("--reel-ease").match(/cubic-bezier\(([^)]+)\)/);
   return {
-    stepDur: token(el, "--reel-step-dur", 130),
-    stagger: token(el, "--reel-stagger", 90),
+    stepDur: token(el, "--reel-step-dur", 65),
+    stagger: token(el, "--reel-stagger", 45),
     ease: bezier(curve ? curve[1].split(",").map(parseFloat) : [0.35, -0.02, 0.43, 1]),
     offset: length(el, "--reel-side-offset", 0.52),
     sideScale: token(el, "--reel-side-scale", 0.7),
@@ -88,10 +93,10 @@ function readTokens(el) {
     sideOpacity: token(el, "--reel-side-opacity", 0.17),
     centerScale: token(el, "--reel-center-scale", 0.9),
     centerBlur: length(el, "--reel-center-blur", 0.042),
-    anticDur: token(el, "--reel-antic-dur", 100),
+    anticDur: token(el, "--reel-antic-dur", 50),
     anticScale: token(el, "--reel-antic-scale", 0.94),
     anticLift: length(el, "--reel-antic-lift", 0.125),
-    landDur: token(el, "--reel-land-dur", 740),
+    landDur: token(el, "--reel-land-dur", 370),
     landPeak: token(el, "--reel-land-peak", 1.03),
   };
 }
@@ -176,7 +181,7 @@ function place(col, pos, spread, middle, tokens, land) {
   });
 }
 
-function roll(el, from, to) {
+function roll(el, from, to, tail) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced) {
     buildColumns(el, to).forEach((col) => rest(col, col.digit));
@@ -188,8 +193,12 @@ function roll(el, from, to) {
   const tokens = readTokens(el);
   cols.forEach((col, index) => {
     col.from = Number(prior[index]);
+    if (!rolls(index, cols.length, col.from, col.digit, tail)) {
+      rest(col, col.digit);
+      col.done = true;
+      return;
+    }
     rest(col, col.from);
-    if (col.from === col.digit) {col.done = true;}
   });
   const started = performance.now();
   let frame = 0;
@@ -249,15 +258,15 @@ function roll(el, from, to) {
   return () => cancelAnimationFrame(frame);
 }
 
-export function Odometer({ text, pace = 130, intro = false }) {
+export function Odometer({ text, pace = 65, intro = false, tail = false }) {
   const ref = useRef(null);
   const shown = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
     el.style.setProperty("--reel-step-dur", `${pace}ms`);
-    el.style.setProperty("--reel-stagger", `${Math.round(pace * (90 / 130))}ms`);
+    el.style.setProperty("--reel-stagger", `${Math.round(pace * (45 / 65))}ms`);
     if (shown.current == null && intro && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const cancel = roll(el, text.replace(/\d/g, "0"), text);
+      const cancel = roll(el, text.replace(/\d/g, "0"), text, tail);
       const commit = requestAnimationFrame(() => { shown.current = text; });
       return () => {
         cancelAnimationFrame(commit);
@@ -271,12 +280,12 @@ export function Odometer({ text, pace = 130, intro = false }) {
     }
     const from = shown.current;
     // shortcut: a new value restarts from the last committed text, revisit if fast typing should continue mid-spin
-    const cancel = roll(el, from, text);
+    const cancel = roll(el, from, text, tail);
     const commit = requestAnimationFrame(() => { shown.current = text; });
     return () => {
       cancelAnimationFrame(commit);
       cancel();
     };
-  }, [text, pace, intro]);
+  }, [text, pace, intro, tail]);
   return <span ref={ref} className="odometer" aria-hidden="true" />;
 }

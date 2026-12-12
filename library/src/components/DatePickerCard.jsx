@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Button, buttonIcons } from "./Button.jsx";
 import "./DatePickerCard.css";
 
@@ -134,7 +134,10 @@ function weeksFor(cursor) {
   return weeks;
 }
 
-export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCancel }) {
+export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCancel, focusToken = 0, onTabOut }) {
+  const timeRef = useRef(null);
+  const dateInputRef = useRef(null);
+  const applyRef = useRef(null);
   const source = value ?? defaultValue;
   const initial = withTime(source, { hours: source.getHours(), minutes: source.getMinutes() });
   const [committed, setCommitted] = useState(initial);
@@ -213,9 +216,41 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
 
   const weeks = weeksFor(cursor);
   const today = startOfDay(new Date());
+  const skip = onTabOut ? -1 : undefined;
+
+  useLayoutEffect(() => {
+    if (!focusToken) {return;}
+    const input = timeRef.current;
+    input?.focus();
+    input?.setSelectionRange(0, 0);
+  }, [focusToken]);
+
+  function focusStop(node) {
+    node?.focus();
+    if (!node?.setSelectionRange) {return;}
+    node.setSelectionRange(0, 0);
+    requestAnimationFrame(() => node.setSelectionRange(0, 0));
+  }
+
+  function cycleTab(event) {
+    if (!onTabOut || event.key !== "Tab") {return;}
+    const stops = [timeRef.current, dateInputRef.current, applyRef.current];
+    const index = stops.indexOf(document.activeElement);
+    event.preventDefault();
+    if (index < 0) {
+      focusStop(event.shiftKey ? stops.at(-1) : stops[0]);
+      return;
+    }
+    const next = event.shiftKey ? index - 1 : index + 1;
+    if (next >= 0 && next < stops.length) {
+      focusStop(stops[next]);
+      return;
+    }
+    onTabOut(event.shiftKey ? "back" : "forward");
+  }
 
   return (
-    <section className="dp-card" aria-label="Calendar card">
+    <section className="dp-card" aria-label="Calendar card" onKeyDown={cycleTab}>
       <div className="dp-body">
         <header className="dp-month">
           <Button
@@ -223,6 +258,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
             iconOnly
             icon={buttonIcons.arrowLeft}
             aria-label="Previous month"
+            tabIndex={skip}
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
           />
           <h3>{monthLabel(cursor)}</h3>
@@ -231,11 +267,13 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
             iconOnly
             icon={buttonIcons.arrowRight}
             aria-label="Next month"
+            tabIndex={skip}
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
           />
         </header>
         <div className="dp-tools">
           <input
+            ref={timeRef}
             className="dp-field dp-time"
             aria-label="Time"
             inputMode="numeric"
@@ -253,6 +291,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
             onKeyDown={editTime}
           />
           <input
+            ref={dateInputRef}
             className="dp-field"
             aria-label="Date"
             inputMode="numeric"
@@ -271,6 +310,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
           />
           <Button
             variant="secondary"
+            tabIndex={skip}
             onClick={() => choose(today)}
           >
             Today
@@ -296,6 +336,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
                     role="gridcell"
                     aria-selected={isSelected}
                     aria-current={isToday ? "date" : undefined}
+                    tabIndex={skip}
                     className={["dp-day", outside ? "is-outside" : "", isSelected ? "is-selected" : "", isToday ? "is-today" : ""].filter(Boolean).join(" ")}
                     onClick={() => choose(day)}
                   >
@@ -309,8 +350,8 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
         </div>
       </div>
       <footer className="dp-foot">
-        <Button variant="secondary" onClick={cancel}>Cancel</Button>
-        <Button variant="primary" onClick={apply}>Apply</Button>
+        <Button variant="secondary" tabIndex={skip} onClick={cancel}>Cancel</Button>
+        <Button ref={applyRef} variant="primary" onClick={apply}>Apply</Button>
       </footer>
     </section>
   );
