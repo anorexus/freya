@@ -149,19 +149,19 @@
   position: relative;
   display: block;
   flex: none;
-  width: 68.58px;
+  width: 72.19px;
   height: 32px;
   overflow: visible;
 }
 
 .side-word img {
   position: absolute;
-  left: -4px;
-  top: 3px;
+  left: 0;
+  top: 5px;
   display: block;
-  width: 76.579px;
+  width: 72.19px;
   max-width: none;
-  height: 34.88px;
+  height: 27px;
 }
 
 .side-search {

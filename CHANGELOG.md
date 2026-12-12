@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12 — Amount roll
+
+- Roll the last typed digit on the add-card amount through the digit before it.
+- Flatten the sidebar wordmark to a single color and fit it to the nav slot.
+
 ## 2026-12-12 — Transition blur (0.1.16)
 
 - Add transition-blur tokens: soft while something is moving, sharp when it rests.
