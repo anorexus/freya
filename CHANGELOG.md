@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-15 — Profile slide
+## 2026-12-15 — Profile slide (0.1.20)
 
 - Slide between sidebar tabs, and open a profile sheet from the dashboard on a phone.
 - Tighten the card layout, the wealth split, and the spending ring.
