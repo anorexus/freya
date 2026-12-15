@@ -184,12 +184,21 @@
   min-height: 304px;
 }
 
+.dash-balance {
+  display: contents;
+}
+
+.dash-balance .ob2 {
+  display: none;
+}
+
 @container dash (width < 1080px) {
   .dash-grid:not(.is-trends) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dash-grid:not(.is-trends) > :first-child {
+  .dash-grid:not(.is-trends) > :first-child,
+  .dash-grid:not(.is-trends) > .dash-balance > .liq-card {
     grid-column: 1 / -1;
   }
 }
@@ -262,17 +271,13 @@
   }
 
   .dash-wallets-bar .fy-btn.is-dropdown {
-    height: 40px;
-    padding: 8px 8px 8px 16px;
-    border-color: transparent;
-    box-shadow:
-      inset 0 0 0 0.5px var(--outline-medium),
-      inset 0 0 4px rgba(255, 255, 255, 0.24);
-    font-family: var(--type-label-s-family);
-    font-size: var(--type-label-s-size);
-    font-weight: var(--type-label-s-weight);
-    line-height: var(--type-label-s-line);
-    letter-spacing: var(--type-label-s-tracking);
+    height: 32px;
+    padding: 4px 8px 4px 12px;
+    font-family: var(--type-label-xs-family);
+    font-size: var(--type-label-xs-size);
+    font-weight: var(--type-label-xs-weight);
+    line-height: var(--type-label-xs-line);
+    letter-spacing: var(--type-label-xs-tracking);
   }
 
   .dash-wallets-bar .fy-wallet-menu {
@@ -358,15 +363,31 @@
   }
 
   .dash-period .fy-btn.is-dropdown {
-    height: 28px;
-    padding: 0 8px 0 16px;
-    font-size: var(--type-label-s-size);
-    font-weight: var(--type-label-s-weight);
-    line-height: var(--type-label-s-line);
+    height: 32px;
+    padding: 4px 8px 4px 12px;
+    font-size: var(--type-label-xs-size);
+    font-weight: var(--type-label-xs-weight);
+    line-height: var(--type-label-xs-line);
+    letter-spacing: var(--type-label-xs-tracking);
   }
 
   .dash-period .fy-wallet-menu {
     left: 0;
     right: 0;
+  }
+
+  .dash-balance > .liq-card,
+  .dash-grid:not(.is-trends) > .liq-card,
+  .dash-grid.is-trends[aria-label="Spending by category"] > .st3,
+  .dash:not(.tx-screen) .dash-span[aria-label="Transactions"],
+  .tx-screen .spend-card.is-landscape {
+    display: none;
+  }
+
+  .dash-balance .ob2 {
+    display: flex;
+    grid-column: 1 / -1;
+    height: auto;
+    min-height: 0;
   }
 }

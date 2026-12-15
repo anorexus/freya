@@ -17,7 +17,7 @@ import {
   add as plusIcon,
   addOutline,
   hamburger as hamburgerIcon,
-  profile as profileIcon,
+  category as categoryIcon,
 } from "../assets/iconography/index.js";
 import googleMark from "../assets/login/google.png";
 import "./Sidebar.css";
@@ -33,8 +33,8 @@ const TABS = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon },
   { id: "transactions", label: "Transactions", icon: hamburgerIcon },
   { id: "add", label: "Add transaction" },
+  { id: "analytics", label: "Analytics", icon: categoryIcon },
   { id: "accounts", label: "Accounts", icon: walletIcon },
-  { id: "settings", label: "Profile", icon: profileIcon },
 ];
 
 function Icon({ svg }) {

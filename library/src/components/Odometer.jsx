@@ -18,22 +18,13 @@ function places(from, to) {
   return [...next].map((digit, index) => prior[index] + digit).join(",");
 }
 
-function rollTarget(from, to) {
-  const fromDigits = digitsOnly(from);
-  const toDigits = digitsOnly(to);
-  if (fromDigits.length <= toDigits.length) {return to;}
-  const padded = toDigits.padStart(fromDigits.length, "0");
-  let index = 0;
-  return [...from].map((char) => (char >= "0" && char <= "9" ? padded[index++] : char)).join("");
-}
-
 function rolls(index, count, fromDigit, toDigit, tail) {
   if (fromDigit === toDigit) {return false;}
   return tail ? index === count - 1 : true;
 }
 
-if (places("Rp1", "Rp15") !== "01,15" || places("Rp15", "Rp15") !== "11,55" || rollTarget("+Rp401,787,000", "Rp0") !== "+Rp000,000,000" || !rolls(0, 2, 1, 5, false) || !rolls(1, 2, 1, 5, false) || rolls(0, 1, 3, 3, false) || rolls(0, 2, 1, 5, true) || !rolls(1, 2, 1, 5, true)) {
-  throw new Error("drum places align from the right; only an input rolls the last digit");
+if (places("Rp1", "Rp15") !== "01,15" || places("Rp15", "Rp1") !== "51" || places("+Rp401,787,000", "Rp0") !== "00" || places("Rp15", "Rp15") !== "11,55" || !rolls(0, 2, 1, 5, false) || !rolls(1, 2, 1, 5, false) || rolls(0, 1, 3, 3, false) || rolls(0, 2, 1, 5, true) || !rolls(1, 2, 1, 5, true)) {
+  throw new Error("drum places match the next amount, aligned from the right; only an input rolls the last digit");
 }
 
 function token(el, name, fallback) {
@@ -187,8 +178,7 @@ function roll(el, from, to, tail) {
     buildColumns(el, to).forEach((col) => rest(col, col.digit));
     return () => {};
   }
-  const target = rollTarget(from, to);
-  const cols = buildColumns(el, target);
+  const cols = buildColumns(el, to);
   const prior = digitsOnly(from).padStart(cols.length, "0").slice(-cols.length);
   const tokens = readTokens(el);
   cols.forEach((col, index) => {
@@ -252,7 +242,6 @@ function roll(el, from, to, tail) {
       place(col, pos, spread, middle, tokens, land);
     });
     if (running) {frame = requestAnimationFrame(tick);}
-    else if (target !== to) {buildColumns(el, to).forEach((col) => rest(col, col.digit));}
   };
   tick();
   return () => cancelAnimationFrame(frame);

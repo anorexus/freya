@@ -3,6 +3,7 @@ import { Categories } from "./pages/Categories";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Accounts } from "../library/src/components/Accounts.jsx";
+import { Analytics } from "../library/src/components/Analytics.jsx";
 import { formatSynced } from "./domain/money";
 import { saveOrPreview, toLibraryRow } from './pages/Dashboard';
 import type { LibraryDraft } from './pages/Dashboard';
@@ -159,7 +160,7 @@ function Frame() {
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
         onNavigate={(id: string) => {
-          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "settings") {
+          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics") {
             if (id === "transactions") {setTxWallet("all");}
             ledger.setView(id);
             const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -178,6 +179,20 @@ function Frame() {
       />
       {ledger.view === "transactions" ? (
         <Transactions onMenu={() => setMenuOpen(true)} initialWallet={txWallet} />
+      ) : ledger.view === "analytics" ? (
+        <Analytics
+          onMenu={() => setMenuOpen(true)}
+          transactions={ledger.rows.map(toLibraryRow)}
+          wallets={walletsFrom(ledger.rows, ledger.wallets, ledger.isSample)}
+          syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
+          onSync={ledger.sync}
+          syncDisabled={ledger.busy}
+          categories={ledger.categories}
+          beneficiaries={ledger.beneficiaries}
+          onSave={(draft: LibraryDraft) => saveOrPreview(ledger.gate, ledger.addTransaction, draft, ledger.updateTransaction)}
+          loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
+          onLogIn={ledger.signIn}
+        />
       ) : ledger.view === "accounts" ? (
         <Accounts
           onMenu={() => setMenuOpen(true)}

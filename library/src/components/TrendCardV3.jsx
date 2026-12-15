@@ -59,7 +59,7 @@ function TrendPill({ change }) {
   );
 }
 
-function Column({ point, active, ratio, minimum, onSelect }) {
+function Column({ point, active, ratio, minimum, delay, onSelect }) {
   return (
     <button
       type="button"
@@ -68,7 +68,10 @@ function Column({ point, active, ratio, minimum, onSelect }) {
       className={active ? "st3-col is-on" : "st3-col"}
       onClick={onSelect}
     >
-      <span className={minimum ? "st3-bar is-min" : "st3-bar"} style={minimum ? undefined : { height: `${ratio * 100}%` }}>
+      <span
+        className={minimum ? "st3-bar is-min" : "st3-bar"}
+        style={{ animationDelay: `${delay}ms`, ...(minimum ? {} : { height: `${ratio * 100}%` }) }}
+      >
         {active ? (
           <ChartTip>{compactLabel(point.amount)}</ChartTip>
         ) : null}
@@ -151,7 +154,7 @@ export function TrendCardV3({ transactions, today = new Date(), focus = today })
             </div>
           </div>
           <div key={range} className="st3-chart is-draw" role="listbox" aria-label="Spending">
-            {summary.points.map((point) => {
+            {summary.points.map((point, index) => {
               const magnitude = Math.abs(point.amount);
               const ratio = magnitude / max;
               const active = selected && point.date.getTime() === selected.date.getTime();
@@ -161,6 +164,7 @@ export function TrendCardV3({ transactions, today = new Date(), focus = today })
                   point={point}
                   active={active}
                   ratio={ratio}
+                  delay={index * 60}
                   minimum={ratio * PLOT < MIN_BAR + STEM_FLOOR}
                   onSelect={() => setSelectedTime(point.date.getTime())}
                 />

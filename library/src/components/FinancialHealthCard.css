@@ -41,7 +41,7 @@
 }
 
 .health-dial.is-positive {
-  --ring-start: color-mix(in srgb, var(--lightblue-50) 8%, transparent);
+  --ring-start: color-mix(in srgb, var(--lightgreen-50) 8%, transparent);
   --ring-end: color-mix(in srgb, var(--green-50) 48%, transparent);
 }
 

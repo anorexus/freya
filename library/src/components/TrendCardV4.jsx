@@ -194,6 +194,16 @@ function isoDate(date) {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+function stepChange(current, previous) {
+  if (previous == null) {return null;}
+  const delta = current - previous;
+  const percent = Math.abs(previous) < 1 ? null : (delta / Math.abs(previous)) * 100;
+  return { delta, percent };
+}
+
+const stepCheck = stepChange(110, 100);
+if (!stepCheck || stepCheck.delta !== 10 || stepCheck.percent !== 10) {throw new Error("node change is the step from the previous point");}
+
 function tipDate(point, range) {
   if (range === "MAX" && point.label) {return point.label;}
   if (range === "1Y") {return point.date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });}
@@ -285,6 +295,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const rose = wealth ? delta < 0 : delta > 0;
   const active = hover == null ? null : points[hover];
   const activeCoord = hover == null ? null : coords[hover];
+  const nodeStep = active ? stepChange(active.value, points[hover - 1]?.value) : null;
   const pickedIndex = hover == null ? points.length - 1 : hover;
   const picked = points[pickedIndex];
   const prior = points[pickedIndex - 1];
@@ -403,6 +414,14 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                         <span>{wealth ? "Wealth" : "Spending"}</span>
                         <CopyAmount odometer={wealth}>{wealth ? (useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)) : formatRupiah(active.value)}</CopyAmount>
                       </span>
+                      {wealth && nodeStep ? (
+                        <span className={nodeStep.delta < 0 ? "st4-pop-change is-down" : "st4-pop-change"}>
+                          <CopyAmount>{formatSignedRupiah(nodeStep.delta)}</CopyAmount>
+                          {nodeStep.percent == null ? null : (
+                            <span>{`${nodeStep.delta > 0 ? "+" : ""}${nodeStep.percent.toFixed(2)}%`}</span>
+                          )}
+                        </span>
+                      ) : null}
                     </span>
                   </span>
                 </>

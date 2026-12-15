@@ -4,7 +4,7 @@ import { formatRupiah } from "../money.js";
 import { formatCompactRupiah } from "../trend.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { CopyAmount } from "./CopyAmount.jsx";
-import { donutArcs, gaugeTip, PIE_DRAW_MS, rgbUnit, ring, wedge } from "./SpendingCard.jsx";
+import { donutArcs, gaugeTip, PIE_DRAW_MS, ring, wedge } from "./SpendingCard.jsx";
 import "./SpendingCard.css";
 import "./TransactionListCard.css";
 
@@ -104,7 +104,6 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
               <svg viewBox={donut.viewBox} role="img" aria-label={`Wealth distribution, ${formatRupiah(total)}`}>
                 <defs>
                   {arcs.map((slice) => {
-                    const [r, g, b] = rgbUnit(slice.color);
                     const gid = sliceId(slice.id);
                     return (
                       <g key={slice.id}>
@@ -116,16 +115,6 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                           <stop offset="0" stopColor={slice.color} stopOpacity="0.04" />
                           <stop offset="1" stopColor={slice.color} stopOpacity="0.72" />
                         </linearGradient>
-                        <filter id={`wealth-inset-${uid}-${gid}`} x="-12" y="-12" width="440" height={donut.filterHeight} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-                          <feFlood floodOpacity="0" result="BackgroundImageFix" />
-                          <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
-                          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
-                          <feOffset dy="2" />
-                          <feGaussianBlur stdDeviation="2" />
-                          <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-                          <feColorMatrix type="matrix" values={`0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 0.24 0`} />
-                          <feBlend in2="shape" />
-                        </filter>
                       </g>
                     );
                   })}
@@ -147,7 +136,6 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                       fill={`url(#wealth-fill-${uid}-${sliceId(slice.id)})`}
                       stroke={`url(#wealth-stroke-${uid}-${sliceId(slice.id)})`}
                       strokeWidth="1"
-                      filter={`url(#wealth-inset-${uid}-${sliceId(slice.id)})`}
                       opacity={shown && shown.id !== slice.id ? 0.35 : 1}
                       onPointerEnter={() => setHover(slice.id)}
                     />

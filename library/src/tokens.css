@@ -319,10 +319,10 @@
   --typography-body: #8C8C8D;
   --typography-tertiary: #5D5D5F;
   --typography-inverted: #020203;
-  --typography-positive: #00BCD4;
+  --typography-positive: #4CAF50;
   --typography-warning: #FBC02D;
   --typography-negative: #E91E63;
-  --typography-fill-pill-positive: #00BCD43D;
+  --typography-fill-pill-positive: #4CAF503D;
   --typography-fill-pill-warning: #FBC02D3D;
   --typography-fill-pill-negative: #E91E633D;
   --fill-primary: #E8E8E8;
@@ -330,7 +330,7 @@
   --fill-tertiary: #8C8C8D;
   --fill-quaternary: #5D5D5F;
   --fill-quinary: #2F2F31;
-  --fill-positive: #00BCD4;
+  --fill-positive: #4CAF50;
   --fill-warning: #FBC02D;
   --fill-negative: #E91E63;
 
@@ -483,7 +483,7 @@
   --type-numeric-xxl-tracking: 0px;
 
   /* gradient, progress bars only */
-  --gradient-positive: linear-gradient(to left, var(--green-50), var(--lightblue-50));
+  --gradient-positive: linear-gradient(to left, var(--green-50), var(--lightgreen-50));
   --gradient-warning: linear-gradient(to left, var(--yellow-50), var(--orange-50));
   --gradient-negative: linear-gradient(to right, var(--purple-50), var(--pink-50));
 

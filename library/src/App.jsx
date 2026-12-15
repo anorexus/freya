@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Accounts } from "./components/Accounts.jsx";
+import { Analytics } from "./components/Analytics.jsx";
 import { Dashboard } from "./components/Dashboard.jsx";
 import { DesignSystem } from "./components/DesignSystem.jsx";
 import { Sidebar } from "./components/Sidebar.jsx";
@@ -8,7 +9,7 @@ import { blockTextSelection, onNumericCopy } from "./numericCopy.js";
 import "./tokens.css";
 import "./app.css";
 
-const PAGES = new Set(["dashboard", "transactions", "accounts", "categories", "settings", "system"]);
+const PAGES = new Set(["dashboard", "transactions", "accounts", "categories", "analytics", "system"]);
 
 function readPage() {
   const id = window.location.hash.replace(/^#/, "");
@@ -83,6 +84,8 @@ export default function App() {
         <DesignSystem onMenu={() => setMenuOpen(true)} />
       ) : page === "transactions" ? (
         <Transactions onMenu={() => setMenuOpen(true)} />
+      ) : page === "analytics" ? (
+        <Analytics onMenu={() => setMenuOpen(true)} />
       ) : page === "accounts" ? (
         <Accounts onMenu={() => setMenuOpen(true)} />
       ) : (

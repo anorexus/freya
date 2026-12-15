@@ -60,8 +60,9 @@ function TrendPill({ change }) {
   );
 }
 
-function Column({ point, active, incomeHeight, expenseHeight, onSelect }) {
+function Column({ point, active, incomeHeight, expenseHeight, delay, onSelect }) {
   const stack = Math.max(incomeHeight, expenseHeight + 2);
+  const motion = { animationDelay: `${delay}ms` };
   return (
     <button type="button" role="option" aria-selected={active} className={active ? "cf2-col is-on" : "cf2-col"} onClick={onSelect}>
       <span className="cf2-overlay">
@@ -70,9 +71,9 @@ function Column({ point, active, incomeHeight, expenseHeight, onSelect }) {
             {compactCash(point.amount)}
           </ChartTip>
         ) : null}
-        <span className="cf2-stack" style={{ height: stack }}>
-          <span className="cf2-income" style={{ height: incomeHeight }} />
-          <span className="cf2-expense" style={{ height: expenseHeight }}>
+        <span className="cf2-stack" style={{ height: stack, ...motion }}>
+          <span className="cf2-income" style={{ height: incomeHeight, ...motion }} />
+          <span className="cf2-expense" style={{ height: expenseHeight, ...motion }}>
             <span className="cf2-month">{point.weekday}</span>
           </span>
         </span>
@@ -137,8 +138,8 @@ export function CashflowCardV2({ transactions, today = new Date(), focus = today
               <TrendPill change={overall} />
             </div>
           </div>
-          <div className="cf2-chart" ref={chartRef} role="listbox" aria-label="Cashflow">
-            {summary.points.map((point) => {
+          <div className="cf2-chart is-draw" ref={chartRef} role="listbox" aria-label="Cashflow">
+            {summary.points.map((point, index) => {
               const income = point.income || 0;
               const expense = point.expense || 0;
               return (
@@ -146,6 +147,7 @@ export function CashflowCardV2({ transactions, today = new Date(), focus = today
                   key={point.date.getTime()}
                   point={point}
                   active={selected && point.date.getTime() === selected.date.getTime()}
+                  delay={index * 60}
                   incomeHeight={Math.max(MIN_BAR, (income / max) * PLOT)}
                   expenseHeight={Math.max(MIN_BAR, (expense / max) * PLOT)}
                   onSelect={() => setSelectedTime(point.date.getTime())}
