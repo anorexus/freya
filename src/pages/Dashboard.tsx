@@ -3,9 +3,28 @@ import type { WalletOption } from "../data/wallets";
 import type { NewTransaction, ParsedRow } from "../domain/types";
 import { issueSummary, useLedger } from "../state/LedgerContext";
 import { Dashboard as RawDashboard } from "../../library/src/components/Dashboard.jsx";
-
-const LibraryDashboard = RawDashboard as (props: Record<string, unknown>) => ReturnType<typeof RawDashboard>;
 import "../../library/src/tokens.css";
+
+const LibraryDashboard = RawDashboard as (props: {
+  onMenu?: () => void;
+  transactions?: unknown;
+  wallets?: unknown;
+  syncedLabel?: string;
+  onSync?: () => void;
+  syncDisabled?: boolean;
+  notice?: { title: string; detail: string } | null;
+  onSeeMore?: () => void;
+  onSave?: (draft: LibraryDraft) => Promise<boolean> | boolean;
+  onDelete?: (id: string) => void;
+  addDisabled?: boolean;
+  loggedIn?: boolean;
+  onLogIn?: () => void;
+  user?: { name: string; email: string; picture?: string } | null;
+  categories?: unknown;
+  beneficiaries?: unknown;
+  onSignOut?: (() => void) | null;
+  onCategory?: (() => void) | null;
+}) => ReturnType<typeof RawDashboard>;
 
 export type LibraryDraft = {
   type: string;
