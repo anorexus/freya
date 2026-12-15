@@ -4,6 +4,7 @@ import { sheetUrl } from "../data/googleSheet";
 import { formatSynced } from "../domain/money";
 import { useLedger } from '../state/LedgerContext';
 import type { AppView } from '../state/LedgerContext';
+import { Button } from "../../library/src/components/Button.jsx";
 import { IconClock, IconDashboard, IconList, IconSearch, IconTrend } from "./Icons";
 
 const NAV: Array<{ id: AppView; label: string; icon: ReactNode }> = [
@@ -75,33 +76,33 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
           {ledger.authError ? <p className="fy-help is-error">{ledger.authError}</p> : null}
           {ledger.session ? (
-            <button className="fy-btn fy-btn-ghost fy-sidebar-action" type="button" onClick={ledger.signOut} disabled={ledger.busy}>
+            <Button variant="nude" className="fy-sidebar-action" onClick={ledger.signOut} disabled={ledger.busy}>
               Sign out
-            </button>
+            </Button>
           ) : (
-            <button className="fy-btn fy-btn-primary fy-sidebar-action" type="button" onClick={ledger.signIn} disabled={ledger.busy}>
+            <Button variant="primary" className="fy-sidebar-action" onClick={ledger.signIn} disabled={ledger.busy}>
               Login with Google
-            </button>
+            </Button>
           )}
           {ledger.session && !ledger.sheet ? (
-            <button className="fy-btn fy-btn-primary fy-sidebar-action" type="button" onClick={ledger.createSheet} disabled={ledger.busy}>
+            <Button variant="primary" className="fy-sidebar-action" onClick={ledger.createSheet} disabled={ledger.busy}>
               Create Freya sheet
-            </button>
+            </Button>
           ) : null}
           {ledger.sheet ? (
-            <a className="fy-btn fy-btn-ghost fy-sidebar-action" href={sheetUrl(ledger.sheet.id)} target="_blank" rel="noreferrer">
+            <a className="fy-btn is-nude fy-sidebar-action" href={sheetUrl(ledger.sheet.id)} target="_blank" rel="noreferrer">
               Open sheet
             </a>
           ) : null}
           {!ledger.sheet && (ledger.rows.length > 0 || ledger.issues.length > 0) ? (
-            <button className="fy-btn fy-btn-ghost fy-sidebar-action" type="button" onClick={ledger.clearLedger}>
+            <Button variant="nude" className="fy-sidebar-action" onClick={ledger.clearLedger}>
               Clear ledger
-            </button>
+            </Button>
           ) : null}
           {!ledger.sheet && ledger.rows.length === 0 && ledger.issues.length === 0 ? (
-            <button className="fy-btn fy-btn-ghost fy-sidebar-action" type="button" onClick={ledger.loadSample}>
+            <Button variant="nude" className="fy-sidebar-action" onClick={ledger.loadSample}>
               Load sample
-            </button>
+            </Button>
           ) : null}
         </aside>
         <main className="fy-main">
@@ -112,12 +113,12 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
             <div className="fy-actions">
               <span>Synced {formatSynced(ledger.syncedAt)}</span>
-              <button className="fy-btn fy-btn-secondary" type="button" onClick={ledger.sync} disabled={ledger.busy}>
+              <Button variant="secondary" onClick={ledger.sync} disabled={ledger.busy}>
                 Sync
-              </button>
-              <button className="fy-btn fy-btn-primary" type="button" disabled={!ledger.schema.ok || ledger.busy} onClick={() => ledger.setLogOpen(true)}>
+              </Button>
+              <Button variant="primary" disabled={!ledger.schema.ok || ledger.busy} onClick={() => ledger.setLogOpen(true)}>
                 Log transaction
-              </button>
+              </Button>
             </div>
           </div>
           {children}

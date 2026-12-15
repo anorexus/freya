@@ -1,5 +1,5 @@
 {
-  "revision": "2026-12-31",
+  "revision": "2026-12-15",
   "title": "Simulation",
   "rows": [
     {
@@ -383,7 +383,7 @@
       "category_l2": "Groceries",
       "item_name": "Eggs 10pcs",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -395,7 +395,7 @@
       "category_l2": "Groceries",
       "item_name": "Eggs 10pcs",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -467,7 +467,7 @@
       "category_l2": "Household",
       "item_name": "Socks",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -575,7 +575,7 @@
       "category_l2": "Groceries",
       "item_name": "Sugar",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -779,7 +779,7 @@
       "category_l2": "Household",
       "item_name": "Dish soap",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -1319,7 +1319,7 @@
       "category_l2": "Groceries",
       "item_name": "Roasted peanuts",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -1607,7 +1607,7 @@
       "category_l2": "Groceries",
       "item_name": "Sugar",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -1715,7 +1715,7 @@
       "category_l2": "Household",
       "item_name": "Cotton shirt",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -1739,7 +1739,7 @@
       "category_l2": "Groceries",
       "item_name": "Fresh Milk 1L",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -1931,7 +1931,7 @@
       "category_l2": "Groceries",
       "item_name": "Fresh Milk 1L",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -2063,7 +2063,7 @@
       "category_l2": "Groceries",
       "item_name": "Cooking oil",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -2555,7 +2555,7 @@
       "category_l2": "Household",
       "item_name": "Dish soap",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -2723,7 +2723,7 @@
       "category_l2": "Groceries",
       "item_name": "Bananas",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -2975,7 +2975,7 @@
       "category_l2": "Groceries",
       "item_name": "Sugar",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -3311,7 +3311,7 @@
       "category_l2": "Household",
       "item_name": "Dish soap",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -3479,7 +3479,7 @@
       "category_l2": "Groceries",
       "item_name": "Roasted peanuts",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -3527,7 +3527,7 @@
       "category_l2": "Groceries",
       "item_name": "Eggs 10pcs",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -3911,7 +3911,7 @@
       "category_l2": "Groceries",
       "item_name": "Sugar",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -4487,7 +4487,7 @@
       "category_l2": "Household",
       "item_name": "Cotton shirt",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -4739,7 +4739,7 @@
       "category_l2": "Groceries",
       "item_name": "Bananas",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -4775,7 +4775,7 @@
       "category_l2": "Household",
       "item_name": "Cotton shirt",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -4823,7 +4823,7 @@
       "category_l2": "Groceries",
       "item_name": "Fresh Milk 1L",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -5015,7 +5015,7 @@
       "category_l2": "Household",
       "item_name": "Cotton shirt",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -5183,7 +5183,7 @@
       "category_l2": "Household",
       "item_name": "Dish soap",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -5723,7 +5723,7 @@
       "category_l2": "Household",
       "item_name": "Dish soap",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -5735,7 +5735,7 @@
       "category_l2": "Household",
       "item_name": "Cotton shirt",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -5747,7 +5747,7 @@
       "category_l2": "Household",
       "item_name": "Socks",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -5771,7 +5771,7 @@
       "category_l2": "Groceries",
       "item_name": "Eggs 10pcs",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -5783,7 +5783,7 @@
       "category_l2": "Groceries",
       "item_name": "Cooking oil",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -5795,7 +5795,7 @@
       "category_l2": "Groceries",
       "item_name": "Yogurt",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -6191,7 +6191,7 @@
       "category_l2": "Groceries",
       "item_name": "Rice 5kg",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -6623,7 +6623,7 @@
       "category_l2": "Household",
       "item_name": "Socks",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -6635,7 +6635,7 @@
       "category_l2": "Household",
       "item_name": "Socks",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -7007,7 +7007,7 @@
       "category_l2": "Groceries",
       "item_name": "Roasted peanuts",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -7199,7 +7199,7 @@
       "category_l2": "Groceries",
       "item_name": "Crackers",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -9215,7 +9215,7 @@
       "category_l2": "",
       "item_name": "Cinema ticket",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -9419,7 +9419,7 @@
       "category_l2": "Household",
       "item_name": "Socks",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -9671,7 +9671,7 @@
       "category_l2": "Groceries",
       "item_name": "Cooking oil",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -9791,7 +9791,7 @@
       "category_l2": "Groceries",
       "item_name": "Cooking oil",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -9935,7 +9935,7 @@
       "category_l2": "Household",
       "item_name": "Cotton shirt",
       "notes": "",
-      "wallet_id": "cash",
+      "wallet_id": "card",
       "beneficiary": "Adi"
     },
     {
@@ -10211,7 +10211,7 @@
       "category_l2": "Groceries",
       "item_name": "Roasted peanuts",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -10223,7 +10223,7 @@
       "category_l2": "Groceries",
       "item_name": "Tomatoes",
       "notes": "",
-      "wallet_id": "bca",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -10511,7 +10511,7 @@
       "category_l2": "",
       "item_name": "Train ticket",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -11183,7 +11183,7 @@
       "category_l2": "",
       "item_name": "Train ticket",
       "notes": "",
-      "wallet_id": "gopay",
+      "wallet_id": "card",
       "beneficiary": "Self"
     },
     {
@@ -11220,6 +11220,18 @@
       "item_name": "Desk lamp",
       "notes": "",
       "wallet_id": "gopay",
+      "beneficiary": "Self"
+    },
+    {
+      "transaction_id": "fy-2026-12-02-224c",
+      "date": "12/2/2026 00:00:00",
+      "type": "INCOME",
+      "amount": "19200000",
+      "category_l1": "Salary",
+      "category_l2": "",
+      "item_name": "December salary",
+      "notes": "",
+      "wallet_id": "cash",
       "beneficiary": "Self"
     },
     {
@@ -11616,354 +11628,6 @@
       "item_name": "Cold brew",
       "notes": "Coffee",
       "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-16",
-      "date": "12/16/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "39000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Espresso",
-      "notes": "Coffee",
-      "wallet_id": "gopay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-17",
-      "date": "12/17/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "45000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Iced latte",
-      "notes": "Coffee",
-      "wallet_id": "cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-18",
-      "date": "12/18/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "27000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Iced latte",
-      "notes": "Coffee",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-19-222d",
-      "date": "12/19/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "193000",
-      "category_l1": "Health",
-      "category_l2": "Suplement",
-      "item_name": "Vitamin C",
-      "notes": "",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-19",
-      "date": "12/19/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "52000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Cappuccino",
-      "notes": "Coffee",
-      "wallet_id": "gopay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-20-222e",
-      "date": "12/20/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "167000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "gopay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-20",
-      "date": "12/20/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "34000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Cold brew",
-      "notes": "Coffee",
-      "wallet_id": "cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-21-222f",
-      "date": "12/21/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "24000",
-      "category_l1": "Transportation",
-      "category_l2": "Gas",
-      "item_name": "Pertamax",
-      "notes": "",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-21",
-      "date": "12/21/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "52000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Espresso",
-      "notes": "Coffee",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-22",
-      "date": "12/22/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "28000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Iced latte",
-      "notes": "Coffee",
-      "wallet_id": "gopay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-23-222g",
-      "date": "12/23/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "140000",
-      "category_l1": "Health",
-      "category_l2": "Suplement",
-      "item_name": "Vitamin C",
-      "notes": "",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-23",
-      "date": "12/23/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "34000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Filter coffee",
-      "notes": "Coffee",
-      "wallet_id": "cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-24",
-      "date": "12/24/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "29000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Filter coffee",
-      "notes": "Coffee",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-25",
-      "date": "12/25/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "47000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Cold brew",
-      "notes": "Coffee",
-      "wallet_id": "gopay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-salary-2026-12",
-      "date": "12/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "19200000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "December salary",
-      "notes": "December",
-      "wallet_id": "cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-26-222h",
-      "date": "12/26/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "163000",
-      "category_l1": "Shopping",
-      "category_l2": "Household",
-      "item_name": "Dish soap",
-      "notes": "",
-      "wallet_id": "gopay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-26",
-      "date": "12/26/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "49000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Espresso",
-      "notes": "Coffee",
-      "wallet_id": "cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-27",
-      "date": "12/27/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "28000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Iced latte",
-      "notes": "Coffee",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-28",
-      "date": "12/28/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "38000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Iced latte",
-      "notes": "Coffee",
-      "wallet_id": "gopay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-29",
-      "date": "12/29/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "29000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Espresso",
-      "notes": "Coffee",
-      "wallet_id": "cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-30-222j",
-      "date": "12/30/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "145000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Snack",
-      "item_name": "Roasted peanuts",
-      "notes": "",
-      "wallet_id": "gopay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-30-222k",
-      "date": "12/30/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "447000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Subscription",
-      "item_name": "Streaming",
-      "notes": "",
-      "wallet_id": "cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-30",
-      "date": "12/30/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "40000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Filter coffee",
-      "notes": "Coffee",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-31-222m",
-      "date": "12/31/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "186000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-31-222n",
-      "date": "12/31/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "205520",
-      "category_l1": "Shopping",
-      "category_l2": "Household",
-      "item_name": "Dish soap",
-      "notes": "",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-31-222n",
-      "date": "12/31/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "93090",
-      "category_l1": "Shopping",
-      "category_l2": "Household",
-      "item_name": "Cotton shirt",
-      "notes": "",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-31-222n",
-      "date": "12/31/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "68390",
-      "category_l1": "Shopping",
-      "category_l2": "Groceries",
-      "item_name": "Rice 5kg",
-      "notes": "",
-      "wallet_id": "bca",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-31-222p",
-      "date": "12/31/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "486000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-coffee-2026-12-31",
-      "date": "12/31/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "36000",
-      "category_l1": "Food & Beverages",
-      "category_l2": "Coffee",
-      "item_name": "Cold brew",
-      "notes": "Coffee",
-      "wallet_id": "gopay",
       "beneficiary": "Self"
     }
   ]

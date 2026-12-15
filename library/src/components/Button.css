@@ -4,7 +4,7 @@
   justify-content: center;
   gap: 4px;
   height: 40px;
-  padding: 8px 12px 8px 8px;
+  padding: 8px;
   border: 1px solid var(--outline-low);
   border-radius: 32px;
   background: var(--background-primary);
@@ -50,6 +50,19 @@
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
   box-shadow: var(--liq-glow-inside-high);
   color: var(--typography-tertiary);
+}
+
+.fy-btn.has-icon-left {
+  padding-right: 12px;
+}
+
+.fy-btn.is-text {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.fy-btn.is-dropdown {
+  padding-left: 12px;
 }
 
 .fy-btn.is-navigation {
@@ -210,10 +223,6 @@
   background: none;
   box-shadow: none;
   color: var(--typography-tertiary);
-}
-
-.fy-btn.is-dropdown {
-  padding: 8px 8px 8px 20px;
 }
 
 .fy-btn-label {

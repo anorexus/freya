@@ -49,6 +49,16 @@ function changeRatio(current, previous) {
   return (current - previous) / previous;
 }
 
+function keptSelection(selectedTime, times) {
+  if (selectedTime == null) {return null;}
+  if (times.includes(selectedTime)) {return selectedTime;}
+  return times.at(-1) ?? null;
+}
+
+if (keptSelection(2, [1, 2]) !== 2 || keptSelection(9, [1, 2]) !== 2 || keptSelection(null, [1]) !== null) {
+  throw new Error("selection stays in the window, otherwise the rightmost bar");
+}
+
 function TrendPill({ change }) {
   if (change == null) {return <Pill>—</Pill>;}
   const rose = change > 0;
@@ -66,11 +76,11 @@ function Column({ point, active, incomeHeight, expenseHeight, delay, onSelect })
   return (
     <button type="button" role="option" aria-selected={active} className={active ? "cf2-col is-on" : "cf2-col"} onClick={onSelect}>
       <span className="cf2-overlay">
-        {active ? (
+        <span aria-hidden={active ? undefined : true}>
           <ChartTip amount={point.amount} tone="signed">
             {compactCash(point.amount)}
           </ChartTip>
-        ) : null}
+        </span>
         <span className="cf2-stack" style={{ height: stack, ...motion }}>
           <span className="cf2-income" style={{ height: incomeHeight, ...motion }} />
           <span className="cf2-expense" style={{ height: expenseHeight, ...motion }}>
@@ -112,6 +122,11 @@ export function CashflowCardV2({ transactions, today = new Date(), focus = today
   const minPage = -Math.max(0, monthsBefore(focus, today));
   const safePage = Math.max(minPage, Math.min(page, maxPage));
   const summary = expenseTrend(transactions, "month", focus, safePage, span, "cashflow");
+  const windowKey = summary.points.map((point) => point.date.getTime()).join(",");
+  useEffect(() => {
+    const times = windowKey ? windowKey.split(",").map(Number) : [];
+    setSelectedTime((current) => keptSelection(current, times));
+  }, [windowKey]);
   const previous = expenseTrend(transactions, "month", focus, safePage + span, span, "cashflow");
   const overall = changeRatio(summary.total, previous.total);
   const selected = summary.points.find((point) => point.date.getTime() === selectedTime) ?? summary.points.at(-1);
@@ -161,20 +176,14 @@ export function CashflowCardV2({ transactions, today = new Date(), focus = today
               icon={buttonIcons.arrowLeft}
               aria-label="Earlier months"
               disabled={safePage >= maxPage}
-              onClick={() => {
-                setPage((current) => Math.min(maxPage, current + 1));
-                setSelectedTime(null);
-              }}
+              onClick={() => setPage((current) => Math.min(maxPage, current + 1))}
             />
             <Button
               variant="navigation"
               icon={buttonIcons.arrowRight}
               aria-label="Later months"
               disabled={safePage <= minPage}
-              onClick={() => {
-                setPage((current) => Math.max(minPage, current - 1));
-                setSelectedTime(null);
-              }}
+              onClick={() => setPage((current) => Math.max(minPage, current - 1))}
             />
           </div>
         </div>

@@ -122,6 +122,7 @@ function walletName(id: string) {
   if (id === "bca") {return "BCA";}
   if (id === "gopay") {return "GoPay";}
   if (id === "cash") {return "Main Cash";}
+  if (id === "card") {return "Credit card";}
   return id;
 }
 

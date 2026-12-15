@@ -53,6 +53,9 @@ export function AuthCard({
         </div>
         <div className="auth-split-pane">
           <section className="auth-split-card">
+            {version ? (
+              <p className="auth-version">v{version.replace(/^v/i, "")}</p>
+            ) : null}
             <div className="auth-mark">
               {mark === "ledger" ? (
                 <img className="auth-mark-ledger" src={ledgerMark} alt="" width="48" height="48" />
@@ -97,9 +100,7 @@ export function AuthCard({
                     Sign out
                   </button>
                 ) : null}
-                {version ? (
-                  <p className="auth-version">© 2026 Anorexus. All rights reserved. Version {version.replace(/^v/i, "")}</p>
-                ) : null}
+                <p className="auth-copy">© 2026 Anorexus. All rights reserved.</p>
               </div>
             </div>
           </section>

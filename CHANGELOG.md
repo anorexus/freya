@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Account month
+
+- Step the Accounts page by month and show each wallet’s balance through that period.
+- Put the version on the auth card, and use the design-system button in the old shell and log dialog.
+- Add a credit card to the simulation ledger.
+
 ## 2026-12-15 — Analytics page (0.1.18)
 
 - Add an Analytics page in the nav, in place of Profile, with the month’s spending.

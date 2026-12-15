@@ -130,7 +130,7 @@ function CategoryDropdown({ categories, value, parent = null, subs = [], onChang
   const names = parent
     ? [parent, ...subs.filter((name) => name !== parent)]
     : [...new Set(categories.map((category) => category.l1))];
-  const label = value === "all" ? "All categories" : value;
+  const label = value === "all" ? "Category" : value;
   useDismiss(open, rootRef, () => setOpen(false));
 
   function choose(next) {
@@ -308,7 +308,7 @@ export function Transactions({
             <input
               type="search"
               value={query}
-              placeholder="Search"
+              placeholder="Search transaction"
               aria-label="Search transactions"
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -347,7 +347,7 @@ export function Transactions({
                 setSort("highest");
               }}
             />
-            <WalletDropdown className="tx-filter" wallets={filterWallets} value={walletId} onChange={setWalletId} />
+            <WalletDropdown className="tx-filter" wallets={filterWallets} value={walletId} onChange={setWalletId} emptyLabel="Accounts" />
           </div>
         </div>
         <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} startDay={startDay} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />

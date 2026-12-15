@@ -48,14 +48,19 @@
 }
 
 .auth-version {
+  position: absolute;
+  top: 12px;
+  right: 12px;
   margin: 0;
-  text-align: center;
-  color: var(--typography-body);
-  font-family: var(--type-label-s-family);
-  font-size: var(--type-label-s-size);
-  font-weight: var(--type-label-s-weight);
-  line-height: var(--type-label-s-line);
-  letter-spacing: var(--type-label-s-tracking);
+  padding: 4px 12px;
+  border-radius: 32px;
+  background: var(--background-primary);
+  color: var(--typography-tertiary);
+  font-family: var(--type-label-l-family);
+  font-size: var(--type-label-l-size);
+  font-weight: var(--type-label-l-weight);
+  line-height: var(--type-label-l-line);
+  letter-spacing: var(--type-label-l-tracking);
 }
 
 .auth-choices {
@@ -156,6 +161,7 @@ html:has(.auth-split) #root {
 }
 
 .auth-split-card {
+  position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -347,6 +353,7 @@ html:has(.auth-split) #root {
 }
 
 .auth-legal,
+.auth-copy,
 .auth-quiet {
   margin: 0;
   text-align: center;

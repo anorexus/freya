@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { netting } from "../expense.js";
-import { arrowLeft as gripLeft, arrowRight } from "../assets/iconography/index.js";
+import { Button, buttonIcons } from "./Button.jsx";
 import netflixLogo from "../assets/calendar/netflix.png";
 import cursorLogo from "../assets/calendar/cursor.png";
 import "./CalendarCard.css";
@@ -87,9 +87,8 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
     <article className="cal-card" ref={cardRef}>
       <header className="cal-head">
         <h2>Calendar</h2>
-        <button
-          type="button"
-          className="cal-today"
+        <Button
+          variant="secondary"
           disabled={onRealToday}
           onClick={() => {
             setShift(0);
@@ -98,7 +97,7 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
           }}
         >
           Today
-        </button>
+        </Button>
       </header>
       <div className="cal-well" style={{ "--cal-days": visibleCount }}>
         <div className="cal-weekdays">
@@ -143,13 +142,9 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
           })}
         </div>
         <div className="cal-grip">
-          <button type="button" className="cal-step" aria-label="Previous day" onClick={() => setShift((value) => value - 1)}>
-            <span className="cal-grip-icon" dangerouslySetInnerHTML={{ __html: gripLeft }} />
-          </button>
+          <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous day" onClick={() => setShift((value) => value - 1)} />
           <span className="cal-track" aria-hidden="true" />
-          <button type="button" className="cal-step" aria-label="Next day" onClick={() => setShift((value) => value + 1)}>
-            <span className="cal-grip-icon" dangerouslySetInnerHTML={{ __html: arrowRight }} />
-          </button>
+          <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next day" onClick={() => setShift((value) => value + 1)} />
         </div>
       </div>
     </article>

@@ -4,13 +4,15 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
 import { wallet as walletIcon, scopeSvg } from "../assets/iconography/index.js";
+import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { accountMarkUrl } from "./accountMark.js";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast } from "./TransactionDetails.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
-import { useHolidayYears } from "../period.js";
+import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
+import { labeledPeriod, useHolidayYears, utcDay } from "../period.js";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
 import { WealthDistribution } from "./WealthDistribution.jsx";
 import "./Dashboard.css";
@@ -42,6 +44,38 @@ function accountsFrom(wallets) {
   }));
 }
 
+function formatMonth(date) {
+  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+}
+
+function formatRange(start, end) {
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const startLabel = start.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const endLabel = end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return sameYear ? `${startLabel} – ${endLabel}` : `${startLabel} ${start.getFullYear()} – ${endLabel}`;
+}
+
+/** Per-wallet sum of movements on or before the selected period. */
+function balancesThrough(accounts, transactions, through) {
+  const cutoff = utcDay(through);
+  const totals = new Map();
+  for (const row of transactions) {
+    if (typeof row.signed !== "number" || !row.wallet_id || !row.date) {continue;}
+    const date = row.date instanceof Date ? row.date : new Date(row.date);
+    if (Number.isNaN(date.getTime()) || utcDay(date) > cutoff) {continue;}
+    totals.set(row.wallet_id, (totals.get(row.wallet_id) ?? 0) + row.signed);
+  }
+  if (totals.size === 0) {return accounts;}
+  return accounts.map((account) => ({ ...account, balance: totals.get(account.id) ?? 0 }));
+}
+
+const throughCheck = balancesThrough(
+  [{ id: "a", balance: 100 }],
+  [{ wallet_id: "a", signed: 40, date: new Date(2026, 10, 1) }, { wallet_id: "a", signed: -10, date: new Date(2026, 9, 1) }],
+  new Date(2026, 9, 15),
+);
+if (throughCheck[0].balance !== -10) {throw new Error("period balances stop at the cutoff");}
+
 function AccountGlyph({ account }) {
   const src = accountMarkUrl(account.icon, account.id);
   if (src) {return <img src={src} alt="" />;}
@@ -65,6 +99,8 @@ export function Accounts({
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [monthChosen, setMonthChosen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [toast, setToast] = useState(null);
@@ -80,8 +116,19 @@ export function Accounts({
     window.addEventListener("freya-add-transaction", onAdd);
     return () => window.removeEventListener("freya-add-transaction", onAdd);
   }, [loggedIn, onLogIn]);
-  const transactions = transactionsProp ?? sampleTransactions();
+  const now = new Date();
+  const startDay = monthStartDay();
+  const transactions = transactionsProp ?? sampleTransactions(now);
+  useEffect(() => {
+    if (monthChosen || transactionsProp === undefined) {return;}
+    const offset = monthOffsetFor(transactionsProp, now, startDay);
+    if (offset !== 0) {setMonthOffset(offset);}
+  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth(), startDay]);
+  const months = transactionMonthSpan(transactions, now, startDay);
+  const { start: rangeStart, end: rangeEnd, asOf } = labeledPeriod(now, monthOffset, startDay);
+  const view = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth(), 1);
   const accounts = accountsFrom(wallets);
+  const distribution = balancesThrough(accounts, transactions, asOf);
   const total = accounts.reduce((sum, account) => sum + account.balance, 0);
   const positiveSum = accounts.reduce((sum, account) => sum + (account.balance > 0 ? account.balance : 0), 0);
   const rows = [...accounts].sort((a, b) => b.balance - a.balance);
@@ -110,8 +157,20 @@ export function Accounts({
         </div>
       </header>
       <div className="dash-content">
+        <div className="dash-period">
+          <div className="dash-period-main">
+            <span className="dash-prev">
+              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.max(months.min, offset - 1)); }} />
+            </span>
+            <div className="dash-period-copy">
+              <p className="dash-month">{formatMonth(view)}</p>
+              <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
+            </div>
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.min(months.max, offset + 1)); }} />
+          </div>
+        </div>
         <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} detail={`From ${accounts.length} wallets`} />
-        <WealthDistribution accounts={accounts} onOpenWallet={onOpenWallet} />
+        <WealthDistribution accounts={distribution} onOpenWallet={onOpenWallet} />
         <article className="acct-card">
           <header className="acct-head">
             <h2>Accounts</h2>
