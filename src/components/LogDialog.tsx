@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { categoriesFor } from "../data/categories";
 import { parseAmountInput, todayISO } from "../domain/money";
 import type { NewLine } from "../domain/types";
+import { Button } from "../../library/src/components/Button.jsx";
 import { useLedger } from "../state/LedgerContext";
 
 type LineDraft = {
@@ -96,17 +97,17 @@ export function LogDialog() {
           <h2 id="log-title" className="fy-page-title">
             {mode === "single" ? "Log transaction" : "Log receipt"}
           </h2>
-          <button className="fy-btn fy-btn-ghost" type="button" onClick={() => setLogOpen(false)}>
+          <Button variant="nude" onClick={() => setLogOpen(false)}>
             Cancel
-          </button>
+          </Button>
         </div>
         <div className="fy-actions" style={{ marginBottom: 16 }}>
-          <button className={mode === "single" ? "fy-btn fy-btn-secondary" : "fy-btn fy-btn-ghost"} type="button" onClick={() => setMode("single")}>
+          <Button variant={mode === "single" ? "secondary" : "nude"} onClick={() => setMode("single")}>
             Single item
-          </button>
-          <button className={mode === "receipt" ? "fy-btn fy-btn-secondary" : "fy-btn fy-btn-ghost"} type="button" onClick={() => setMode("receipt")}>
+          </Button>
+          <Button variant={mode === "receipt" ? "secondary" : "nude"} onClick={() => setMode("receipt")}>
             Receipt
-          </button>
+          </Button>
         </div>
         <form onSubmit={onSubmit} className="fy-form">
           <div className="fy-form-grid">
@@ -176,9 +177,9 @@ export function LogDialog() {
                   />
                 </label>
                 {mode === "receipt" && lines.length > 1 ? (
-                  <button className="fy-btn fy-btn-ghost" type="button" onClick={() => setLines((current) => current.filter((_, lineIndex) => lineIndex !== index))}>
+                  <Button variant="nude" onClick={() => setLines((current) => current.filter((_, lineIndex) => lineIndex !== index))}>
                     Remove
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             );
@@ -194,17 +195,13 @@ export function LogDialog() {
 
           <div className="fy-actions">
             {mode === "receipt" ? (
-              <button
-                className="fy-btn fy-btn-ghost"
-                type="button"
-                onClick={() => setLines((current) => [...current, blankLine(type, categories)])}
-              >
+              <Button variant="nude" onClick={() => setLines((current) => [...current, blankLine(type, categories)])}>
                 Add line
-              </button>
+              </Button>
             ) : null}
-            <button className="fy-btn fy-btn-primary" type="submit" disabled={!schema.ok}>
+            <Button variant="primary" type="submit" disabled={!schema.ok}>
               Log transaction
-            </button>
+            </Button>
           </div>
         </form>
       </div>

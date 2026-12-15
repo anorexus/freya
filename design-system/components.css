@@ -236,8 +236,8 @@ body::-webkit-scrollbar {
   color: var(--fy-text-4);
 }
 
-/* ---------- Buttons ---------- */
-.fy-app .fy-btn {
+/* ---------- Buttons (static design-system page only) ---------- */
+.fy-app .fy-btn:not([class*="is-"]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -252,33 +252,33 @@ body::-webkit-scrollbar {
   font-weight: 500;
   letter-spacing: -0.011em;
 }
-.fy-app .fy-btn-primary {
+.fy-app .fy-btn-primary {
   background: var(--fy-text);
   color: var(--fy-text-on-light);
 }
-.fy-app .fy-btn-primary:hover {
+.fy-app .fy-btn-primary:hover {
   background: var(--fy-white);
 }
-.fy-app .fy-btn-secondary {
+.fy-app .fy-btn-secondary {
   background: var(--fy-surface-2);
   border-color: var(--fy-line);
   color: var(--fy-text);
 }
-.fy-app .fy-btn-secondary:hover {
+.fy-app .fy-btn-secondary:hover {
   background: var(--fy-hover);
 }
-.fy-app .fy-btn-ghost {
+.fy-app .fy-btn-ghost {
   color: var(--fy-text-2);
 }
-.fy-app .fy-btn-ghost:hover {
+.fy-app .fy-btn-ghost:hover {
   background: var(--fy-hover);
   color: var(--fy-text);
 }
-.fy-app .fy-btn:disabled {
+.fy-app .fy-btn:not([class*="is-"]):disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.fy-app .fy-icon-btn {
+.fy-app .fy-icon-btn {
   width: 34px;
   padding: 0;
 }

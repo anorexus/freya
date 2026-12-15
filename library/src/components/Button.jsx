@@ -58,12 +58,21 @@ export function ProcessingButton({ className, children = "Processing your transa
 }
 
 export const Button = forwardRef(function Button({ variant = "secondary", icon, iconOnly = false, className, children, ...props }, ref) {
-  const leading = variant !== "dropdown";
-  const classes = [`fy-btn`, `is-${variant}`, iconOnly ? "is-icon" : "", className].filter(Boolean).join(" ");
+  const iconRight = variant === "dropdown";
+  const iconLeft = Boolean(icon) && !iconOnly && !iconRight;
+  const textOnly = !iconLeft && !iconRight && !iconOnly;
+  const classes = [
+    "fy-btn",
+    `is-${variant}`,
+    iconOnly ? "is-icon" : "",
+    iconLeft ? "has-icon-left" : "",
+    textOnly ? "is-text" : "",
+    className,
+  ].filter(Boolean).join(" ");
 
   return (
     <button ref={ref} type="button" className={classes} {...props}>
-      {leading && icon ? <Glyph svg={icon} /> : null}
+      {iconLeft && icon ? <Glyph svg={icon} /> : null}
       {variant === "dropdown" ? <span className="fy-btn-label">{children}</span> : children}
       {variant === "dropdown" ? <Glyph svg={arrowDown} /> : null}
     </button>
@@ -146,13 +155,13 @@ export function useDismiss(open, ref, close) {
   }, [open, ref, close]);
 }
 
-export function WalletDropdown({ wallets, value: valueProp, onChange, className }) {
+export function WalletDropdown({ wallets, value: valueProp, onChange, className, allLabel = "All accounts", emptyLabel }) {
   const [open, setOpen] = useState(false);
   const [inner, setInner] = useState("all");
   const value = valueProp ?? inner;
   const rootRef = useRef(null);
   const current = wallets.find((wallet) => wallet.id === value);
-  const label = current ? current.name : "All wallets";
+  const label = current ? current.name : (emptyLabel ?? allLabel);
   useDismiss(open, rootRef, () => setOpen(false));
 
   function choose(next) {
@@ -180,7 +189,7 @@ export function WalletDropdown({ wallets, value: valueProp, onChange, className 
               onClick={() => choose("all")}
             >
               <WalletMark id="all" />
-              All wallets
+              {allLabel}
             </button>
           </li>
           {wallets.map((wallet) => (

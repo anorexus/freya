@@ -6,7 +6,7 @@ import type { WalletOption } from './wallets';
 import type { StoredRow } from "../domain/types";
 
 const rows = file.rows as Array<StoredRow>;
-const SIM_ACCOUNTS = new Set(["cash", "bca", "gopay"]);
+const SIM_ACCOUNTS = new Set(["cash", "bca", "gopay", "card"]);
 if (rows.some((row) => {
   const category = CATEGORIES.find((option) => option.l1 === row.category_l1 && option.type === row.type);
   const l2 = row.category_l2.trim();
@@ -20,9 +20,10 @@ function randomBalance(min: number, max: number): number {
 }
 
 const SIMULATION_WALLETS: Array<WalletOption> = [
-  { id: "cash", name: "Cash", assetClass: "Cash", currentValue: randomBalance(50_000, 2_500_000), lastUpdated: "", notes: "", logo: "", icon: "", color: "#9E9E9E" },
-  { id: "bca", name: "BCA", assetClass: "Bank", currentValue: randomBalance(1_500_000, 25_000_000), lastUpdated: "", notes: "", logo: "", icon: "", color: "#66BB6A" },
-  { id: "gopay", name: "GoPay", assetClass: "E-wallet", currentValue: randomBalance(20_000, 1_800_000), lastUpdated: "", notes: "", logo: "", icon: "", color: "#E57373" },
+  { id: "bca", name: "BCA", assetClass: "Bank", currentValue: randomBalance(1_500_000, 25_000_000), lastUpdated: "", notes: "", logo: "", icon: "variant=bca.svg", color: "#3D54EA" },
+  { id: "cash", name: "Main Cash", assetClass: "Cash", currentValue: randomBalance(50_000, 2_500_000), lastUpdated: "", notes: "", logo: "", icon: "variant=cash.svg", color: "#388E3C" },
+  { id: "card", name: "Credit card", assetClass: "Credit", currentValue: -randomBalance(200_000, 2_500_000), lastUpdated: "", notes: "", logo: "", icon: "variant=cc_1.svg", color: "#C2185B" },
+  { id: "gopay", name: "GoPay", assetClass: "E-wallet", currentValue: randomBalance(20_000, 1_800_000), lastUpdated: "", notes: "", logo: "", icon: "variant=gopay.svg", color: "#00AED6" },
 ];
 
 export const SIMULATION_ROWS = rows;

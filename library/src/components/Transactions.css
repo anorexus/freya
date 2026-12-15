@@ -21,17 +21,38 @@
 }
 
 @media (width < 1024px) {
+  .tx-screen .dash-content {
+    padding-top: 0;
+  }
+
   .tx-filters {
-    flex-wrap: wrap;
-    gap: 12px;
+    position: sticky;
+    top: 54px;
+    z-index: 4;
+    order: -1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 -8px;
+    padding: 12px;
+    background: var(--background-primary);
+    border-bottom: 1px solid var(--outline-low);
   }
 
   .tx-filters .tx-search {
-    flex: 1 0 100%;
+    flex: none;
+    width: 100%;
+  }
+
+  .tx-filters .tx-search-icon,
+  .tx-filters .tx-search-icon svg {
+    width: 24px;
+    height: 24px;
   }
 
   .tx-filter-row {
     width: 100%;
+    gap: 8px;
   }
 
   .tx-filter-row > .fy-drop {
@@ -40,16 +61,14 @@
   }
 
   .tx-filter-row .fy-btn.is-dropdown {
-    justify-content: space-between;
     width: 100%;
     min-width: 0;
-    overflow: hidden;
   }
 
   .tx-filter-row .fy-wallet-menu {
     z-index: 5;
-    top: auto;
-    bottom: calc(100% + 4px);
+    top: calc(100% + 4px);
+    bottom: auto;
     left: 0;
     right: auto;
     width: min(250px, calc(100vw - 16px));

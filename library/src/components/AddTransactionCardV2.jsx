@@ -476,11 +476,6 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       categoryL1: categoryForType(categories, id),
       categoryL2: "",
     });
-    const node = wellRef.current;
-    if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
-    node.classList.remove("is-blur");
-    void node.offsetWidth;
-    node.classList.add("is-blur");
   }
 
   function bind(name) {
@@ -993,7 +988,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         if (!window.matchMedia("(width < 1024px)").matches) {return;}
         if (event.target.closest("input, textarea, select")) {return;}
         const card = event.currentTarget;
-        const scroller = event.target.closest(".at2-shell, .at2-list");
+        const scroller = event.target.closest(".at2-well, .at2-list, .at2-shell");
         if (scroller && !sheetCanDrag(scroller.scrollTop)) {return;}
         const startY = event.clientY;
         let dragging = false;

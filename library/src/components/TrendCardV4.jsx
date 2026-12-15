@@ -5,7 +5,7 @@ import { Pill } from "./Pill.jsx";
 import { countsTowardLiquidity, formatRupiah, formatSignedRupiah } from "../money.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { activeMonth, periodForMonth } from "../period.js";
-import { earliestTrendDate, expenseTrend, formatCompactRupiah, monthsBefore } from "../trend.js";
+import { earliestTrendDate, expenseTrend, monthsBefore } from "../trend.js";
 import "./TrendCardV4.css";
 
 const RANGES = [
@@ -238,6 +238,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const [hover, setHover] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const plotRef = useRef(null);
+  const dragRef = useRef(false);
   const menuRef = useRef(null);
   useDismiss(menuOpen, menuRef, () => setMenuOpen(false));
   const areaId = useId().replaceAll(':', "");
@@ -274,7 +275,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const rangeChange = delta;
   const percent = Math.abs(baseline) < 1 ? null : (delta / Math.abs(baseline)) * 100;
   const width = Math.max(plotWidth, 240);
-  const plotH = wealth ? PLOT : Math.max(plotHeight, PLOT);
+  const plotH = wealth ? (plotHeight > 0 ? plotHeight : PLOT) : Math.max(plotHeight, PLOT);
   const levels = points.map((point) => point.value);
   const useWorth = wealth && Number.isFinite(worth);
   const minLevel = levels.length ? Math.min(...levels) : 0;
@@ -282,7 +283,6 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const span = Math.max(maxLevel - minLevel, 1);
   const axisLow = minLevel - span * 0.18;
   const axisHigh = maxLevel + span * 0.18;
-  const ticks = [axisHigh, (axisHigh + axisLow) / 2, axisLow];
   const yOf = (value) => ((axisHigh - value) / (axisHigh - axisLow)) * (plotH - 8) + 4;
   const slot = points.length === 0 ? width : width / points.length;
   const coords = points.map((point, index) => {
@@ -304,12 +304,27 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const grain = range === "1Y" || range === "MAX" ? "month" : "week";
   const line = wealth ? "var(--fill-positive)" : "var(--fill-primary)";
 
-  function onPlotMove(event) {
+  function pointAt(clientX) {
     const node = plotRef.current;
     if (!node || points.length === 0) {return;}
-    const x = ((event.clientX - node.getBoundingClientRect().left) / node.clientWidth) * width;
-    const nearest = Math.min(points.length - 1, Math.max(0, Math.floor(x / slot)));
-    setHover(nearest);
+    const x = ((clientX - node.getBoundingClientRect().left) / node.clientWidth) * width;
+    setHover(Math.min(points.length - 1, Math.max(0, Math.floor(x / slot))));
+  }
+
+  function onPointerDown(event) {
+    dragRef.current = true;
+    pointAt(event.clientX);
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
+  }
+
+  function onPointerMove(event) {
+    if (event.pointerType !== "mouse" && !dragRef.current) {return;}
+    pointAt(event.clientX);
+  }
+
+  function onPointerUp(event) {
+    dragRef.current = false;
+    if (event.pointerType !== "mouse") {setHover(null);}
   }
 
   return (
@@ -366,15 +381,18 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             ) : null}
           </div>
           <div className="st4-chart">
-            {wealth ? (
-              <div className="st4-ticks" aria-hidden="true">
-                {ticks.map((tick) => (
-                  <span key={tick}>{formatCompactRupiah(tick)}</span>
-                ))}
-              </div>
-            ) : null}
             <div className="st4-plot">
-            <div className="st4-stage" ref={plotRef} onMouseMove={onPlotMove} onMouseLeave={() => setHover(null)}>
+            <div
+              className="st4-stage"
+              ref={plotRef}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onPointerLeave={() => {
+                if (!dragRef.current) {setHover(null);}
+              }}
+            >
               <svg key={wealth ? range : "spend"} className={wealth && plotWidth > 0 ? "st4-svg is-draw" : "st4-svg"} viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
                 <defs>
                   <pattern id={dotId} patternUnits="userSpaceOnUse" width="5" height="5">

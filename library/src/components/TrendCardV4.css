@@ -122,6 +122,29 @@
   min-width: 0;
 }
 
+@media (width < 1024px) {
+  .st4:not(.is-spend) {
+    height: 400px;
+  }
+
+  .st4:not(.is-spend) .st4-chart,
+  .st4:not(.is-spend) .st4-plot {
+    flex: 1;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .st4:not(.is-spend) .st4-stage {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .st4:not(.is-spend) .st4-svg {
+    height: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .st4-amount,
   .st4-foot,
@@ -172,6 +195,7 @@
   gap: 4px;
   min-height: 220px;
   margin-top: 12px;
+  padding: 8px;
 }
 
 .st4.is-spend {
@@ -207,27 +231,13 @@
   min-width: 0;
 }
 
-.st4-ticks {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  justify-content: space-between;
-  width: max-content;
-  height: 220px;
-  color: var(--typography-tertiary);
-  font-family: var(--type-caption-m-family);
-  font-size: var(--type-caption-m-size);
-  font-weight: var(--type-caption-m-weight);
-  line-height: var(--type-caption-m-line);
-  letter-spacing: var(--type-caption-m-tracking);
-  text-align: right;
-}
-
 .st4-stage {
   position: relative;
   flex: 1;
   height: 220px;
   min-width: 0;
+  touch-action: none;
+  cursor: crosshair;
 }
 
 .st4-svg {
