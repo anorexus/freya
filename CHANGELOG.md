@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-15 — Analytics page
+## 2026-12-15 — Analytics page (0.1.18)
 
 - Add an Analytics page in the nav, in place of Profile, with the month’s spending.
 - Sit the mobile balance card beside liquidity. Its bar is the share of income still left.
