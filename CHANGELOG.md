@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-15 — Account month
+## 2026-12-15 — Account month (0.1.19)
 
 - Step the Accounts page by month and show each wallet’s balance through that period.
 - Put the version on the auth card, and use the design-system button in the old shell and log dialog.
