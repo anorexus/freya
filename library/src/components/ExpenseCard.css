@@ -41,26 +41,41 @@
   }
 }
 
-.ex-seg .chart-tip {
-  display: none;
-  margin-bottom: 8px;
-  pointer-events: none;
+.ex-track {
+  position: relative;
 }
 
-.ex-seg:hover .chart-tip,
-.ex-seg:focus-visible .chart-tip {
-  display: flex;
-}
-
-.ex-seg:first-child .chart-tip {
+.ex-float {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 8px);
   left: 0;
+  opacity: 0;
+  translate: -50% 4px;
+  pointer-events: none;
+  transition: none;
+}
+
+.ex-float.is-on {
+  opacity: 1;
+  translate: -50% 0;
+  transition:
+    opacity 0.2s ease,
+    translate 0.2s ease,
+    left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ex-float .chart-tip {
+  position: static;
   transform: none;
 }
 
-.ex-seg:last-child .chart-tip {
-  left: auto;
-  right: 0;
-  transform: none;
+@media (prefers-reduced-motion: reduce) {
+  .ex-float,
+  .ex-float.is-on {
+    translate: -50% 0;
+    transition: none;
+  }
 }
 
 .ex-seg::after {

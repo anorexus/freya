@@ -237,6 +237,8 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const [plotHeight, setPlotHeight] = useState(0);
   const [hover, setHover] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const rangesRef = useRef(null);
+  const [rangePill, setRangePill] = useState(null);
   const plotRef = useRef(null);
   const dragRef = useRef(false);
   const menuRef = useRef(null);
@@ -260,6 +262,14 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  useLayoutEffect(() => {
+    const root = rangesRef.current;
+    const on = root?.querySelector("button.is-on");
+    if (!root || !on) {return;}
+    const next = { x: on.offsetLeft, width: on.offsetWidth };
+    setRangePill((current) => (current && current.x === next.x && current.width === next.width ? current : next));
+  });
 
   const wealth = kind === "wealth";
   const metric = wealth ? "cashflow" : "expense";
@@ -470,7 +480,8 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             </div>
           ) : null}
           {wealth ? (
-            <div className="st4-ranges" role="group" aria-label="Range">
+            <div className="st4-ranges" role="group" aria-label="Range" ref={rangesRef}>
+              {rangePill ? <span className="st4-range-pill" style={{ width: rangePill.width, transform: `translateX(${rangePill.x}px)` }} /> : null}
               {RANGES.filter(([id]) => id !== "Custom" && id !== "MAX").map(([id]) => (
                 <button key={id} type="button" className={id === range ? "is-on" : undefined} aria-pressed={id === range} onClick={() => setRange(id)}>
                   {id}

@@ -71,7 +71,7 @@
   background: var(--background-secondary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (width >= 1024px) {
   .tx-row:hover {
     box-shadow:
       var(--liq-glow-top-low),
@@ -349,6 +349,22 @@
   font-weight: var(--type-body-s-medium-weight);
   line-height: var(--type-body-s-medium-line);
   white-space: nowrap;
+}
+
+@media (width < 1024px) {
+  .tx-day {
+    gap: 8px;
+    height: auto;
+    min-height: 0;
+    padding: 6px 16px;
+  }
+
+  .tx-day h2,
+  .tx-day p {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
 }
 
 .tx-empty {

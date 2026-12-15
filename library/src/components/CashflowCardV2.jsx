@@ -70,8 +70,12 @@ function TrendPill({ change }) {
   );
 }
 
-function Column({ point, active, incomeHeight, expenseHeight, delay, onSelect }) {
-  const stack = Math.max(incomeHeight, expenseHeight + 2);
+function plotSize(ratio, extra = 0) {
+  return `calc(max(${MIN_BAR}px, ${ratio} * var(--cf2-plot, ${PLOT}px)) + ${extra}px)`;
+}
+
+function Column({ point, active, incomeRatio, expenseRatio, delay, onSelect }) {
+  const stack = plotSize(Math.max(incomeRatio, expenseRatio), expenseRatio > incomeRatio ? 2 : 0);
   const motion = { animationDelay: `${delay}ms` };
   return (
     <button type="button" role="option" aria-selected={active} className={active ? "cf2-col is-on" : "cf2-col"} onClick={onSelect}>
@@ -82,8 +86,8 @@ function Column({ point, active, incomeHeight, expenseHeight, delay, onSelect })
           </ChartTip>
         </span>
         <span className="cf2-stack" style={{ height: stack, ...motion }}>
-          <span className="cf2-income" style={{ height: incomeHeight, ...motion }} />
-          <span className="cf2-expense" style={{ height: expenseHeight, ...motion }}>
+          <span className="cf2-income" style={{ height: plotSize(incomeRatio), ...motion }} />
+          <span className="cf2-expense" style={{ height: plotSize(expenseRatio), ...motion }}>
             <span className="cf2-month">{point.weekday}</span>
           </span>
         </span>
@@ -163,8 +167,8 @@ export function CashflowCardV2({ transactions, today = new Date(), focus = today
                   point={point}
                   active={selected && point.date.getTime() === selected.date.getTime()}
                   delay={index * 60}
-                  incomeHeight={Math.max(MIN_BAR, (income / max) * PLOT)}
-                  expenseHeight={Math.max(MIN_BAR, (expense / max) * PLOT)}
+                  incomeRatio={income / max}
+                  expenseRatio={expense / max}
                   onSelect={() => setSelectedTime(point.date.getTime())}
                 />
               );

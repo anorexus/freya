@@ -5,9 +5,11 @@
   max-height: none;
 }
 
-.wealth-dist.is-landscape .spend-body {
-  height: auto;
-  min-height: 280px;
+@media (width >= 1024px) {
+  .wealth-dist.is-landscape .spend-body {
+    height: 100%;
+    min-height: 280px;
+  }
 }
 
 .wealth-dist .spend-rows {
@@ -36,6 +38,19 @@
   height: 48px;
   margin: 0;
   padding: 4px 4px 4px 16px;
+}
+
+@media (width < 1024px) {
+  .acct-head {
+    height: auto;
+    padding: 6px 4px 6px 16px;
+  }
+
+  .acct-head h2 {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
 }
 
 .acct-head h2 {
@@ -122,8 +137,10 @@
   line-height: var(--type-body-m-medium-line);
 }
 
-.acct-name span:last-child,
 .acct-type {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--typography-body);
 }
 

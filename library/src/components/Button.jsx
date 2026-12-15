@@ -4,6 +4,7 @@ import {
   sync as syncIcon,
   add as addIcon,
   arrowDown,
+  arrowUp,
   arrowLeft,
   arrowRight,
   trendUp,
@@ -72,7 +73,7 @@ export const Button = forwardRef(function Button({ variant = "secondary", icon, 
 
   return (
     <button ref={ref} type="button" className={classes} {...props}>
-      {iconLeft && icon ? <Glyph svg={icon} /> : null}
+      {(iconLeft || iconOnly) && icon ? <Glyph svg={icon} /> : null}
       {variant === "dropdown" ? <span className="fy-btn-label">{children}</span> : children}
       {variant === "dropdown" ? <Glyph svg={arrowDown} /> : null}
     </button>
@@ -214,6 +215,7 @@ export const buttonIcons = {
   sync: syncIcon,
   add: addIcon,
   arrowDown,
+  arrowUp,
   arrowLeft,
   arrowRight,
   trendUp,

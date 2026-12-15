@@ -7,7 +7,9 @@ import { labeledPeriod, useHolidayYears } from "../period.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
+import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
+import { TrendCardV3 } from "./TrendCardV3.jsx";
 import "./Dashboard.css";
 
 const NO_PEOPLE = [];
@@ -80,7 +82,7 @@ export function Analytics({
   const inWallet = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
 
   return (
-    <main className="dash">
+    <main className="dash is-analytics">
       <header className="dash-bar">
         <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
@@ -119,6 +121,10 @@ export function Analytics({
           today={today}
           startDay={startDay}
         />
+        <section className="dash-grid is-trends" aria-label="Trends">
+          <TrendCardV3 transactions={inWallet} today={now} focus={today} />
+          <CashflowCardV2 transactions={inWallet} today={now} focus={today} />
+        </section>
       </div>
       <AddTransactionCardV2
         key={formKey}

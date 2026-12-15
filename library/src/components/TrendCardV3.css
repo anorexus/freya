@@ -147,6 +147,35 @@
   .st3-col:focus-visible {
     outline: none;
   }
+
+  .is-analytics .st3 {
+    height: 480px;
+    min-height: 480px;
+  }
+
+  .is-analytics .st3-chart {
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .is-analytics .st3-col {
+    height: auto;
+    align-self: stretch;
+  }
+
+  .is-analytics .st3-head {
+    height: auto;
+    padding: 6px 4px 6px 16px;
+  }
+
+  .is-analytics .st3-head .fy-btn.is-dropdown {
+    height: 32px;
+    padding: 8px;
+  }
+
+  .is-analytics .st3-foot {
+    padding: 8px 8px 4px;
+  }
 }
 
 .st3-bar {

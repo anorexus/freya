@@ -43,6 +43,20 @@
   flex: 1;
 }
 
+@media (width < 1024px) {
+  .st4:not(.is-spend) .st4-head {
+    height: auto;
+    padding: 6px 4px 6px 16px;
+  }
+
+  .st4:not(.is-spend) .st4-head h2,
+  .st4:not(.is-spend) .st4-detail {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+}
+
 .st4-detail {
   padding-right: 12px;
   color: var(--typography-title);
@@ -151,7 +165,8 @@
   .st4-svg.is-draw,
   .st4-guide,
   .st4-pin,
-  .st4-pop { animation: none; transition: none; }
+  .st4-pop,
+  .st4-range-pill { animation: none; transition: none; }
 }
 
 .st4-change {
@@ -452,17 +467,32 @@
 }
 
 .st4-ranges {
+  position: relative;
   display: flex;
   justify-content: center;
   gap: 2px;
   margin: 24px 0 0;
-  padding: 4px;
+  padding: 2px;
   border-radius: 999px;
-  background: var(--background-secondary);
-  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.24);
+  background: var(--background-quaternary);
+}
+
+.st4-range-pill {
+  position: absolute;
+  z-index: 0;
+  top: 2px;
+  left: 0;
+  height: calc(100% - 4px);
+  border: 1px solid var(--outline-low);
+  border-radius: 999px;
+  background: var(--background-primary);
+  pointer-events: none;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .st4-ranges button {
+  position: relative;
+  z-index: 1;
   flex: 1;
   border: 0.5px solid transparent;
   border-radius: 999px;
@@ -478,8 +508,8 @@
 }
 
 .st4-ranges button.is-on {
-  border-color: var(--outline-low);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.48) 100%);
-  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.72);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
   color: var(--typography-title);
 }

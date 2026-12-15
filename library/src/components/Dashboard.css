@@ -71,6 +71,11 @@
   color: var(--liq-text);
 }
 
+.dash-brand,
+.dash-avatar {
+  display: none;
+}
+
 .dash-add.is-login {
   padding-right: 16px;
   padding-left: 16px;
@@ -179,6 +184,26 @@
   max-height: none;
 }
 
+.dash.is-analytics .spend-card {
+  height: auto;
+  min-height: 0;
+}
+
+.dash.is-analytics .spend-chart {
+  flex: none;
+}
+
+.dash.is-analytics .spend-pie {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+}
+
+.dash.is-analytics .spend-chart svg {
+  width: 100%;
+  height: auto;
+}
+
 .dash-grid:not(.is-trends) > .liq-card {
   height: auto;
   min-height: 304px;
@@ -260,6 +285,61 @@
   .dash-actions {
     justify-content: flex-end;
     gap: 0;
+  }
+
+  .is-dashboard .dash-bar {
+    padding: 8px 16px;
+  }
+
+  .is-dashboard .dash-title,
+  .is-dashboard .dash-actions {
+    display: none;
+  }
+
+  .is-dashboard .dash-brand {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .is-dashboard .dash-brand img {
+    display: block;
+    flex: none;
+  }
+
+  .is-dashboard .dash-avatar {
+    display: flex;
+    flex: none;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 1px;
+    border: 1px solid var(--outline-low);
+    border-radius: 32px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .is-dashboard .dash-avatar img,
+  .is-dashboard .dash-avatar span {
+    width: 32px;
+    height: 32px;
+    border-radius: 26px;
+    object-fit: cover;
+  }
+
+  .is-dashboard .dash-avatar span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--liq-card);
+    color: var(--typography-title);
+    font-family: var(--liq-font-ui);
+    font-size: 14px;
+    font-weight: 600;
   }
 
   .dash-sync {
@@ -366,11 +446,16 @@
     right: 0;
   }
 
+  .dash-grid:not(.is-trends) {
+    gap: 8px;
+  }
+
   .dash-balance > .liq-card,
-  .dash-grid:not(.is-trends) > .liq-card,
-  .dash-grid.is-trends[aria-label="Spending by category"] > .st3,
-  .dash:not(.tx-screen) .dash-span[aria-label="Transactions"],
-  .tx-screen .spend-card.is-landscape {
+  .dash:not(.is-analytics) .dash-grid.is-trends[aria-label="Spending by category"] > .spend-card,
+  .dash:not(.is-analytics) .dash-grid.is-trends[aria-label="Spending by category"] > .st3,
+  .dash.is-analytics > .dash-content > .spend-card,
+  .dash:not(.is-analytics) .dash-grid.is-trends[aria-label="Trends"],
+  .dash:not(.tx-screen) .dash-span[aria-label="Transactions"] {
     display: none;
   }
 
@@ -379,5 +464,65 @@
     grid-column: 1 / -1;
     height: auto;
     min-height: 0;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card {
+    height: auto;
+    min-height: 0;
+    border-radius: 16px;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .liq-card-head {
+    height: auto;
+    padding: 6px 4px 6px 16px;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .liq-amount {
+    flex: none;
+    height: 144px;
+    padding: 24px 12px 8px;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .liq-balance {
+    align-items: center;
+    gap: 0;
+    text-align: center;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .liq-amount-label {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .liq-amount-value {
+    font-size: 32px;
+    font-weight: 300;
+    line-height: 40px;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .cf-track,
+  .dash-grid:not(.is-trends) > .liq-card .ex-track {
+    height: 12px;
+    padding: 1px 4px 1px 2px;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .progress-bar,
+  .dash-grid:not(.is-trends) > .liq-card .progress-bar-fill {
+    height: 100%;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .ex-spacer {
+    display: none;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .cf-split p {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .dash-grid:not(.is-trends) > .liq-card .liq-foot {
+    min-height: 0;
+    padding: 8px 8px 4px;
+    box-shadow: none;
   }
 }

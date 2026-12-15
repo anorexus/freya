@@ -49,8 +49,11 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
       addDisabled={!ledger.schema.ok || ledger.busy}
       loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
       onLogIn={ledger.signIn}
+      user={ledger.session ? { name: ledger.session.name, email: ledger.session.email, picture: ledger.session.picture } : null}
       categories={ledger.categories}
       beneficiaries={ledger.beneficiaries}
+      onSignOut={ledger.session ? ledger.signOut : null}
+      onCategory={() => ledger.setView("categories")}
     />
   );
 }

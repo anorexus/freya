@@ -24,8 +24,10 @@
     color var(--liq-duration) var(--liq-ease);
 }
 
-.fy-btn:hover {
-  border-color: var(--outline-medium);
+@media (hover: hover) and (width >= 1024px) {
+  .fy-btn:hover {
+    border-color: var(--outline-medium);
+  }
 }
 
 .fy-btn:active {
@@ -41,8 +43,10 @@
   box-shadow: var(--liq-glow-inside-high);
 }
 
-.fy-btn.is-primary:hover {
-  border-color: var(--outline-high);
+@media (hover: hover) and (width >= 1024px) {
+  .fy-btn.is-primary:hover {
+    border-color: var(--outline-high);
+  }
 }
 
 .fy-btn.is-primary:active {
@@ -203,10 +207,12 @@
   box-shadow: none;
 }
 
-.fy-btn.is-nude:hover {
-  border-color: var(--outline-low);
-  background: none;
-  box-shadow: none;
+@media (hover: hover) and (width >= 1024px) {
+  .fy-btn.is-nude:hover {
+    border-color: var(--outline-low);
+    background: none;
+    box-shadow: none;
+  }
 }
 
 .fy-btn.is-nude:active {
