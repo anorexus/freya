@@ -2,7 +2,9 @@ import { formatSynced } from "../domain/money";
 import type { WalletOption } from "../data/wallets";
 import type { NewTransaction, ParsedRow } from "../domain/types";
 import { issueSummary, useLedger } from "../state/LedgerContext";
-import { Dashboard as LibraryDashboard } from "../../library/src/components/Dashboard.jsx";
+import { Dashboard as RawDashboard } from "../../library/src/components/Dashboard.jsx";
+
+const LibraryDashboard = RawDashboard as (props: Record<string, unknown>) => ReturnType<typeof RawDashboard>;
 import "../../library/src/tokens.css";
 
 export type LibraryDraft = {
