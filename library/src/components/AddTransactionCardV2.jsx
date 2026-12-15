@@ -320,6 +320,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   categoriesRef.current = categories;
   const settled = status === "success";
   const [page, setPage] = useState("form");
+  const typesRef = useRef(null);
+  const [typePill, setTypePill] = useState(null);
   const [phase, setPhase] = useState(settled ? "done" : "form");
   const [revealed, setRevealed] = useState(settled);
   const phaseRef = useRef(settled ? "done" : "form");
@@ -356,6 +358,14 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   useEffect(() => () => window.clearTimeout(finishTimer.current), []);
 
+  useLayoutEffect(() => {
+    const root = typesRef.current;
+    const on = root?.querySelector(".at2-type.is-on");
+    if (!root || !on) {return;}
+    const next = { x: on.offsetLeft, width: on.offsetWidth };
+    setTypePill((current) => (current && current.x === next.x && current.width === next.width ? current : next));
+  });
+
   useEffect(() => {
     if (!dialog || open || !present) {return undefined;}
     // Matches the 0.3s overlay fade. The sheet fade is 0.2s.
@@ -387,7 +397,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         setQuery("");
         setPickIndex(0);
         focusKey.current = openerKey.current;
-        setPage("form");
+        movePage("form");
         return;
       }
       onCloseRef.current?.();
@@ -490,19 +500,29 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     openerKey.current = nextPage;
   }
 
+  function movePage(next) {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.documentElement.dataset.at2Dir = next === "form" ? "back" : "forward";
+    if (!reduce && document.startViewTransition) {
+      document.startViewTransition(() => setPage(next));
+      return;
+    }
+    setPage(next);
+  }
+
   function openPicker(nextPage, target) {
     setQuery("");
     setPickIndex(0);
     if (target) {setAccountTarget(target);}
     rememberOpener(nextPage, target);
-    setPage(nextPage);
+    movePage(nextPage);
   }
 
   function leavePicker(next) {
     setQuery("");
     setPickIndex(0);
     focusKey.current = next || openerKey.current;
-    setPage("form");
+    movePage("form");
   }
 
   function back() {
@@ -967,7 +987,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       ) : phase === "wait" ? (
         <ProcessingButton className="at2-save" type="submit" />
       ) : (
-        <Button variant="primary" icon={buttonIcons.add} className="at2-save" type="submit">
+        <Button variant="primary" icon={buttonIcons.addOutline} className="at2-save" type="submit">
           {heading === "Edit transaction" ? "Save" : "Add transaction"}
         </Button>
       )}
@@ -1055,7 +1075,6 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         }
       }}
     >
-      <div className="at2-handle" aria-hidden="true" />
       {settled ? record : (
       <DistortionWave
         className="at2-wave"
@@ -1067,6 +1086,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         overlay={page === "form" ? cta : null}
       >
       <header className="at2-nav">
+        <div className="at2-handle" aria-hidden="true" />
         {page === "form" ? (
           <h2 id={titleId}>{titles.form}</h2>
         ) : (
@@ -1095,7 +1115,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       <div className={page === "form" ? "at2-shell is-form" : "at2-shell"}>
         {page === "form" ? (
           <>
-            <div className="at2-types" role="tablist" aria-label="Transaction type">
+            <div className="at2-types" role="tablist" aria-label="Transaction type" ref={typesRef}>
+              {typePill ? <span className="at2-type-pill" style={{ width: typePill.width, transform: `translateX(${typePill.x}px)` }} /> : null}
               {TYPES.map((type, index) => (
                 <Button
                   key={type.id}

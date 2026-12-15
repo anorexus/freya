@@ -177,10 +177,12 @@
   color: var(--liq-body);
 }
 
-.side-search:hover {
-  border-color: var(--liq-outline-low);
-  background: var(--liq-card);
-  box-shadow: var(--liq-shadow-low);
+@media (hover: hover) and (width >= 1024px) {
+  .side-search:hover {
+    border-color: var(--liq-outline-low);
+    background: var(--liq-card);
+    box-shadow: var(--liq-shadow-low);
+  }
 }
 
 .side-search:focus-within,
@@ -282,10 +284,12 @@
   transition: opacity var(--liq-duration) var(--liq-ease);
 }
 
-.side-nav button:hover {
-  border-color: var(--liq-outline-low);
-  background: var(--liq-card);
-  box-shadow: var(--liq-shadow-low);
+@media (hover: hover) and (width >= 1024px) {
+  .side-nav button:hover {
+    border-color: var(--liq-outline-low);
+    background: var(--liq-card);
+    box-shadow: var(--liq-shadow-low);
+  }
 }
 
 .side-nav button.is-active,
@@ -362,13 +366,18 @@
   position: relative;
 }
 
-.side.is-collapsed:not(.is-drawer) .side-brand:hover .side-hint,
 .side.is-collapsed:not(.is-drawer) .side-brand:focus-visible .side-hint,
-.side.is-collapsed:not(.is-drawer) .side-search:hover .side-hint,
 .side.is-collapsed:not(.is-drawer) .side-search:focus-within .side-hint,
-.side.is-collapsed:not(.is-drawer) .side-nav button:hover .side-hint,
 .side.is-collapsed:not(.is-drawer) .side-nav button:focus-visible .side-hint {
   display: flex;
+}
+
+@media (hover: hover) and (width >= 1024px) {
+  .side.is-collapsed:not(.is-drawer) .side-brand:hover .side-hint,
+  .side.is-collapsed:not(.is-drawer) .side-search:hover .side-hint,
+  .side.is-collapsed:not(.is-drawer) .side-nav button:hover .side-hint {
+    display: flex;
+  }
 }
 
 .side-hint {
@@ -464,7 +473,6 @@
   cursor: pointer;
 }
 
-.side-menu button:hover,
 .side-menu button:focus-visible {
   border-color: var(--liq-outline-low);
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
@@ -558,10 +566,18 @@
   text-align: left;
 }
 
-.side-profile:hover {
-  border-color: var(--liq-outline-low);
-  background: var(--liq-card);
-  box-shadow: var(--liq-shadow-low);
+@media (hover: hover) and (width >= 1024px) {
+  .side-menu button:hover,
+  .side-profile:hover {
+    border-color: var(--liq-outline-low);
+    background: var(--liq-card);
+    box-shadow: var(--liq-shadow-low);
+  }
+
+  .side-menu button:hover {
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
+    box-shadow: var(--liq-glow-top-low);
+  }
 }
 
 .side-profile.is-selected,
@@ -646,6 +662,64 @@
   display: none;
 }
 
+.lib-page {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+@media (width < 1024px) {
+  .lib-page {
+    width: 100%;
+  }
+}
+
+html[data-tab-dir] .lib-page {
+  view-transition-name: freya-tab;
+}
+
+html[data-tab-dir] .tabbar {
+  view-transition-name: freya-tabbar;
+}
+
+html[data-tab-dir]::view-transition-old(root),
+html[data-tab-dir]::view-transition-new(root),
+html[data-tab-dir]::view-transition-old(freya-tabbar),
+html[data-tab-dir]::view-transition-new(freya-tabbar) {
+  animation: none;
+}
+
+html[data-tab-dir] .dash.is-dashboard,
+html[data-tab-dir] .profile {
+  view-transition-name: none;
+}
+
+::view-transition-group(freya-tab) {
+  overflow: hidden;
+}
+
+html[data-tab-dir="forward"]::view-transition-old(freya-tab) {
+  animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both freya-tab-out-left;
+}
+
+html[data-tab-dir="forward"]::view-transition-new(freya-tab) {
+  animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both freya-tab-in-right;
+}
+
+html[data-tab-dir="back"]::view-transition-old(freya-tab) {
+  animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both freya-tab-out-right;
+}
+
+html[data-tab-dir="back"]::view-transition-new(freya-tab) {
+  animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both freya-tab-in-left;
+}
+
+@keyframes freya-tab-out-left { to { transform: translateX(-100%); } }
+@keyframes freya-tab-in-right { from { transform: translateX(100%); } }
+@keyframes freya-tab-out-right { to { transform: translateX(100%); } }
+@keyframes freya-tab-in-left { from { transform: translateX(-100%); } }
+
 @media (width < 1024px) {
   .side,
   .side.is-drawer,
@@ -656,7 +730,7 @@
   .tabbar {
     display: flex;
     position: fixed;
-    z-index: 20;
+    z-index: 100;
     right: 8px;
     bottom: 34px;
     left: 8px;

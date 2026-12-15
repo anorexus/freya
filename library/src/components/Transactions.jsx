@@ -3,7 +3,7 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
-import { transactions as transactionsIcon, searchBasic as searchIcon, close as closeIcon, scopeSvg } from "../assets/iconography/index.js";
+import { all as allIcon, transactions as transactionsIcon, searchBasic as searchIcon, close as closeIcon, scopeSvg } from "../assets/iconography/index.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
@@ -14,7 +14,7 @@ import { subcategoryName } from "../expense.js";
 import { inLabeledMonth, labeledPeriod, useHolidayYears } from "../period.js";
 import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
-import { TransactionListCard } from "./TransactionListCard.jsx";
+import { categoryMark, categoryPaint, TransactionListCard } from "./TransactionListCard.jsx";
 import "./Dashboard.css";
 import "./Transactions.css";
 
@@ -124,6 +124,22 @@ function subcategoryNames(rows, parent) {
   return [...totals.entries()].sort((left, right) => right[1] - left[1]).map(([name]) => name);
 }
 
+function CategoryMark({ name, categories, parent, all = false }) {
+  const uid = useId().replaceAll(":", "");
+  if (all) {
+    return <span className="fy-wallet-mark is-all" dangerouslySetInnerHTML={{ __html: scopeSvg(allIcon, uid) }} />;
+  }
+  const paintName = categories.some((category) => category.l1 === name) ? name : parent;
+  const paint = categoryPaint(paintName, categories);
+  return (
+    <span
+      className="tx-filter-mark"
+      style={{ "--swatch": paint.color }}
+      dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, paintName, paint.color, uid) }}
+    />
+  );
+}
+
 function CategoryDropdown({ categories, value, parent = null, subs = [], onChange }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -146,12 +162,14 @@ function CategoryDropdown({ categories, value, parent = null, subs = [], onChang
       <DropMenu open={open} className="tx-filter-menu">
           <li>
             <button type="button" role="option" aria-selected={value === "all"} onClick={() => choose("all")}>
+              <CategoryMark all />
               All categories
             </button>
           </li>
           {names.map((name) => (
             <li key={name}>
               <button type="button" role="option" aria-selected={name === value} onClick={() => choose(name)}>
+                <CategoryMark name={name} categories={categories} parent={parent} />
                 {name}
               </button>
             </li>
@@ -258,7 +276,7 @@ export function Transactions({
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
           {loggedIn ? (
-            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => { setEditDraft(null); setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
+            <Button className="dash-add" variant="primary" icon={buttonIcons.addOutline} disabled={addDisabled} onClick={() => { setEditDraft(null); setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
           ) : (
             <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
           )}

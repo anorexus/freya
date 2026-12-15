@@ -73,8 +73,10 @@
   transition: filter var(--liq-duration) var(--liq-ease);
 }
 
-.note-close:hover {
-  filter: brightness(1.35);
+@media (hover: hover) and (width >= 1024px) {
+  .note-close:hover {
+    filter: brightness(1.35);
+  }
 }
 
 .note-close:active {

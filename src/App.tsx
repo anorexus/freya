@@ -9,7 +9,7 @@ import { saveOrPreview, toLibraryRow } from './pages/Dashboard';
 import type { LibraryDraft } from './pages/Dashboard';
 import { LogDialog } from "./components/LogDialog";
 import { Shell } from "./components/Shell";
-import { Sidebar as LibrarySidebar } from "../library/src/components/Sidebar.jsx";
+import { Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
 import { DesignSystem } from "../library/src/components/DesignSystem.jsx";
 import { AuthCard } from "../library/src/components/AuthCard.jsx";
 import { blockTextSelection, onNumericCopy } from "../library/src/numericCopy.js";
@@ -161,11 +161,13 @@ function Frame() {
         onClose={() => setMenuOpen(false)}
         onNavigate={(id: string) => {
           if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics") {
-            if (id === "transactions") {setTxWallet("all");}
-            ledger.setView(id);
-            const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-            const next = id === "system" ? `${base}/library` : `${base}/` || "/";
-            if (window.location.pathname !== next) {window.history.pushState(null, "", next);}
+            slideTabs(ledger.view, id, () => {
+              if (id === "transactions") {setTxWallet("all");}
+              ledger.setView(id);
+              const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+              const next = id === "system" ? `${base}/library` : `${base}/` || "/";
+              if (window.location.pathname !== next) {window.history.pushState(null, "", next);}
+            });
           }
           setMenuOpen(false);
         }}
@@ -177,6 +179,7 @@ function Frame() {
         showCreateLedger={Boolean(ledger.session) && !ledger.sheet}
         onCreateLedger={ledger.createSheet}
       />
+      <div className="lib-page">
       {ledger.view === "transactions" ? (
         <Transactions onMenu={() => setMenuOpen(true)} initialWallet={txWallet} />
       ) : ledger.view === "analytics" ? (
@@ -197,8 +200,10 @@ function Frame() {
         <Accounts
           onMenu={() => setMenuOpen(true)}
           onOpenWallet={(id: string) => {
-            setTxWallet(id);
-            ledger.setView("transactions");
+            slideTabs(ledger.view, "transactions", () => {
+              setTxWallet(id);
+              ledger.setView("transactions");
+            });
           }}
           transactions={ledger.rows.map(toLibraryRow)}
           wallets={ledger.wallets}
@@ -218,11 +223,14 @@ function Frame() {
         <Dashboard
           onMenu={() => setMenuOpen(true)}
           onSeeMore={() => {
-            setTxWallet("all");
-            ledger.setView("transactions");
+            slideTabs(ledger.view, "transactions", () => {
+              setTxWallet("all");
+              ledger.setView("transactions");
+            });
           }}
         />
       )}
+      </div>
     </div>
   );
 }

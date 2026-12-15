@@ -3,7 +3,7 @@ import { Accounts } from "./components/Accounts.jsx";
 import { Analytics } from "./components/Analytics.jsx";
 import { Dashboard } from "./components/Dashboard.jsx";
 import { DesignSystem } from "./components/DesignSystem.jsx";
-import { Sidebar } from "./components/Sidebar.jsx";
+import { Sidebar, slideTabs } from "./components/Sidebar.jsx";
 import { Transactions } from "./components/Transactions.jsx";
 import { blockTextSelection, onNumericCopy } from "./numericCopy.js";
 import "./tokens.css";
@@ -71,15 +71,18 @@ export default function App() {
   }, []);
 
   const navigate = useCallback((id) => {
-    const next = id === "dashboard" ? "#dashboard" : `#${id}`;
-    if (window.location.hash !== next) {window.history.pushState(null, "", next);}
-    setPage(id);
+    slideTabs(page, id, () => {
+      const next = id === "dashboard" ? "#dashboard" : `#${id}`;
+      if (window.location.hash !== next) {window.history.pushState(null, "", next);}
+      setPage(id);
+    });
     setMenuOpen(false);
-  }, []);
+  }, [page]);
 
   return (
     <div className="lib-shell">
       <Sidebar page={page} onNavigate={navigate} mobileOpen={menuOpen} onClose={() => setMenuOpen(false)} />
+      <div className="lib-page">
       {page === "system" ? (
         <DesignSystem onMenu={() => setMenuOpen(true)} />
       ) : page === "transactions" ? (
@@ -91,6 +94,7 @@ export default function App() {
       ) : (
         <Dashboard onMenu={() => setMenuOpen(true)} />
       )}
+      </div>
     </div>
   );
 }

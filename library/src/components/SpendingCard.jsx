@@ -6,7 +6,7 @@ import { formatCompactRupiah } from "../trend.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
-import { categoryMark, TransactionRow } from "./TransactionListCard.jsx";
+import { categoryMark, categoryPaint, TransactionRow } from "./TransactionListCard.jsx";
 import "./CashflowCard.css";
 import "./ExpenseCard.css";
 import "./SpendingCard.css";
@@ -52,6 +52,21 @@ const closed = sliceSpans([100, 1, 1, 1], Math.PI * 2);
 const used = closed.reduce((sum, span) => sum + span, 0) + closed.length * GAP;
 if (Math.abs(used - Math.PI * 2) > 1e-6 || closed.some((span) => span < MIN_SPAN - 1e-6)) {
   throw new Error("slice spans do not close the ring");
+}
+
+function sliceGlyph(slice, { drill, showFlow, incomeOpen, inbound, categories }) {
+  if (slice.name === "Others") {return "expense";}
+  if (showFlow && slice.name === "Income") {return "income";}
+  if (showFlow && slice.name === "Expense") {return "expense";}
+  const type = inbound.has(slice.name) ? "TRANSFER" : incomeOpen ? "INCOME" : "EXPENSE";
+  return categoryPaint(drill || slice.name, categories, drill ? "EXPENSE" : type).icon;
+}
+
+if (sliceGlyph(
+  { name: "Bills" },
+  { drill: null, showFlow: false, incomeOpen: false, inbound: new Set(), categories: [{ type: "EXPENSE", l1: "Bills", icon: "bills", color: "#111" }] },
+) !== "bills") {
+  throw new Error("spend row uses the category icon");
 }
 
 function cashflowSlices(transactions, today, startDay) {
@@ -258,10 +273,11 @@ if (gaugeTip(1, 0.5, 1, 1, 0) !== null || gaugeTip(1, 0.5, 1, 1, 0.25) !== 0.75 
 export const PIE_DRAW_MS = 900;
 
 /** Full donut, same gap and start as the landscape spending chart. */
-export function donutArcs(amounts) {
-  const shape = ring(true);
+export function donutArcs(amounts, full = true) {
+  const shape = ring(full);
   const spans = sliceSpans(amounts, shape.sweep);
-  let cursor = Math.PI / 2 - GAP / 2;
+  const origin = (full ? Math.PI / 2 : Math.PI) - GAP / 2;
+  let cursor = origin;
   const total = amounts.reduce((sum, amount) => sum + amount, 0);
   const arcs = amounts.map((amount, index) => {
     const span = spans[index];
@@ -270,7 +286,7 @@ export function donutArcs(amounts) {
     cursor -= span + GAP;
     return { share: total > 0 ? amount / total : 0, d: wedge(start, end, shape), start, end };
   });
-  return { viewBox: shape.viewBox, origin: Math.PI / 2 - GAP / 2, sweep: shape.sweep, arcs };
+  return { viewBox: shape.viewBox, origin, sweep: shape.sweep, arcs };
 }
 
 const wealthCheck = donutArcs([3, 1]);
@@ -278,7 +294,7 @@ if (wealthCheck.arcs.length !== 2 || wealthCheck.arcs[0].share !== 0.75 || !weal
   throw new Error("donut arcs");
 }
 
-function annulus(ring) {
+export function annulus(ring) {
   const { cx, cy, outer, inner } = ring;
   return [
     `M ${cx + outer} ${cy}`,
@@ -306,10 +322,20 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const cashflow = showFlow;
   const flow = tabbed && view === "cashflow" && !drill ? cashflowSlices(transactions, today, startDay) : null;
   const cardRef = useRef(null);
+  const tabsRef = useRef(null);
+  const [tabPill, setTabPill] = useState(null);
+  useLayoutEffect(() => {
+    const root = tabsRef.current;
+    const on = root?.querySelector(".spend-tab.is-on");
+    if (!root || !on) {return;}
+    const next = { x: on.offsetLeft, width: on.offsetWidth };
+    setTabPill((current) => (current && current.x === next.x && current.width === next.width ? current : next));
+  });
   const [pinned, setPinned] = useState(null);
   const [hover, setHover] = useState(null);
   const tap = useTapDetails();
-  const active = shownName(hover, pinned || (drill ? selectedSub : null), tap);
+  const marked = pinned || (drill ? selectedSub : null) || (showFlow && selected && selected !== "all" ? selected : null);
+  const active = shownName(hover, marked, tap);
   const inboundNames = new Set(inbound.slices.map((slice) => slice.name));
   const withInbound = incomeOpen || showFlow;
   const total = withInbound ? incomeSummary.total + inbound.total : summary.total;
@@ -346,10 +372,20 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     };
   }, []);
   const band = showFlow ? (8 * 416) / (pieWidth || 240) : 0;
-  const shape = ring(landscape, Math.min(band * 2, INNER - 48), showFlow ? 0.75 : 1);
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia("(width < 1024px)").matches);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(width < 1024px)");
+    const update = () => setPhone(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const compact = landscape && phone;
+  const shape = ring(landscape && !compact, Math.min(band * 2, INNER - 48), showFlow ? 0.75 : 1);
   const uid = useId().replaceAll(':', "");
   const spans = sliceSpans(slices.map((slice) => slice.amount), shape.sweep);
-  const origin = (landscape ? Math.PI / 2 : Math.PI) - GAP / 2;
+  const origin = (landscape && !compact ? Math.PI / 2 : Math.PI) - GAP / 2;
   let cursor = origin;
   const arcs = slices.map((slice, index) => {
     const span = spans[index];
@@ -385,8 +421,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const rate = cashflow ? savingsRate(income, expense) : null;
   const expenseRatio = expenseRing(income, expense);
   const expenseShape = { cx: CX, cy: shape.cy, outer: OUTER, inner: Math.max(1, OUTER - band) };
-  const expenseStart = Math.PI / 2;
-  const expenseSweep = (expenseRatio >= 1 ? 1 : expenseRatio) * Math.PI * 2;
+  const expenseStart = compact ? Math.PI : Math.PI / 2;
+  const expenseSweep = (expenseRatio >= 1 ? 1 : expenseRatio) * (compact ? Math.PI : Math.PI * 2);
   const expenseCorner = (32 * 416) / (pieWidth || 240);
   paintGauge.current = () => {
     const svg = pieRef.current?.querySelector("svg");
@@ -517,7 +553,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
         setPage(0);
         return;
       }
-      reveal(name);
+      if (name !== "Others") {onSelect?.(name);}
       return;
     }
     if (incomeOpen) {
@@ -548,7 +584,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   return (
     <article
       ref={cardRef}
-      className={landscape ? "spend-card is-landscape" : "spend-card"}
+      className={["spend-card", landscape ? "is-landscape" : "", compact ? "is-phone" : "", compact && !detailsOpen ? "is-collapsed" : ""].filter(Boolean).join(" ")}
       onClick={(event) => {
         if (event.target.closest(".spend-slice, .spend-row")) {return;}
         setPinned(null);
@@ -557,7 +593,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     >
       <header className="spend-head">
         {tabbed ? (
-          <div className="spend-tabs" role="tablist" aria-label="Spending view">
+          <div className="spend-tabs" role="tablist" aria-label="Spending view" ref={tabsRef}>
+            {tabPill ? <span className="spend-tab-pill" style={{ width: tabPill.width, transform: `translateX(${tabPill.x}px)` }} /> : null}
             {VIEWS.map((item, index) => (
               <Button
                 key={item.id}
@@ -646,7 +683,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     opacity={active && active !== slice.name ? 0.35 : 1}
                     role="button"
                     tabIndex={0}
-                    aria-pressed={pinned === slice.name || (Boolean(drill) && selectedSub === slice.name)}
+                    aria-pressed={pinned === slice.name || (Boolean(drill) && selectedSub === slice.name) || (showFlow && selected === slice.name)}
                     aria-label={`${slice.name}, ${formatShare(slice.share)}`}
                     onPointerEnter={() => {
                       if (!tap) {setHover(slice.name);}
@@ -677,7 +714,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   data-end={expenseStart - expenseSweep}
                   data-origin={expenseStart}
                   data-sweep={expenseSweep || 1}
-                  data-full={expenseRatio >= 1 ? "1" : "0"}
+                  data-full={!compact && expenseRatio >= 1 ? "1" : "0"}
                   d=""
                   fill={`url(#spend-expense-fill-${uid})`}
                   stroke={`url(#spend-expense-stroke-${uid})`}
@@ -697,16 +734,16 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   cashflow && hovered.name === "Income"
                     ? (rate < 0 ? "Overspent" : `${formatShare(rate)} income left`)
                     : `${hovered.name} ${formatShare(cashflow && income > 0 ? hovered.amount / income : hovered.share)}${cashflow && income > 0 ? " of income" : ""}`
-                ) : showGap && cashflow ? (
+                ) : showGap && !compact && cashflow ? (
                   <span className={saved < 0 ? "is-deficit" : "is-surplus"}>
                     <CopyAmount>{formatSignedRupiah(saved)}</CopyAmount>
                   </span>
-                ) : showGap ? shareCaption : month}
+                ) : showGap && !compact ? shareCaption : month}
               </span>
             </p>
             </div>
           </div>
-          <div
+          {compact && !detailsOpen ? null : <div
             className="spend-rows"
             onPointerLeave={() => {
               if (!tap) {setHover(null);}
@@ -741,13 +778,17 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                       key={slice.name}
                       type="button"
                       className={active && active !== slice.name ? "spend-row is-dim" : "spend-row"}
-                      aria-pressed={pinned === slice.name || (Boolean(drill) && selectedSub === slice.name)}
+                      aria-pressed={pinned === slice.name || (Boolean(drill) && selectedSub === slice.name) || (showFlow && selected === slice.name)}
                       onPointerEnter={() => {
                         if (!tap) {setHover(slice.name);}
                       }}
                       onClick={() => pick(slice.name)}
                     >
-                      <span className="spend-dot" style={{ "--seg": slice.color }} />
+                      <span
+                        className="spend-mark"
+                        aria-hidden="true"
+                        dangerouslySetInnerHTML={{ __html: categoryMark(sliceGlyph(slice, { drill, showFlow, incomeOpen, inbound: inboundNames, categories }), slice.name, slice.color, `${uid}-${slice.name.replaceAll(/\W/g, "")}`) }}
+                      />
                       <span className="spend-meta">
                         <span className="spend-name">{slice.name}</span>
                         {cashflow && slice.name === "Income" ? null : (
@@ -765,6 +806,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             ))}
             </div>
             {landscape && pageCount > 1 ? (
+              <>
+              <div className="spend-spacer" />
               <div className="spend-grip">
                 <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous categories" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} />
                 <div className="spend-track" aria-hidden="true">
@@ -772,9 +815,23 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                 </div>
                 <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next categories" disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)} />
               </div>
+              </>
             ) : null}
-          </div>
+          </div>}
         </div>
+        {compact ? (
+          <div className="spend-more-bar">
+            <Button
+              variant="nude"
+              className="spend-more"
+              icon={detailsOpen ? buttonIcons.arrowUp : buttonIcons.arrowDown}
+              aria-expanded={detailsOpen}
+              onClick={() => setDetailsOpen((open) => !open)}
+            >
+              {detailsOpen ? "See less" : "See more"}
+            </Button>
+          </div>
+        ) : null}
         {landscape ? null : <footer className="spend-foot">
           {cashflow ? (
             rate == null ? (

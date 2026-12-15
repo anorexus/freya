@@ -37,6 +37,27 @@ const TABS = [
   { id: "accounts", label: "Accounts", icon: walletIcon },
 ];
 
+const TAB_ORDER = TABS.filter((item) => item.id !== "add").map((item) => item.id);
+
+export function slideTabs(from, to, apply) {
+  const start = TAB_ORDER.indexOf(from);
+  const end = TAB_ORDER.indexOf(to);
+  if (start < 0 || end < 0 || start === end) {
+    apply();
+    return;
+  }
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.dataset.tabDir = end > start ? "forward" : "back";
+  if (!reduce && document.startViewTransition) {
+    document.startViewTransition(apply).finished.finally(() => {
+      delete document.documentElement.dataset.tabDir;
+    });
+    return;
+  }
+  delete document.documentElement.dataset.tabDir;
+  apply();
+}
+
 function Icon({ svg }) {
   const uid = useId().replaceAll(':', "");
   return <span className="side-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;

@@ -85,9 +85,9 @@ export function AuthCard({
                     ) : null}
                   </button>
                   {secondary && onSecondary ? (
-                    <button type="button" className="auth-sim" onClick={onSecondary} disabled={primaryDisabled}>
+                    <Button className="auth-sim" onClick={onSecondary} disabled={primaryDisabled}>
                       {secondary}
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
                 {legal ? (

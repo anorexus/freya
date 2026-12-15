@@ -150,7 +150,7 @@ export function Accounts({
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
           {loggedIn ? (
-            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => { setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
+            <Button className="dash-add" variant="primary" icon={buttonIcons.addOutline} disabled={addDisabled} onClick={() => { setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
           ) : (
             <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
           )}
@@ -170,7 +170,7 @@ export function Accounts({
           </div>
         </div>
         <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} detail={`From ${accounts.length} wallets`} />
-        <WealthDistribution accounts={distribution} onOpenWallet={onOpenWallet} />
+        <WealthDistribution accounts={distribution} cards={accounts} transactions={transactions} categories={categories} through={asOf} onOpenWallet={onOpenWallet} />
         <article className="acct-card">
           <header className="acct-head">
             <h2>Accounts</h2>
@@ -181,12 +181,12 @@ export function Accounts({
                 <>
                   <AccountGlyph account={account} />
                   <span className="acct-copy">
-                    <span className="acct-name">
-                      {account.name}
+                    <span className="acct-name">{account.name}</span>
+                    <span className="acct-type">
+                      {account.type}
                       <span className="acct-dot" />
                       <span>{positiveSum > 0 && account.balance > 0 ? `${((account.balance / positiveSum) * 100).toFixed(1)}%` : "0.0%"}</span>
                     </span>
-                    <span className="acct-type">{account.type}</span>
                   </span>
                   <span className="acct-balance">{formatRupiah(account.balance)}</span>
                 </>

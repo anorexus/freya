@@ -1,32 +1,114 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { formatShare } from "../expense.js";
 import { formatRupiah } from "../money.js";
+import { utcDay } from "../period.js";
 import { formatCompactRupiah } from "../trend.js";
 import { accountMarkSvg } from "./accountMark.js";
+import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
-import { donutArcs, gaugeTip, PIE_DRAW_MS, ring, wedge } from "./SpendingCard.jsx";
+import { annulus, donutArcs, gaugeTip, PIE_DRAW_MS, ring, wedge } from "./SpendingCard.jsx";
 import "./SpendingCard.css";
 import "./TransactionListCard.css";
+
+const VIEWS = [
+  { id: "accounts", label: "Liquidity" },
+  { id: "networth", label: "Net worth" },
+];
+const DEBT_ARC = "var(--fill-positive)";
 
 function sliceId(id) {
   return String(id).replaceAll(/[^\w-]+/g, "-");
 }
 
-export function WealthDistribution({ accounts, onOpenWallet }) {
+function isCredit(account) {
+  return String(account.type || "").toLowerCase().includes("credit");
+}
+
+function amountOf(row) {
+  const signed = typeof row.signed === "number" ? row.signed : Number(row.amount);
+  return Number.isFinite(signed) ? Math.abs(signed) : 0;
+}
+
+function onOrBefore(row, through) {
+  if (!through) {return true;}
+  const date = row.date instanceof Date ? row.date : new Date(row.date);
+  return !Number.isNaN(date.getTime()) && utcDay(date) <= utcDay(through);
+}
+
+/** Credit-card debt plus the Debt category still outstanding after collection and repayment. */
+function debtSlices(accounts, transactions, categories, through) {
+  const cards = accounts
+    .filter((account) => isCredit(account) && account.balance < 0)
+    .map((account) => ({ ...account, balance: -account.balance }));
+  let borrowed = 0;
+  let repaid = 0;
+  for (const row of transactions || []) {
+    if (!onOrBefore(row, through)) {continue;}
+    const name = row.category_l1 || "";
+    if (name === "Debt") {borrowed += amountOf(row);}
+    if (name === "Debt Collection" || name === "Repayment") {repaid += amountOf(row);}
+  }
+  const category = Math.max(0, borrowed - repaid);
+  const color = categories?.find((item) => item.l1 === "Debt")?.color || DEBT_ARC;
+  const rows = category > 0
+    ? [...cards, { id: "debt-category", name: "Debt", type: "Debt", balance: category, color, icon: "" }]
+    : cards;
+  return rows.sort((a, b) => b.balance - a.balance);
+}
+
+const debtCheck = debtSlices(
+  [{ id: "card", name: "Card", type: "Credit", balance: -40, color: "#111" }, { id: "cash", type: "Cash", balance: 100 }],
+  [
+    { category_l1: "Debt", signed: 25, date: new Date(2026, 0, 2) },
+    { category_l1: "Repayment", signed: -10, date: new Date(2026, 0, 3) },
+    { category_l1: "Debt", signed: 5, date: new Date(2026, 2, 1) },
+  ],
+  [{ l1: "Debt", color: "#4CAF50" }],
+  new Date(2026, 0, 15),
+);
+if (debtCheck.length !== 2 || debtCheck[0].balance !== 40 || debtCheck[1].balance !== 15 || debtCheck[1].color !== "#4CAF50") {
+  throw new Error("debt is card balance plus Debt category through the cutoff");
+}
+
+export function WealthDistribution({ accounts, cards = accounts, transactions = [], categories = [], through = null, onOpenWallet }) {
   const uid = useId().replaceAll(":", "");
-  const slices = [...accounts].sort((a, b) => b.balance - a.balance);
+  const [view, setView] = useState("accounts");
+  const tabsRef = useRef(null);
+  const [tabPill, setTabPill] = useState(null);
+  const [pieWidth, setPieWidth] = useState(0);
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia("(width < 1024px)").matches);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(width < 1024px)");
+    const update = () => setPhone(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const compact = phone;
+  const net = view === "networth";
+  const owed = debtSlices(cards, transactions, categories, through);
+  const source = net ? owed : accounts;
+  const slices = [...source].sort((a, b) => b.balance - a.balance);
   const drawn = slices.filter((account) => account.balance > 0);
   const total = drawn.reduce((sum, account) => sum + account.balance, 0);
-  const donut = donutArcs(drawn.map((account) => account.balance));
+  const donut = donutArcs(drawn.map((account) => account.balance), !compact);
   const arcs = donut.arcs.map((arc, index) => ({ ...drawn[index], ...arc }));
   const legend = drawn.length ? arcs : slices.map((account) => ({ ...account, share: 0 }));
   const cardRef = useRef(null);
   const pieRef = useRef(null);
-  const gaugeKey = drawn.map((account) => `${account.id}:${account.balance}`).join("|");
+  const gaugeKey = `${view}|${compact ? "half" : "full"}|${drawn.map((account) => `${account.id}:${account.balance}`).join("|")}`;
   const reduceMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const gaugeRef = useRef(reduceMotion ? 1 : 0);
   const paintGauge = useRef(() => {});
-  const shape = ring(true);
+  const band = net ? (8 * 416) / (pieWidth || 240) : 0;
+  const shape = ring(!compact, Math.min(band * 2, 88), net ? 0.75 : 1);
+  const debtShape = { cx: 208, cy: shape.cy, outer: 200, inner: Math.max(1, 200 - band) };
+  const liquidity = accounts.reduce((sum, account) => sum + (account.balance > 0 ? account.balance : 0), 0);
+  const debt = owed.reduce((sum, account) => sum + account.balance, 0);
+  const ratio = liquidity > 0 ? Math.min(1, debt / liquidity) : (debt > 0 ? 1 : 0);
+  const arcStart = compact ? Math.PI : Math.PI / 2;
+  const arcSweep = ratio * (compact ? Math.PI : Math.PI * 2);
   paintGauge.current = () => {
     const svg = pieRef.current?.querySelector("svg");
     if (!svg) {return;}
@@ -39,11 +121,32 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
         node.setAttribute("d", "");
         return;
       }
-      node.setAttribute("d", wedge(start, tip, shape));
+      if (node.dataset.debt === "1" && !compact && progress >= 1 && ratio >= 1) {
+        node.setAttribute("d", annulus(debtShape));
+        return;
+      }
+      node.setAttribute("d", wedge(start, tip, node.dataset.debt === "1" ? debtShape : shape));
     });
   };
   useLayoutEffect(() => {
+    const el = pieRef.current;
+    if (!el) {return undefined;}
+    const measure = () => {
+      const width = el.clientWidth;
+      if (width > 0) {setPieWidth(width);}
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useLayoutEffect(() => {
     paintGauge.current();
+    const root = tabsRef.current;
+    const on = root?.querySelector(".spend-tab.is-on");
+    if (!root || !on) {return;}
+    const next = { x: on.offsetLeft, width: on.offsetWidth };
+    setTabPill((current) => (current && current.x === next.x && current.width === next.width ? current : next));
   });
   useEffect(() => {
     if (reduceMotion) {
@@ -86,7 +189,7 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
   return (
     <article
       ref={cardRef}
-      className="spend-card is-landscape wealth-dist"
+      className={["spend-card is-landscape wealth-dist", compact ? "is-phone" : "", compact && !detailsOpen ? "is-collapsed" : ""].filter(Boolean).join(" ")}
       onPointerLeave={() => setHover(null)}
       onPointerDown={(event) => {
         if (event.target.closest(".spend-slice, .spend-row, .tx-row")) {return;}
@@ -94,14 +197,42 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
         setHover(null);
       }}
     >
-      <header className="acct-head">
-        <h2>Wealth distribution</h2>
+      <header className="spend-head">
+        <div className="spend-tabs" role="tablist" aria-label="Wealth view" ref={tabsRef}>
+          {tabPill ? <span className="spend-tab-pill" style={{ width: tabPill.width, transform: `translateX(${tabPill.x}px)` }} /> : null}
+          {VIEWS.map((item, index) => (
+            <Button
+              key={item.id}
+              variant="secondary"
+              role="tab"
+              tabIndex={view === item.id ? 0 : -1}
+              aria-selected={view === item.id}
+              className={view === item.id ? "spend-tab is-on" : "spend-tab"}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {return;}
+                event.preventDefault();
+                const next = (index + (event.key === "ArrowRight" ? 1 : VIEWS.length - 1)) % VIEWS.length;
+                setView(VIEWS[next].id);
+                setPinned(null);
+                setHover(null);
+                event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
+              }}
+              onClick={() => {
+                setView(item.id);
+                setPinned(null);
+                setHover(null);
+              }}
+            >
+              {item.label}
+            </Button>
+          ))}
+        </div>
       </header>
       <div className="spend-inner">
         <div className="spend-body">
           <div className="spend-chart">
             <div className="spend-pie" ref={pieRef}>
-              <svg viewBox={donut.viewBox} role="img" aria-label={`Wealth distribution, ${formatRupiah(total)}`}>
+              <svg viewBox={donut.viewBox} role="img" aria-label={net ? `Net worth, debt ${formatRupiah(debt)} of ${formatRupiah(liquidity)} liquidity` : `Total liquidity, ${formatRupiah(total)}`}>
                 <defs>
                   {arcs.map((slice) => {
                     const gid = sliceId(slice.id);
@@ -118,6 +249,18 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                       </g>
                     );
                   })}
+                  {net && band > 0 ? (
+                    <g>
+                      <linearGradient id={`wealth-debt-fill-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="416">
+                        <stop offset="0" stopColor={DEBT_ARC} stopOpacity="0.48" />
+                        <stop offset="1" stopColor={DEBT_ARC} stopOpacity="0.08" />
+                      </linearGradient>
+                      <linearGradient id={`wealth-debt-stroke-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="416">
+                        <stop offset="0" stopColor={DEBT_ARC} stopOpacity="0.04" />
+                        <stop offset="1" stopColor={DEBT_ARC} stopOpacity="0.72" />
+                      </linearGradient>
+                    </g>
+                  ) : null}
                 </defs>
                 {arcs.length === 0 ? (
                   <circle className="wealth-track" cx="208" cy="208" r="168" strokeWidth="64" />
@@ -141,16 +284,34 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                     />
                   ) : null
                 ))}
+                {net && band > 0 && (liquidity > 0 || debt > 0) ? (
+                  <circle className="spend-expense-track" cx="208" cy="208" r={200 - band / 2} strokeWidth={band} />
+                ) : null}
+                {net && band > 0 && ratio > 0 ? (
+                  <path
+                    className="spend-expense-ring"
+                    data-gauge=""
+                    data-debt="1"
+                    data-start={arcStart}
+                    data-end={arcStart - arcSweep}
+                    data-origin={arcStart}
+                    data-sweep={arcSweep || 1}
+                    d=""
+                    fill={`url(#wealth-debt-fill-${uid})`}
+                    stroke={`url(#wealth-debt-stroke-${uid})`}
+                    strokeWidth="1"
+                  />
+                ) : null}
               </svg>
               <p className="spend-total">
-                <strong><CopyAmount odometer intro>{formatRupiah(shown ? shown.balance : total)}</CopyAmount></strong>
-                <span>{shown ? `${shown.name} ${formatShare(shown.share)}` : "Net worth"}</span>
+                <strong><CopyAmount odometer intro>{formatRupiah(shown ? shown.balance : (net ? debt : total))}</CopyAmount></strong>
+                <span>{shown ? `${shown.name} ${formatShare(shown.share)}` : (net ? "Total debt" : "Total liquidity")}</span>
               </p>
             </div>
           </div>
-          <div className="spend-rows">
+          {compact && !detailsOpen ? null : <div className="spend-rows">
             <div className="spend-biggest">
-              <p>Most balance</p>
+              <p>{net ? "Largest debt" : "Most balance"}</p>
               {lead ? (
                 <button
                   type="button"
@@ -158,7 +319,7 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                   onPointerEnter={() => setHover(lead.id)}
                   onClick={() => {
                     setPinned(lead.id);
-                    onOpenWallet?.(lead.id);
+                    if (view === "accounts" || lead.id !== "debt-category") {onOpenWallet?.(lead.id);}
                   }}
                 >
                   <div className="tx-main">
@@ -181,7 +342,7 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                   </span>
                 </button>
               ) : (
-                <p className="spend-biggest-empty">No wallets yet</p>
+                <p className="spend-biggest-empty">{net ? "No debt" : "No wallets yet"}</p>
               )}
             </div>
             <div className="spend-pages">
@@ -211,8 +372,21 @@ export function WealthDistribution({ accounts, onOpenWallet }) {
                 </div>
               ))}
             </div>
-          </div>
+          </div>}
         </div>
+        {compact ? (
+          <div className="spend-more-bar">
+            <Button
+              variant="nude"
+              className="spend-more"
+              icon={detailsOpen ? buttonIcons.arrowUp : buttonIcons.arrowDown}
+              aria-expanded={detailsOpen}
+              onClick={() => setDetailsOpen((open) => !open)}
+            >
+              {detailsOpen ? "See less" : "See more"}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </article>
   );

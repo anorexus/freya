@@ -1,26 +1,38 @@
 import { CopyAmount } from "./CopyAmount.jsx";
-import { cashflowSummary } from "../cashflow.js";
-import { availableLiquidity, countsTowardLiquidity, formatRupiah, formatSignedRupiah } from "../money.js";
-import { PERIOD_START_DAY } from "../period.js";
-import { cashflowLevel } from "./CashflowCard.jsx";
+import { availableLiquidity, countsTowardLiquidity, formatRupiah } from "../money.js";
+import { PERIOD_START_DAY, formatDay, liquidityPeriod } from "../period.js";
+import { Pill } from "./Pill.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
 import "./LiquidityCardV2.css";
 
-export function LiquidityCardV2({
-  wallets,
-  transactions,
-  today = new Date(),
-  includeTransfers = false,
-  startDay = PERIOD_START_DAY,
-}) {
+function startOfDay(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function daysLabel(daysLeft, passed) {
+  if (passed) {return "Passed";}
+  if (daysLeft === 0) {return "Last day";}
+  if (daysLeft === 1) {return "1 day";}
+  return `${daysLeft} days`;
+}
+
+function liquidityLevel(daysLeft) {
+  if (daysLeft <= 7) {return "positive";}
+  if (daysLeft <= 14) {return "warning";}
+  return "negative";
+}
+
+export function LiquidityCardV2({ wallets, periodStartDay = PERIOD_START_DAY, today = new Date(), monthEnd = null }) {
   const creditOnly = wallets.length > 0 && wallets.every((wallet) => !countsTowardLiquidity(wallet));
   const liquid = creditOnly ? wallets : wallets.filter(countsTowardLiquidity);
   const total = creditOnly
     ? liquid.reduce((sum, wallet) => sum + wallet.balance, 0)
     : availableLiquidity(liquid);
-  const summary = cashflowSummary(transactions, today, includeTransfers, startDay);
-  const remaining = summary.income > 0 ? Math.max(0, summary.net) / summary.income : 0;
+  const period = liquidityPeriod(today, periodStartDay, monthEnd);
   const amountLabel = creditOnly ? "Available limit" : "Available liquidity";
+  const passed = startOfDay(period.endDate) < startOfDay(new Date());
+  const level = liquidityLevel(period.daysLeft);
+  const footer = period.calendarMonth ? "Days remaining this month" : "Days remaining to payday";
 
   return (
     <article className="ob2">
@@ -30,18 +42,20 @@ export function LiquidityCardV2({
         <p className="ob2-value"><CopyAmount odometer>{formatRupiah(total)}</CopyAmount></p>
       </div>
       <div className="ob2-well">
-        <div className="ob2-split">
-          <div className="ob2-side">
-            <p>Income</p>
-            <p className="ob2-in"><CopyAmount>{formatSignedRupiah(summary.income)}</CopyAmount></p>
-          </div>
-          <div className="ob2-side is-end">
-            <p>Expense</p>
-            <p className="ob2-out"><CopyAmount>{formatRupiah(summary.expense)}</CopyAmount></p>
-          </div>
+        <div className="ob2-days">
+          <p>{footer}</p>
+          <Pill tone={level}>{daysLabel(period.daysLeft, passed)}</Pill>
         </div>
-        <div className="ob2-track" aria-hidden="true">
-          <ProgressBar level={cashflowLevel(remaining)} value={remaining * 100} />
+        <div className="ob2-rule" />
+        <div className="ob2-run">
+          <span>{formatDay(period.startDate)}</span>
+          <div className="ob2-track" aria-hidden="true">
+            <ProgressBar
+              level={level}
+              value={period.totalDays ? (period.elapsedDays / period.totalDays) * 100 : 0}
+            />
+          </div>
+          <span>{formatDay(period.endDate)}</span>
         </div>
       </div>
     </article>

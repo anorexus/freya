@@ -179,8 +179,64 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
         aria-modal={preview ? undefined : "true"}
         aria-labelledby={titleId}
         onMouseDown={(event) => event.stopPropagation()}
+        onPointerDown={preview ? undefined : (event) => {
+          if (event.button) {return;}
+          if (!window.matchMedia("(width < 1024px)").matches) {return;}
+          if (event.target.closest("input, textarea, select, button")) {return;}
+          const card = event.currentTarget;
+          const scroller = event.target.closest(".at2-well, .at2-shell");
+          if (scroller && scroller.scrollTop > 0) {return;}
+          const startY = event.clientY;
+          let dragging = false;
+          function finish(dismiss) {
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", finishUp);
+            window.removeEventListener("pointercancel", finishUp);
+            if (!dragging) {return;}
+            if (dismiss) {
+              const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              card.classList.add("is-drag-out");
+              card.style.animation = "none";
+              const dy = Number(/translateY\(([-\d.]+)px\)/.exec(card.style.transform)?.[1] || 0);
+              card.style.transition = reduce ? "opacity 0.2s ease-out" : "transform 0.2s ease-out, opacity 0.2s ease-out";
+              if (!reduce) {card.style.transform = `translateY(${Math.max(dy + 48, card.offsetHeight)}px)`;}
+              card.style.opacity = "0";
+              card.classList.remove("is-dragging");
+              onCloseRef.current?.();
+              return;
+            }
+            card.style.animation = "none";
+            card.classList.remove("is-dragging");
+            card.style.transition = "transform 0.15s ease-out";
+            card.style.transform = "";
+          }
+          function finishUp(pointer) {
+            const height = card.getBoundingClientRect().height;
+            const dy = pointer.clientY - startY;
+            finish(dragging && height > 0 && dy >= height * 0.3);
+          }
+          function move(pointer) {
+            const dy = pointer.clientY - startY;
+            if (!dragging) {
+              if (dy < -4 || (scroller && scroller.scrollTop > 0)) {
+                finish(false);
+                return;
+              }
+              if (dy < 8) {return;}
+              dragging = true;
+              card.classList.add("is-dragging");
+              card.style.transition = "none";
+            }
+            pointer.preventDefault();
+            card.style.transform = `translateY(${dy}px)`;
+          }
+          window.addEventListener("pointermove", move, { passive: false });
+          window.addEventListener("pointerup", finishUp);
+          window.addEventListener("pointercancel", finishUp);
+        }}
       >
         <header className="at2-nav">
+          <div className="at2-handle" aria-hidden="true" />
           <h2 id={titleId}>Transaction details</h2>
           <Button variant="secondary" iconOnly className="at2-icon" icon={buttonIcons.delete} aria-label="Delete" onClick={onDelete} />
           <Button variant="secondary" iconOnly className="at2-icon" icon={buttonIcons.edit} aria-label="Edit" onClick={onEdit} />
@@ -196,11 +252,10 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             <label className="is-filled">{formatRupiah(total)}</label>
             <span className="at2-amount-name">{categoryLabel}</span>
           </div>
-          <div className="at2-well is-details">
+          <div className="at2-well">
             {type === "TRANSFER" ? null : (
               <>
                 <div className="at2-title-row">{title || categoryLabel}</div>
-                {view.note ? <p className="at2-detail-note">{view.note}</p> : null}
                 <div className="at2-rule" />
               </>
             )}
@@ -249,6 +304,15 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                     <Glyph svg={buttonIcons.time} className="at2-chevron" />
                     {view.time}
                   </span>
+                </div>
+              </>
+            ) : null}
+            {view.note ? (
+              <>
+                <div className="at2-rule" />
+                <div className="at2-notes">
+                  <span>Notes*</span>
+                  <textarea readOnly rows={1} value={view.note} aria-label="Notes" />
                 </div>
               </>
             ) : null}

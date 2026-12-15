@@ -503,7 +503,7 @@
   --liq-footer: var(--background-secondary);
   --liq-card: var(--background-tertiary);
   --liq-tertiary: var(--background-quaternary);
-  --liq-frame: var(--neutral-90);
+  --liq-frame: var(--neutral-130);
   --liq-text: var(--typography-title);
   --liq-body: var(--typography-tertiary);
   --liq-muted: var(--typography-tertiary);

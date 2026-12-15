@@ -114,6 +114,27 @@
   from { height: 48px; }
 }
 
+@media (width < 1024px) {
+  .is-analytics .cf2 {
+    height: 480px;
+    min-height: 480px;
+    --cf2-plot: 228px;
+  }
+
+  .is-analytics .cf2-chart {
+    min-height: 0;
+  }
+
+  .is-analytics .cf2-head {
+    height: auto;
+    padding: 6px 4px 6px 16px;
+  }
+
+  .is-analytics .cf2-foot {
+    padding: 8px 8px 4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cf2-chart.is-draw .cf2-stack,
   .cf2-chart.is-draw .cf2-income,

@@ -4,6 +4,8 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
 import { dashboard as dashboardIcon, scopeSvg } from "../assets/iconography/index.js";
+import logomarkNav from "../assets/nav/logomark-nav.svg";
+import wordmarkNav from "../assets/nav/wordmark-nav.svg";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
@@ -18,6 +20,7 @@ import { SpendingCard } from "./SpendingCard.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
 import { LiquidityCardV2 } from "./LiquidityCardV2.jsx";
 import { Notification } from "./Notification.jsx";
+import { Profile } from "./Profile.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import "./Dashboard.css";
@@ -78,8 +81,11 @@ export function Dashboard({
   addDisabled = false,
   loggedIn = false,
   onLogIn,
+  user = null,
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
+  onSignOut = null,
+  onCategory = null,
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -115,6 +121,9 @@ export function Dashboard({
     return () => window.removeEventListener("freya-add-transaction", onAdd);
   }, []);
   const [walletId, setWalletId] = useState("all");
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileDir, setProfileDir] = useState("");
+  const profileTimer = useRef(0);
   const now = new Date();
   const startDay = monthStartDay();
   const transactions = transactionsProp ?? sampleTransactions(now);
@@ -138,12 +147,50 @@ export function Dashboard({
     : listed;
   const banner = notice === undefined && transactionsProp === undefined ? SAMPLE_NOTICE : notice;
   const months = transactionMonthSpan(transactions, now, startDay);
+  function showProfile(open, after) {
+    window.clearTimeout(profileTimer.current);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setProfileDir("");
+      setProfileOpen(open);
+      after?.();
+      return;
+    }
+    setProfileDir(open ? "forward" : "back");
+    setProfileOpen(open);
+    if (!open) {
+      profileTimer.current = window.setTimeout(() => {
+        setProfileDir("");
+        after?.();
+      }, 450);
+    }
+  }
+  const profileShown = profileOpen || profileDir === "back";
   return (
-    <main className="dash">
+    <div className="dash-stage" data-dir={profileDir || undefined}>
+    <main className="dash is-dashboard">
       <header className="dash-bar">
         <button type="button" className="dash-title" onClick={onMenu}>
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(dashboardIcon, iconUid) }} />
           Dashboard
+        </button>
+        <div className="dash-brand">
+          <img src={logomarkNav} alt="" width="24" height="24" />
+          <img src={wordmarkNav} alt="Freya" width="109" height="24" />
+        </div>
+        <button
+          type="button"
+          className="dash-avatar"
+          aria-label="Profile"
+          onClick={() => {
+            if (window.matchMedia("(width < 1024px)").matches) {showProfile(true);}
+          }}
+        >
+          {user?.picture ? (
+            <img src={user.picture} alt="" referrerPolicy="no-referrer" />
+          ) : (
+            <span aria-hidden="true">{(user?.name || user?.email || "?").slice(0, 1)}</span>
+          )}
         </button>
         <div className="dash-actions">
           <div className="dash-sync">
@@ -154,7 +201,7 @@ export function Dashboard({
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
           {loggedIn ? (
-            <Button className="dash-add" variant="primary" icon={buttonIcons.add} disabled={addDisabled} onClick={() => { setEditDraft(null); setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
+            <Button className="dash-add" variant="primary" icon={buttonIcons.addOutline} disabled={addDisabled} onClick={() => { setEditDraft(null); setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
           ) : (
             <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
           )}
@@ -185,10 +232,9 @@ export function Dashboard({
             <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} monthEnd={monthEnd} />
             <LiquidityCardV2
               wallets={visibleWallets}
-              transactions={visible}
               today={today}
-              includeTransfers={walletId !== "all"}
-              startDay={startDay}
+              periodStartDay={startDay}
+              monthEnd={monthEnd}
             />
           </div>
           <CashflowCard transactions={visible} today={today} includeTransfers={walletId !== "all"} startDay={startDay} />
@@ -238,6 +284,15 @@ export function Dashboard({
       />
       {toast ? <ActionToast onDone={() => setToast(null)}>{toast}</ActionToast> : null}
     </main>
+    {profileShown ? (
+      <Profile
+        user={user}
+        onBack={() => showProfile(false)}
+        onCategory={onCategory ? () => showProfile(false, onCategory) : null}
+        onSignOut={onSignOut}
+      />
+    ) : null}
+    </div>
   );
 }
 

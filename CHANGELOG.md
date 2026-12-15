@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Profile slide
+
+- Slide between sidebar tabs, and open a profile sheet from the dashboard on a phone.
+- Tighten the card layout, the wealth split, and the spending ring.
+- Drop the unused category icon and add the nav marks.
+
 ## 2026-12-15 — Account month (0.1.19)
 
 - Step the Accounts page by month and show each wallet’s balance through that period.
