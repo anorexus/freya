@@ -183,7 +183,7 @@ function Frame() {
         <Analytics
           onMenu={() => setMenuOpen(true)}
           transactions={ledger.rows.map(toLibraryRow)}
-          wallets={walletsFrom(ledger.rows, ledger.wallets, ledger.isSample)}
+          wallets={ledger.wallets}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
           syncDisabled={ledger.busy}
