@@ -45,11 +45,11 @@
 }
 
 .progress-bar-fill.is-positive {
-  --bar-stroke-start: color-mix(in srgb, var(--lightblue-50) 4%, transparent);
+  --bar-stroke-start: color-mix(in srgb, var(--lightgreen-50) 4%, transparent);
   --bar-stroke-end: color-mix(in srgb, var(--green-50) 72%, transparent);
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--lightblue-50) 8%, transparent),
+    color-mix(in srgb, var(--lightgreen-50) 8%, transparent),
     color-mix(in srgb, var(--green-50) 48%, transparent)
   );
 }

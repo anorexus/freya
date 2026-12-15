@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — Analytics page
+
+- Add an Analytics page in the nav, in place of Profile, with the month’s spending.
+- Sit the mobile balance card beside liquidity. Its bar is the share of income still left.
+- Move positive status from cyan to green, and open add-card pickers as menus on desktop.
+- Refresh the simulation ledger and account icons.
+
 ## 2026-12-12 — Amount roll (0.1.17)
 
 - Roll the last typed digit on the add-card amount through the digit before it.

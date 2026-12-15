@@ -1,6 +1,7 @@
 .at2-amount-fit {
   position: relative;
   display: inline-block;
+  font-variant-numeric: tabular-nums;
 }
 
 .at2-amount-ghost {

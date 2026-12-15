@@ -202,7 +202,7 @@
 }
 
 .cal-amounts .is-income {
-  color: var(--typography-positive, #00bcd4);
+  color: var(--typography-positive, #4caf50);
 }
 
 .cal-grip {

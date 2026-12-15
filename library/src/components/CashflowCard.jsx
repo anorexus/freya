@@ -7,7 +7,7 @@ import { ProgressBar } from "./ProgressBar.jsx";
 import "./LiquidityCard.css";
 import "./CashflowCard.css";
 
-function cashflowLevel(share) {
+export function cashflowLevel(share) {
   if (share < 1 / 3) {return "negative";}
   if (share < 2 / 3) {return "warning";}
   return "positive";

@@ -13,6 +13,16 @@ import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
 
+function sheetDismiss(dy, height) {
+  return height > 0 && dy >= height * 0.3;
+}
+function sheetCanDrag(scrollTop) {
+  return scrollTop <= 0;
+}
+if (sheetDismiss(29, 100) || !sheetDismiss(30, 100) || !sheetCanDrag(0) || sheetCanDrag(1)) {
+  throw new Error("sheet dismisses after a drag of at least 30% of its height");
+}
+
 const TYPES = [
   { id: "EXPENSE", label: "Expense", icon: buttonIcons.expense },
   { id: "INCOME", label: "Income", icon: buttonIcons.income },
@@ -148,12 +158,15 @@ function categoryChoices(categories, query) {
   const choices = [];
   for (const item of categories) {
     if (!needle || item.l1.toLowerCase().includes(needle)) {choices.push({ l1: item.l1, l2: "" });}
-    if (!needle) {continue;}
     for (const child of item.l2) {
-      if (child.toLowerCase().includes(needle)) {choices.push({ l1: item.l1, l2: child });}
+      if (!needle || child.toLowerCase().includes(needle)) {choices.push({ l1: item.l1, l2: child });}
     }
   }
   return choices;
+}
+
+if (categoryChoices([{ l1: "Food", l2: ["Cafe"] }], "").map((choice) => choice.l2 || choice.l1).join(",") !== "Food,Cafe") {
+  throw new Error("the menu lists a category and its children");
 }
 
 if (parseDateLabel("Thu, 10 Dec 2026 09:20")?.date !== "2026-12-10" || parseDateLabel("Thu, 5 Dec 2026 09:05")?.date !== "2026-12-05" || recentWeekday("wed", new Date(2026, 11, 10))?.date.getDate() !== 9 || recentWeekday("t", new Date(2026, 11, 10))?.name !== "Thu") {
@@ -345,7 +358,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   useEffect(() => {
     if (!dialog || open || !present) {return undefined;}
-    // Matches the 0.1s card leave plus the 0.2s overlay fade.
+    // Matches the 0.3s overlay fade. The sheet fade is 0.2s.
     const timer = window.setTimeout(() => setPresent(false), 300);
     return () => window.clearTimeout(timer);
   }, [dialog, open, present]);
@@ -414,6 +427,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   useLayoutEffect(() => {
     if (page === "category" || page === "account" || page === "beneficiary") {
+      const phone = window.matchMedia("(width < 1024px)").matches || Boolean(wellRef.current?.closest(".docs-phone"));
+      if (phone) {return;}
       const input = searchRef.current;
       input?.focus();
       if (input) {
@@ -709,11 +724,12 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     setComboIndex(0);
   }
 
-  function nameCombo({ id, label, field, placeholder, empty, matches, onPick, next, browse, onBrowse, mark }) {
+  function nameCombo({ id, label, field, placeholder, empty, matches, onPick, next, browse, onBrowse, mark, icon, selected, keepOpen }) {
     const open = comboId === id;
     const needle = comboText.trim().toLowerCase();
-    const list = open ? matches.filter((item) => item.name.toLowerCase().includes(needle)).slice(0, 8) : [];
+    const list = open ? matches.filter((item) => item.name.toLowerCase().includes(needle)) : [];
     const active = list[Math.min(comboIndex, Math.max(list.length - 1, 0))];
+    const phonePicker = () => window.matchMedia("(width < 1024px)").matches || Boolean(wellRef.current?.closest(".docs-phone"));
     return (
       <>
         <div className="at2-row at2-combo">
@@ -726,17 +742,29 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               ref={bind(field)}
               aria-label={label}
               role="combobox"
-              aria-expanded={open}
-              aria-autocomplete="list"
+              aria-expanded={phonePicker() ? false : open}
+              aria-autocomplete={phonePicker() ? "none" : "list"}
+              readOnly={phonePicker()}
               placeholder={placeholder}
-              value={open ? comboText : placeholder}
+              value={open && !phonePicker() ? comboText : placeholder}
+              onMouseDown={(event) => {
+                if (!phonePicker()) {return;}
+                event.preventDefault();
+                closeCombo();
+                onBrowse();
+              }}
               onFocus={() => {
+                if (phonePicker()) {return;}
                 setComboId(id);
                 setComboText("");
                 setComboIndex(0);
               }}
-              onBlur={closeCombo}
+              onBlur={() => {
+                if (phonePicker()) {return;}
+                closeCombo();
+              }}
               onChange={(event) => {
+                if (phonePicker()) {return;}
                 setComboId(id);
                 setComboText(event.target.value);
                 setComboIndex(0);
@@ -772,7 +800,29 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               }}
             />
             </span>
-            <button type="button" className="at2-combo-more" tabIndex={-1} aria-label={browse} onClick={() => { closeCombo(); onBrowse(); }}>
+            <button
+              type="button"
+              className="at2-combo-more"
+              tabIndex={-1}
+              aria-label={browse}
+              aria-expanded={open}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (phonePicker()) {
+                  closeCombo();
+                  onBrowse();
+                  return;
+                }
+                if (open) {
+                  closeCombo();
+                  return;
+                }
+                const index = matches.findIndex((item) => selected?.(item));
+                setComboId(id);
+                setComboText("");
+                setComboIndex(index < 0 ? 0 : index);
+              }}
+            >
               <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
             </button>
           </label>
@@ -785,13 +835,14 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                     role="option"
                     tabIndex={-1}
                     aria-selected={index === comboIndex}
-                    className={index === comboIndex ? "is-active" : ""}
+                    className={selected?.(item) || index === comboIndex ? "is-active" : ""}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
                       onPick(item);
-                      closeCombo();
+                      if (!keepOpen) {closeCombo();}
                     }}
                   >
+                    {icon?.(item)}
                     {item.name}
                   </button>
                 </li>
@@ -825,6 +876,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       next: "account",
       browse: "Browse categories",
       onBrowse: () => openPicker("category"),
+      selected: (choice) => choice.l1 === draft.categoryL1 && (choice.l2 || "") === (draft.categoryL2 || ""),
+      icon: (choice) => <CategorySwatch category={expenseCategories.find((item) => item.l1 === choice.l1)} />,
       mark: (active) => {
         const shown = expenseCategories.find((item) => item.l1 === (active?.l1 || category?.l1)) ?? category;
         return <CategorySwatch category={shown} />;
@@ -845,6 +898,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       next: target === "to" || draft.type !== "TRANSFER" ? "date" : "to",
       browse: "Browse accounts",
       onBrowse: () => openPicker("account", target),
+      selected: (wallet) => wallet.id === (target === "to" ? draft.toAccount : draft.account),
+      icon: (wallet) => <WalletMark id={wallet.id} icon={wallet.icon} color={wallet.color} />,
       mark: (active) => {
         const wallet = active || current;
         return wallet ? <WalletMark id={wallet.id} icon={wallet.icon} color={wallet.color} /> : null;
@@ -862,11 +917,18 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       empty: people.length === 0,
       matches: beneficiaries.map((person) => ({ ...person, name: person.name })),
       onPick: (person) => {
-        if (!draft.people.includes(person.id)) {patch({ people: [...draft.people, person.id] });}
+        patch({
+          people: draft.people.includes(person.id)
+            ? draft.people.filter((pid) => pid !== person.id)
+            : [...draft.people, person.id],
+        });
       },
+      keepOpen: true,
       next: "",
       browse: "Browse beneficiaries",
       onBrowse: () => openPicker("beneficiary"),
+      selected: (person) => draft.people.includes(person.id),
+      icon: () => <PersonMark />,
       mark: () => <PersonMark empty={people.length === 0} />,
     });
   }
@@ -926,6 +988,59 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       onSubmit={submit}
       aria-busy={phase !== "form"}
       onMouseDown={(event) => event.stopPropagation()}
+      onPointerDown={(event) => {
+        if (phaseRef.current !== "form" || event.button) {return;}
+        if (!window.matchMedia("(width < 1024px)").matches) {return;}
+        if (event.target.closest("input, textarea, select")) {return;}
+        const card = event.currentTarget;
+        const scroller = event.target.closest(".at2-shell, .at2-list");
+        if (scroller && !sheetCanDrag(scroller.scrollTop)) {return;}
+        const startY = event.clientY;
+        let dragging = false;
+        function finish(dismiss) {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", finishUp);
+          window.removeEventListener("pointercancel", finishUp);
+          if (!dragging) {return;}
+          if (dismiss) {
+            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            card.classList.add("is-drag-out");
+            card.style.animation = "none";
+            const dy = Number(/translateY\(([-\d.]+)px\)/.exec(card.style.transform)?.[1] || 0);
+            card.style.transition = reduce ? "opacity 0.2s ease-out" : "transform 0.2s ease-out, opacity 0.2s ease-out";
+            if (!reduce) {card.style.transform = `translateY(${Math.max(dy + 48, card.offsetHeight)}px)`;}
+            card.style.opacity = "0";
+            card.classList.remove("is-dragging");
+            onCloseRef.current?.();
+            return;
+          }
+          card.style.animation = "none";
+          card.classList.remove("is-dragging");
+          card.style.transition = "transform 0.15s ease-out";
+          card.style.transform = "";
+        }
+        function finishUp(pointer) {
+          finish(dragging && sheetDismiss(pointer.clientY - startY, card.getBoundingClientRect().height));
+        }
+        function move(pointer) {
+          const dy = pointer.clientY - startY;
+          if (!dragging) {
+            if (dy < -4 || (scroller && !sheetCanDrag(scroller.scrollTop))) {
+              finish(false);
+              return;
+            }
+            if (dy < 8) {return;}
+            dragging = true;
+            card.classList.add("is-dragging");
+            card.style.transition = "none";
+          }
+          pointer.preventDefault();
+          card.style.transform = `translateY(${dy}px)`;
+        }
+        window.addEventListener("pointermove", move, { passive: false });
+        window.addEventListener("pointerup", finishUp);
+        window.addEventListener("pointercancel", finishUp);
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || dialog) {return;}
         if (dateOpen) {
@@ -945,6 +1060,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         }
       }}
     >
+      <div className="at2-handle" aria-hidden="true" />
       {settled ? record : (
       <DistortionWave
         className="at2-wave"
@@ -1170,6 +1286,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                 <span>Notes*</span>
                 <textarea
                   ref={bind("notes")}
+                  rows={1}
                   placeholder="Put note here"
                   value={draft.notes}
                   onChange={(event) => patch({ notes: event.target.value })}

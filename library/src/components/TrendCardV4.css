@@ -348,6 +348,28 @@
   letter-spacing: var(--type-numeric-xs-tracking);
 }
 
+.st4-pop-change {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--typography-positive);
+  font-family: var(--type-numeric-xs-family);
+  font-size: var(--type-numeric-xs-size);
+  font-weight: var(--type-numeric-xs-weight);
+  line-height: var(--type-numeric-xs-line);
+  letter-spacing: var(--type-numeric-xs-tracking);
+}
+
+.st4-pop-change .fy-amount {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.st4-pop-change.is-down {
+  color: var(--typography-negative);
+}
+
 .st4-swatch {
   flex: none;
   width: 10px;

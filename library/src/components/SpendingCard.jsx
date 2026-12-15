@@ -65,7 +65,7 @@ function cashflowSlices(transactions, today, startDay) {
     else if (settled.type[index] === "EXPENSE") {expense += settled.spend[index];}
   });
   return [
-    { name: "Income", amount: income, color: "#00BCD4" },
+    { name: "Income", amount: income, color: "#4CAF50" },
     { name: "Expense", amount: expense, color: "#E91E63" },
   ].filter((slice) => slice.amount > 0).sort((left, right) => right.amount - left.amount);
 }
@@ -179,12 +179,6 @@ if (shownName("Food", "Rent", false) !== "Food" || shownName(null, "Rent", false
   throw new Error("a tap stays pinned after the pointer leaves");
 }
 
-export function rgbUnit(hex) {
-  const raw = hex.replace("#", "");
-  const full = raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw;
-  const value = Number.parseInt(full, 16);
-  return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
-}
 const NEGATIVE = "#E91E63";
 const CX = 208;
 const CY = 208;
@@ -201,7 +195,6 @@ export function ring(full, inset = 0, scale = 1) {
     inner: outer - (OUTER - INNER) * scale,
     sweep: full ? Math.PI * 2 : Math.PI,
     viewBox: full ? "0 0 416 416" : "0 0 416 208",
-    filterHeight: full ? 440 : 232,
   };
 }
 
@@ -277,7 +270,7 @@ export function donutArcs(amounts) {
     cursor -= span + GAP;
     return { share: total > 0 ? amount / total : 0, d: wedge(start, end, shape), start, end };
   });
-  return { viewBox: shape.viewBox, filterHeight: shape.filterHeight, origin: Math.PI / 2 - GAP / 2, sweep: shape.sweep, arcs };
+  return { viewBox: shape.viewBox, origin: Math.PI / 2 - GAP / 2, sweep: shape.sweep, arcs };
 }
 
 const wealthCheck = donutArcs([3, 1]);
@@ -298,7 +291,7 @@ function annulus(ring) {
   ].join(" ");
 }
 
-export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, limit = 6, onSelect, onOpen, selected = null, selectedSub = null, startDay = 25, transferIn = false, incomeBase = null, shareLimit = 0 }) {
+export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, tabs = false, limit = 6, onSelect, onOpen, selected = null, selectedSub = null, startDay = 25, transferIn = false, incomeBase = null, shareLimit = 0 }) {
   const parentSummary = expenseBreakdown(transactions, categories, today, startDay);
   const incomeSummary = expenseBreakdown(transactions, categories, today, startDay, "INCOME");
   const pooledIncome = incomeBase == null ? incomeSummary.total : expenseBreakdown(incomeBase, categories, today, startDay, "INCOME").total;
@@ -308,9 +301,10 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const [view, setView] = useState("expense");
   const drilled = drill ? subcategoryBreakdown(transactions, categories, drill, today, startDay) : null;
   const summary = drilled && drilled.slices.length > 1 ? drilled : parentSummary;
-  const showFlow = landscape && view === "cashflow" && !drill && !incomeOpen;
+  const tabbed = landscape || tabs;
+  const showFlow = tabbed && view === "cashflow" && !drill && !incomeOpen;
   const cashflow = showFlow;
-  const flow = landscape && view === "cashflow" && !drill ? cashflowSlices(transactions, today, startDay) : null;
+  const flow = tabbed && view === "cashflow" && !drill ? cashflowSlices(transactions, today, startDay) : null;
   const cardRef = useRef(null);
   const [pinned, setPinned] = useState(null);
   const [hover, setHover] = useState(null);
@@ -562,7 +556,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       }}
     >
       <header className="spend-head">
-        {landscape ? (
+        {tabbed ? (
           <div className="spend-tabs" role="tablist" aria-label="Spending view">
             {VIEWS.map((item, index) => (
               <Button
@@ -606,7 +600,6 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             >
               <defs>
                 {arcs.flatMap((slice) => {
-                  const [r, g, b] = rgbUnit(slice.color);
                   const id = slice.name.replaceAll(/\s+/g, "-");
                   return [
                     <linearGradient key={`fill-${id}`} id={`spend-fill-${uid}-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={shape.sweep > 4 ? 416 : 208}>
@@ -617,43 +610,20 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                       <stop offset="0" stopColor={slice.color} stopOpacity="0.04" />
                       <stop offset="1" stopColor={slice.color} stopOpacity="0.72" />
                     </linearGradient>,
-                    <filter key={`inset-${id}`} id={`spend-inset-${uid}-${id}`} x="-12" y="-12" width="440" height={shape.filterHeight} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-                      <feFlood floodOpacity="0" result="BackgroundImageFix" />
-                      <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
-                      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
-                      <feOffset dy="2" />
-                      <feGaussianBlur stdDeviation="2" />
-                      <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-                      <feColorMatrix type="matrix" values={`0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 0.24 0`} />
-                      <feBlend in2="shape" />
-                    </filter>,
                   ];
                 })}
-                {cashflow && band > 0 ? (() => {
-                  const [r, g, b] = rgbUnit(NEGATIVE);
-                  return (
-                    <>
-                      <linearGradient id={`spend-expense-fill-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={shape.sweep > 4 ? 416 : 208}>
-                        <stop offset="0" stopColor={NEGATIVE} stopOpacity="0.48" />
-                        <stop offset="1" stopColor={NEGATIVE} stopOpacity="0.08" />
-                      </linearGradient>
-                      <linearGradient id={`spend-expense-stroke-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={shape.sweep > 4 ? 416 : 208}>
-                        <stop offset="0" stopColor={NEGATIVE} stopOpacity="0.04" />
-                        <stop offset="1" stopColor={NEGATIVE} stopOpacity="0.72" />
-                      </linearGradient>
-                      <filter id={`spend-expense-inset-${uid}`} x="-12" y="-12" width="440" height={shape.filterHeight} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-                        <feFlood floodOpacity="0" result="BackgroundImageFix" />
-                        <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
-                        <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
-                        <feOffset dy="2" />
-                        <feGaussianBlur stdDeviation="2" />
-                        <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-                        <feColorMatrix type="matrix" values={`0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 0.24 0`} />
-                        <feBlend in2="shape" />
-                      </filter>
-                    </>
-                  );
-                })() : null}
+                {cashflow && band > 0 ? (
+                  <>
+                    <linearGradient id={`spend-expense-fill-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={shape.sweep > 4 ? 416 : 208}>
+                      <stop offset="0" stopColor={NEGATIVE} stopOpacity="0.48" />
+                      <stop offset="1" stopColor={NEGATIVE} stopOpacity="0.08" />
+                    </linearGradient>
+                    <linearGradient id={`spend-expense-stroke-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={shape.sweep > 4 ? 416 : 208}>
+                      <stop offset="0" stopColor={NEGATIVE} stopOpacity="0.04" />
+                      <stop offset="1" stopColor={NEGATIVE} stopOpacity="0.72" />
+                    </linearGradient>
+                  </>
+                ) : null}
               </defs>
               {landscape && arcs.every((slice) => slice.start - slice.end <= 0.012) ? (
                 <path className="spend-empty-ring" d={annulus(shape)} fill="var(--background-secondary)" fillRule="evenodd" />
@@ -673,7 +643,6 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     fill={`url(#spend-fill-${uid}-${id})`}
                     stroke={`url(#spend-stroke-${uid}-${id})`}
                     strokeWidth="1"
-                    filter={`url(#spend-inset-${uid}-${id})`}
                     opacity={active && active !== slice.name ? 0.35 : 1}
                     role="button"
                     tabIndex={0}
@@ -713,7 +682,6 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   fill={`url(#spend-expense-fill-${uid})`}
                   stroke={`url(#spend-expense-stroke-${uid})`}
                   strokeWidth="1"
-                  filter={`url(#spend-expense-inset-${uid})`}
                   fillRule={expenseRatio >= 1 ? "evenodd" : undefined}
                 />
               ) : null}

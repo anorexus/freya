@@ -4,11 +4,11 @@
   justify-content: center;
   gap: 4px;
   height: 40px;
-  padding: 8px 16px 8px 8px;
-  border: 0.5px solid var(--outline-medium);
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--outline-low);
   border-radius: 32px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
-  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.24);
+  background: var(--background-primary);
+  box-shadow: none;
   color: var(--typography-title);
   font-family: var(--font-family-sans);
   font-size: 13px;
@@ -25,25 +25,31 @@
 }
 
 .fy-btn:hover {
-  border-color: var(--outline-high);
+  border-color: var(--outline-medium);
 }
 
 .fy-btn:active {
   border-color: var(--outline-low);
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.08));
-  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.24);
-  color: var(--typography-body);
+  background: var(--background-primary);
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.24);
+  color: var(--typography-title);
 }
 
 .fy-btn.is-primary {
+  border-color: var(--outline-medium);
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.32));
+  box-shadow: var(--liq-glow-inside-high);
+}
+
+.fy-btn.is-primary:hover {
+  border-color: var(--outline-high);
 }
 
 .fy-btn.is-primary:active {
   border-color: var(--outline-low);
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
-  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.24);
-  color: var(--typography-title);
+  box-shadow: var(--liq-glow-inside-high);
+  color: var(--typography-tertiary);
 }
 
 .fy-btn.is-navigation {
@@ -55,16 +61,6 @@
   width: 32px;
   height: 32px;
   padding: 8px;
-}
-
-.fy-btn.is-icon .fy-glyph,
-.fy-btn.is-icon .fy-glyph svg {
-  width: 16px;
-  height: 16px;
-}
-
-.fy-btn.is-navigation:active {
-  color: var(--typography-title);
 }
 
 .fy-btn.is-processing {
@@ -171,12 +167,21 @@
 .fy-btn:disabled,
 .fy-btn:disabled:hover,
 .fy-btn:disabled:active {
-  border-color: var(--outline-low);
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.08));
+  border-color: transparent;
+  background: var(--background-secondary);
   box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.24);
   color: var(--typography-tertiary);
   cursor: default;
   opacity: 1;
+}
+
+.fy-btn.is-primary:disabled,
+.fy-btn.is-primary:disabled:hover,
+.fy-btn.is-primary:disabled:active {
+  border: 0.5px solid var(--outline-low);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.08));
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.24);
+  color: var(--typography-tertiary);
 }
 
 .fy-btn.is-nude {
@@ -187,38 +192,34 @@
 
 .fy-btn.is-nude:hover {
   border-color: var(--outline-low);
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
-  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.24);
+  background: none;
+  box-shadow: none;
 }
 
 .fy-btn.is-nude:active {
   border-color: var(--outline-low);
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.08));
-  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.24);
-  color: var(--typography-body);
+  background: none;
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.24);
+  color: var(--typography-title);
 }
 
 .fy-btn.is-nude:disabled,
 .fy-btn.is-nude:disabled:hover,
 .fy-btn.is-nude:disabled:active {
   border-color: transparent;
-  background: var(--background-tertiary);
+  background: none;
   box-shadow: none;
   color: var(--typography-tertiary);
 }
 
 .fy-btn.is-dropdown {
-  padding: 8px 8px 8px 16px;
+  padding: 8px 8px 8px 20px;
 }
 
 .fy-btn-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.fy-btn.is-dropdown:active {
-  color: var(--typography-body);
 }
 
 .fy-glyph {
@@ -228,14 +229,14 @@
   color: inherit;
 }
 
-.fy-btn.is-secondary .fy-glyph,
-.fy-btn.is-primary .fy-glyph {
-  width: 24px;
-  height: 24px;
+.fy-btn:disabled .fy-glyph,
+.fy-btn:disabled .fy-glyph * {
+  fill: var(--fill-quaternary);
+  color: var(--fill-quaternary);
 }
 
-.fy-btn.is-dropdown .fy-glyph,
-.fy-btn.is-navigation .fy-glyph {
+.fy-btn .fy-glyph,
+.fy-btn .fy-glyph svg {
   width: 16px;
   height: 16px;
 }
@@ -246,12 +247,6 @@
 
 .fy-btn.is-dropdown[aria-expanded="true"] .fy-glyph {
   rotate: 180deg;
-}
-
-.fy-btn.is-dropdown .fy-glyph svg,
-.fy-btn.is-navigation .fy-glyph svg {
-  width: 16px;
-  height: 16px;
 }
 
 .fy-glyph svg {

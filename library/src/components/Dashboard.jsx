@@ -16,6 +16,7 @@ import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
+import { LiquidityCardV2 } from "./LiquidityCardV2.jsx";
 import { Notification } from "./Notification.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
@@ -180,7 +181,16 @@ export function Dashboard({
           </Notification>
         ) : null}
         <section className="dash-grid" aria-label="Summary">
-          <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} monthEnd={monthEnd} />
+          <div className="dash-balance">
+            <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} monthEnd={monthEnd} />
+            <LiquidityCardV2
+              wallets={visibleWallets}
+              transactions={visible}
+              today={today}
+              includeTransfers={walletId !== "all"}
+              startDay={startDay}
+            />
+          </div>
           <CashflowCard transactions={visible} today={today} includeTransfers={walletId !== "all"} startDay={startDay} />
           <ExpenseCard transactions={visible} categories={categories} today={today} startDay={startDay} />
         </section>

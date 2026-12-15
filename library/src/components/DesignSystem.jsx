@@ -13,6 +13,7 @@ import { FinancialHealthCard } from "./FinancialHealthCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
+import { LiquidityCardV2 } from "./LiquidityCardV2.jsx";
 import { Notification } from "./Notification.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
 import { TrendCard } from "./TrendCard.jsx";
@@ -64,14 +65,14 @@ const SEMANTIC = [
     ["tertiary", "--fill-tertiary", "Mid fill for controls that should recede."],
     ["quaternary", "--fill-quaternary", "Darker fill, same value as tertiary type."],
     ["quinary", "--fill-quinary", "Chart stem, node, and unselected day circles."],
-    ["positive", "--fill-positive", "Status only. Cyan 50. Not a category color."],
+    ["positive", "--fill-positive", "Status only. Green 50. Not a category color."],
     ["warning", "--fill-warning", "Status only. Yellow 70."],
     ["negative", "--fill-negative", "Status only. Pink 50."],
   ]],
 ];
 
 const GRADIENTS = [
-  ["positive", "--gradient-positive", "Liquidity or cashflow when the level is positive. Leftward, green 50 into light blue 50."],
+  ["positive", "--gradient-positive", "Liquidity or cashflow when the level is positive. Leftward, green 50 into light green 50."],
   ["warning", "--gradient-warning", "Same bars when the level is warning. Leftward, yellow 50 into orange 50."],
   ["negative", "--gradient-negative", "Same bars when the level is negative. Rightward, purple 50 into pink 50."],
 ];
@@ -361,10 +362,11 @@ export function DesignSystem({ onMenu = () => {} }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Summary cards</h3>
-              <p>The shell is secondary, 24px radius. The amount well is primary. Labels use typography body. The large figure is Numeric XXL. A double-click on a money amount copies it and shows a “Copied !” toast. Percentages, dates, and years do not copy.</p>
+              <p>The shell is secondary, 24px radius. The amount well is primary. Labels use typography body. The large figure is Numeric XXL. A double-click on a money amount copies it and shows a “Copied !” toast. Percentages, dates, and years do not copy. Overall balance v2 is the mobile card: the same liquidity total, with the cashflow bar as the share of income still left.</p>
             </div>
             <div className="docs-cards">
               <LiquidityCard wallets={WALLETS} />
+              <LiquidityCardV2 wallets={WALLETS} transactions={sampleTransactions()} />
               <CashflowCard transactions={sampleTransactions()} />
               <FinancialHealthCard wallets={WALLETS} transactions={sampleTransactions()} />
               <ExpenseCard transactions={sampleTransactions()} categories={CATEGORIES} />
@@ -453,7 +455,7 @@ export function DesignSystem({ onMenu = () => {} }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Add transaction</h3>
-              <p>Expense, income, and transfer each keep their own fields. Category, account, and beneficiary open as pages inside the card. After a save, the card shows Added, the transaction name, and Done.</p>
+              <p>Expense, income, and transfer each keep their own fields. On desktop, category, account, and beneficiary open as a menu on the row. Below 1024px they still open as pages inside the card. After a save, the card shows Added, the transaction name, and Done.</p>
             </div>
             <div className="docs-cards is-wide">
               <AddTransactionCardV2 wallets={WALLETS} />
