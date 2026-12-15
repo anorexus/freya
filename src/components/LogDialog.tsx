@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { categoriesFor } from "../data/categories";
 import { parseAmountInput, todayISO } from "../domain/money";
 import type { NewLine } from "../domain/types";
-import { Button } from "../../library/src/components/Button.jsx";
+import { Button as LibraryButton } from "../../library/src/components/Button.jsx";
+
+const Button = LibraryButton as (props: {
+  children?: ReactNode;
+  variant?: string;
+  className?: string;
+  type?: "button" | "submit";
+  disabled?: boolean;
+  onClick?: () => void;
+}) => ReturnType<typeof LibraryButton>;
 import { useLedger } from "../state/LedgerContext";
 
 type LineDraft = {

@@ -4,7 +4,15 @@ import { sheetUrl } from "../data/googleSheet";
 import { formatSynced } from "../domain/money";
 import { useLedger } from '../state/LedgerContext';
 import type { AppView } from '../state/LedgerContext';
-import { Button } from "../../library/src/components/Button.jsx";
+import { Button as LibraryButton } from "../../library/src/components/Button.jsx";
+
+const Button = LibraryButton as (props: {
+  children?: ReactNode;
+  variant?: string;
+  className?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+}) => ReturnType<typeof LibraryButton>;
 import { IconClock, IconDashboard, IconList, IconSearch, IconTrend } from "./Icons";
 
 const NAV: Array<{ id: AppView; label: string; icon: ReactNode }> = [
