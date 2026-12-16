@@ -641,13 +641,13 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {return;}
                   event.preventDefault();
                   const next = (index + (event.key === "ArrowRight" ? 1 : VIEWS.length - 1)) % VIEWS.length;
+                  resetChart();
                   setView(VIEWS[next].id);
                   event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
                 }}
                 onClick={() => {
+                  resetChart();
                   setView(item.id);
-                  setExpenseOn(false);
-                  setExpenseHover(false);
                 }}
               >
                 {item.label}
@@ -783,15 +783,25 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     setExpenseHover(true);
                   }}
                   onClick={() => {
-                    setExpenseOn(true);
+                    setPinned(null);
                     setHover(null);
+                    setIncomeOpen(false);
+                    setDrill(null);
+                    setPage(0);
+                    if (categoryPick) {onSelect?.(categoryPick);}
+                    setExpenseOn(true);
                     setExpenseHover(false);
                   }}
                   onKeyDown={(event) => {
                     if (event.key !== "Enter" && event.key !== " ") {return;}
                     event.preventDefault();
-                    setExpenseOn(true);
+                    setPinned(null);
                     setHover(null);
+                    setIncomeOpen(false);
+                    setDrill(null);
+                    setPage(0);
+                    if (categoryPick) {onSelect?.(categoryPick);}
+                    setExpenseOn(true);
                     setExpenseHover(false);
                   }}
                 />

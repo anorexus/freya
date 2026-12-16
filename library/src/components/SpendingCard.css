@@ -494,17 +494,6 @@
   transform: translate(-50%, -50%);
 }
 
-.spend-card.is-landscape.wealth-dist .spend-total strong.is-surplus,
-.spend-card.is-landscape.wealth-dist .spend-total strong.is-deficit,
-.spend-card.is-landscape.wealth-dist .spend-total strong.is-surplus .fy-amount,
-.spend-card.is-landscape.wealth-dist .spend-total strong.is-deficit .fy-amount {
-  font-family: var(--type-numeric-xxl-family);
-  font-weight: var(--type-numeric-xxl-weight);
-  font-size: var(--type-numeric-xxl-size);
-  line-height: var(--type-numeric-xxl-line);
-  letter-spacing: var(--type-numeric-xxl-tracking);
-}
-
 .spend-card.is-landscape .spend-total strong,
 .spend-card.is-landscape .spend-total .fy-amount {
   font-family: var(--type-numeric-l-family);
@@ -539,10 +528,8 @@
   gap: 2px;
 }
 
-.spend-total .is-surplus .fy-amount,
-.spend-total .is-deficit .fy-amount,
-.spend-card.is-landscape .spend-total .is-surplus .fy-amount,
-.spend-card.is-landscape .spend-total .is-deficit .fy-amount {
+.spend-total .spend-gap .is-surplus .fy-amount,
+.spend-total .spend-gap .is-deficit .fy-amount {
   font-family: var(--type-numeric-s-family);
   font-size: var(--type-numeric-s-size);
   font-weight: var(--type-numeric-s-weight);

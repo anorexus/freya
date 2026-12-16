@@ -47,7 +47,7 @@
 @media (width < 1024px) {
   .acct-head {
     height: auto;
-    padding: 6px 4px 6px 16px;
+    padding: 8px 4px 8px 16px;
   }
 
   .acct-head h2 {
