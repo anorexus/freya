@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-16 — Dashboard pan
+## 2026-12-16 — Dashboard pan (0.1.22)
 
 - Keep the phone dashboard from scrolling sideways. A vertical pan still scrolls the page.
 
