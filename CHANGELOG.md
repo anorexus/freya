@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Detail slide
+
+- Slide between phone tabs. Desktop still switches with no motion.
+- Restyle transaction details, and delete by sliding the button past halfway.
+- Reset the spending chart when its view changes.
+
 ## 2026-12-16 — Dashboard pan (0.1.22)
 
 - Keep the phone dashboard from scrolling sideways. A vertical pan still scrolls the page.
