@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-16 — Transaction scroll
+## 2026-12-16 — Transaction scroll (0.1.24)
 
 - Keep the transaction search fixed and scroll the month, chart, and list together.
 - Delete commits after a drag past 75%. A second tap or click cancels it.
