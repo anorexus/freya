@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-16 — Detail slide
+## 2026-12-16 — Detail slide (0.1.23)
 
 - Slide between phone tabs. Desktop still switches with no motion.
 - Restyle transaction details, and delete by sliding the button past halfway.
