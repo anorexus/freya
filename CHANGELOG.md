@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Shared month
+
+- Keep the selected month when moving between Dashboard, Transactions, Analytics, and Accounts.
+- A second tap on the current tab scrolls to the top. One tap returns that tab to its root.
+- Let a guest sign in from the profile sheet.
+
 ## 2026-12-15 — Profile slide (0.1.20)
 
 - Slide between sidebar tabs, and open a profile sheet from the dashboard on a phone.

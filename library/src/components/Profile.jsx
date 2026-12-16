@@ -1,12 +1,26 @@
 import { useId } from "react";
-import { arrowLeft, category, logout, scopeSvg, settings } from "../assets/iconography/index.js";
+import { arrowLeft, category, logout, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
+import expenseSvg from "../assets/iconography/category/variants=expense.svg?raw";
+import googleMark from "../assets/login/google.png";
 import "./Profile.css";
 
 function Icon({ svg, uid }) {
   return <span className="profile-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
-export function Profile({ user = null, onBack = () => {}, onCategory = null, onSignOut = null }) {
+/** Category circle (gradient, stroke, inner shadow) with the user glyph at 16px. */
+export function guestUserMark(uid) {
+  const glyph = [...userIcon.matchAll(/<path\b[^>]*\/>/g)].map((match) => match[0]).join("");
+  // Avatar draws the 24 viewBox at 32px, so 0.5 lands the glyph on 16px.
+  const fitted = `<g transform="translate(6 6) scale(0.5)">${glyph}</g>`;
+  return scopeSvg(expenseSvg.replace(/<path [^>]*fill="#E8E8E8"\/>/, fitted), uid);
+}
+const guestCheck = guestUserMark("guest-check");
+if (!guestCheck.includes("scale(0.5)") || !guestCheck.includes("linearGradient")) {
+  throw new Error("guest avatar keeps a 16px user glyph on the category container");
+}
+
+export function Profile({ user = null, onBack = () => {}, onCategory = null, onSignOut = null, onLogIn = null, loginDisabled = false }) {
   const uid = useId().replaceAll(":", "");
   const name = user?.name || "Profile";
   const email = user?.email || "";
@@ -29,8 +43,10 @@ export function Profile({ user = null, onBack = () => {}, onCategory = null, onS
               <span className="profile-avatar">
                 {user?.picture ? (
                   <img src={user.picture} alt="" referrerPolicy="no-referrer" />
-                ) : (
+                ) : user ? (
                   <span aria-hidden="true">{initial}</span>
+                ) : (
+                  <span className="profile-guest" aria-hidden="true" dangerouslySetInnerHTML={{ __html: guestUserMark(uid) }} />
                 )}
               </span>
               <span className="profile-id">
@@ -43,16 +59,23 @@ export function Profile({ user = null, onBack = () => {}, onCategory = null, onS
               <Icon svg={category} uid={uid} />
               Category
             </button>
-            <button type="button" className="profile-row is-settings" disabled>
+            <button type="button" className="profile-row" disabled>
               <Icon svg={settings} uid={uid} />
               Settings
             </button>
             <div className="profile-spacer" />
             <div className="profile-rule" />
-            <button type="button" className="profile-row" onClick={onSignOut ?? undefined} disabled={!onSignOut}>
-              <Icon svg={logout} uid={uid} />
-              Logout
-            </button>
+            {user ? (
+              <button type="button" className="profile-row" onClick={onSignOut ?? undefined} disabled={!onSignOut}>
+                <Icon svg={logout} uid={uid} />
+                Logout
+              </button>
+            ) : (
+              <button type="button" className="profile-login" onClick={onLogIn ?? undefined} disabled={loginDisabled || !onLogIn}>
+                <span>Login with Google</span>
+                <span className="profile-google"><img src={googleMark} alt="" width="17" height="18" /></span>
+              </button>
+            )}
           </div>
         </section>
       </div>

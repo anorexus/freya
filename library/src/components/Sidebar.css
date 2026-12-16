@@ -681,6 +681,9 @@ html[data-tab-dir] .lib-page {
 
 html[data-tab-dir] .tabbar {
   view-transition-name: freya-tabbar;
+  /* Snapshot drops backdrop-filter, so a solid fill keeps the page from showing through. */
+  background: #3a3a3c;
+  backdrop-filter: none;
 }
 
 html[data-tab-dir]::view-transition-old(root),
@@ -688,6 +691,10 @@ html[data-tab-dir]::view-transition-new(root),
 html[data-tab-dir]::view-transition-old(freya-tabbar),
 html[data-tab-dir]::view-transition-new(freya-tabbar) {
   animation: none;
+}
+
+::view-transition-group(freya-tabbar) {
+  z-index: 100;
 }
 
 html[data-tab-dir] .dash.is-dashboard,
@@ -721,6 +728,11 @@ html[data-tab-dir="back"]::view-transition-new(freya-tab) {
 @keyframes freya-tab-in-left { from { transform: translateX(-100%); } }
 
 @media (width < 1024px) {
+  /* 34px bar inset + 56px bar + 24px gap above the bar */
+  :root {
+    --scroll-pad-end: calc(34px + 56px + 24px);
+  }
+
   .side,
   .side.is-drawer,
   .side-backdrop {

@@ -199,6 +199,49 @@ const CX = 208;
 const CY = 208;
 const OUTER = 200;
 const INNER = 136;
+const HOLE = (INNER * 2) / 416;
+
+/** Shrink the center amount so it stays inside the donut hole. */
+export function fittedAmountSize(size, width, hole) {
+  if (!(hole > 0) || !(width > hole) || !(size > 0)) {return size;}
+  return Math.max(12, (size * hole) / width);
+}
+if (fittedAmountSize(20, 200, 150) !== 15 || fittedAmountSize(20, 100, 150) !== 20 || fittedAmountSize(32, 400, 100) !== 12) {
+  throw new Error("pie amount shrinks to the hole");
+}
+
+const RESET_MS = 150;
+
+export function useResetPresence(open) {
+  const [shown, setShown] = useState(false);
+  const [state, setState] = useState("closed");
+  useEffect(() => {
+    if (open) {
+      setShown(true);
+      setState("open");
+      return undefined;
+    }
+    setState("closed");
+    const timer = window.setTimeout(() => setShown(false), RESET_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+  return shown ? state : null;
+}
+
+export function fitPieAmount(pie) {
+  const strong = pie?.querySelector(".spend-total strong");
+  const amount = strong?.querySelector(".fy-amount");
+  const node = amount || strong;
+  if (!node) {return;}
+  strong.style.fontSize = "";
+  if (amount) {amount.style.fontSize = "";}
+  const size = Number.parseFloat(getComputedStyle(node).fontSize);
+  const next = fittedAmountSize(size, node.scrollWidth, pie.clientWidth * HOLE * 0.88);
+  if (next === size) {return;}
+  const fitted = `${next}px`;
+  strong.style.fontSize = fitted;
+  if (amount) {amount.style.fontSize = fitted;}
+}
 const CORNER = 4;
 
 export function ring(full, inset = 0, scale = 1) {
@@ -286,11 +329,12 @@ export function donutArcs(amounts, full = true) {
     cursor -= span + GAP;
     return { share: total > 0 ? amount / total : 0, d: wedge(start, end, shape), start, end };
   });
-  return { viewBox: shape.viewBox, origin, sweep: shape.sweep, arcs };
+  const track = wedge(origin, origin - Math.max(shape.sweep - GAP, 0.02), shape);
+  return { viewBox: shape.viewBox, origin, sweep: shape.sweep, arcs, track };
 }
 
 const wealthCheck = donutArcs([3, 1]);
-if (wealthCheck.arcs.length !== 2 || wealthCheck.arcs[0].share !== 0.75 || !wealthCheck.arcs[0].d) {
+if (wealthCheck.arcs.length !== 2 || wealthCheck.arcs[0].share !== 0.75 || !wealthCheck.arcs[0].d || !donutArcs([], false).track) {
   throw new Error("donut arcs");
 }
 
@@ -333,6 +377,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   });
   const [pinned, setPinned] = useState(null);
   const [hover, setHover] = useState(null);
+  const [expenseOn, setExpenseOn] = useState(false);
+  const [expenseHover, setExpenseHover] = useState(false);
   const tap = useTapDetails();
   const marked = pinned || (drill ? selectedSub : null) || (showFlow && selected && selected !== "all" ? selected : null);
   const active = shownName(hover, marked, tap);
@@ -361,6 +407,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     const measure = () => {
       const width = el.clientWidth;
       if (width > 0) {setPieWidth(width);}
+      fitPieAmount(el);
     };
     measure();
     const frame = requestAnimationFrame(measure);
@@ -417,6 +464,11 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const shareOf = shareLimit > 0 ? shareLimit : (incomeBase == null ? headlineIncome : pooledIncome);
   const shareCaption = shareOf > 0 ? `${formatShare(headlineExpense / shareOf)} ${shareLimit > 0 ? "from limit" : "from income"}` : "—";
   const showGap = landscape && !drill && !incomeOpen;
+  const showExpense = cashflow && (expenseOn || expenseHover);
+  const centerAmount = formatRupiah(showExpense ? expense : showGap && !hovered ? (cashflow ? headlineIncome : headlineExpense) : (hovered ? hovered.amount : total));
+  useLayoutEffect(() => {
+    fitPieAmount(pieRef.current);
+  }, [centerAmount, pieWidth]);
   const saved = income - expense;
   const rate = cashflow ? savingsRate(income, expense) : null;
   const expenseRatio = expenseRing(income, expense);
@@ -492,45 +544,20 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     if (drill && (!parentNames.split("\0").includes(drill) || selected === "all" || (drilled?.slices.length ?? 0) < 2)) {setDrill(null);}
   }, [drill, parentNames, selected]);
 
-  useEffect(() => {
-    if (!pinned) {return undefined;}
-    const close = (event) => {
-      const target = event.target;
-      if (target instanceof Element && target.closest(".spend-slice, .spend-row")) {return;}
-      setPinned(null);
-      setHover(null);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [pinned]);
+  const categoryPick = selected && selected !== "all" ? selected : null;
+  const chartPicked = Boolean(pinned || drill || incomeOpen || expenseOn || categoryPick || selectedSub);
+  const resetState = useResetPresence(chartPicked);
 
-  useEffect(() => {
-    if (!drill && !incomeOpen) {return undefined;}
-    const name = drill;
-    const close = (event) => {
-      if (event.type === "keydown") {
-        if (event.key !== "Escape") {return;}
-      } else {
-        const target = event.target;
-        if (target instanceof Element && target.closest(".spend-pie, .spend-row, .spend-grip, .tx-row")) {return;}
-      }
-      if (incomeOpen) {
-        setIncomeOpen(false);
-      } else {
-        setDrill(null);
-        if (name && selected === name) {onSelect?.(name);}
-      }
-      setPinned(null);
-      setHover(null);
-      setPage(0);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [drill, incomeOpen, onSelect, selected]);
+  function resetChart() {
+    setPinned(null);
+    setHover(null);
+    setExpenseOn(false);
+    setExpenseHover(false);
+    setIncomeOpen(false);
+    setDrill(null);
+    setPage(0);
+    if (categoryPick) {onSelect?.(categoryPick);}
+  }
 
   function reveal(name) {
     setPinned((current) => (current === name ? null : name));
@@ -545,6 +572,17 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   }
 
   function pick(name, fromGraph) {
+    setExpenseOn(false);
+    setExpenseHover(false);
+    const sameSlice = pinned === name
+      || (drill && selectedSub === name)
+      || (showFlow && selected === name)
+      || (incomeOpen && selected === name)
+      || (!drill && !showFlow && !incomeOpen && categoryPick === name);
+    if (sameSlice) {
+      resetChart();
+      return;
+    }
     if (showFlow) {
       if (fromGraph && name === "Income" && incomeSummary.slices.length > 0) {
         setIncomeOpen(true);
@@ -585,11 +623,6 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     <article
       ref={cardRef}
       className={["spend-card", landscape ? "is-landscape" : "", compact ? "is-phone" : "", compact && !detailsOpen ? "is-collapsed" : ""].filter(Boolean).join(" ")}
-      onClick={(event) => {
-        if (event.target.closest(".spend-slice, .spend-row")) {return;}
-        setPinned(null);
-        setHover(null);
-      }}
     >
       <header className="spend-head">
         {tabbed ? (
@@ -611,7 +644,11 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   setView(VIEWS[next].id);
                   event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
                 }}
-                onClick={() => setView(item.id)}
+                onClick={() => {
+                  setView(item.id);
+                  setExpenseOn(false);
+                  setExpenseHover(false);
+                }}
               >
                 {item.label}
               </Button>
@@ -623,10 +660,24 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
       </header>
       <div className="spend-inner">
         <div className="spend-body">
+          {resetState ? (
+            <Button
+              variant="secondary"
+              icon={buttonIcons.back}
+              iconOnly
+              className="spend-reset"
+              data-state={resetState}
+              aria-label="Back"
+              onClick={resetChart}
+            />
+          ) : null}
           <div
             className="spend-chart"
             onPointerLeave={(event) => {
-              if (!tap && !event.relatedTarget?.closest?.(".spend-biggest")) {setHover(null);}
+              if (!tap && !event.relatedTarget?.closest?.(".spend-biggest")) {
+                setHover(null);
+                setExpenseHover(false);
+              }
             }}
           >
             <div className="spend-pie" ref={pieRef}>
@@ -680,13 +731,15 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                     fill={`url(#spend-fill-${uid}-${id})`}
                     stroke={`url(#spend-stroke-${uid}-${id})`}
                     strokeWidth="1"
-                    opacity={active && active !== slice.name ? 0.35 : 1}
+                    opacity={showExpense || (active && active !== slice.name) ? 0.35 : 1}
                     role="button"
                     tabIndex={0}
                     aria-pressed={pinned === slice.name || (Boolean(drill) && selectedSub === slice.name) || (showFlow && selected === slice.name)}
                     aria-label={`${slice.name}, ${formatShare(slice.share)}`}
                     onPointerEnter={() => {
-                      if (!tap) {setHover(slice.name);}
+                      if (tap || expenseOn) {return;}
+                      setExpenseHover(false);
+                      setHover(slice.name);
                     }}
                     onClick={() => pick(slice.name, true)}
                     onKeyDown={(event) => {
@@ -720,25 +773,49 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                   stroke={`url(#spend-expense-stroke-${uid})`}
                   strokeWidth="1"
                   fillRule={expenseRatio >= 1 ? "evenodd" : undefined}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={expenseOn}
+                  aria-label={`Expenses, ${formatRupiah(expense)}, ${income > 0 ? formatShare(expense / income) : formatShare(expenseRatio)} of income`}
+                  onPointerEnter={() => {
+                    if (tap || expenseOn) {return;}
+                    setHover(null);
+                    setExpenseHover(true);
+                  }}
+                  onClick={() => {
+                    setExpenseOn(true);
+                    setHover(null);
+                    setExpenseHover(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") {return;}
+                    event.preventDefault();
+                    setExpenseOn(true);
+                    setHover(null);
+                    setExpenseHover(false);
+                  }}
                 />
               ) : null}
             </svg>
             <p className="spend-total">
               <strong>
                 <CopyAmount odometer intro>
-                  {formatRupiah(showGap && !hovered ? (cashflow ? headlineIncome : headlineExpense) : (hovered ? hovered.amount : total))}
+                  {centerAmount}
                 </CopyAmount>
               </strong>
-              <span>
-                {hovered ? (
+              <span className={showGap && !compact && cashflow && !showExpense && !hovered ? "spend-gap" : undefined}>
+                {showExpense ? `Expenses ${income > 0 ? formatShare(expense / income) : formatShare(expenseRatio)} of income` : hovered ? (
                   cashflow && hovered.name === "Income"
                     ? (rate < 0 ? "Overspent" : `${formatShare(rate)} income left`)
-                    : `${hovered.name} ${formatShare(cashflow && income > 0 ? hovered.amount / income : hovered.share)}${cashflow && income > 0 ? " of income" : ""}`
+                    : `${hovered.name} ${formatShare(cashflow && income > 0 ? hovered.amount / income : hovered.share)}${cashflow && income > 0 ? " of income" : incomeOpen ? " of income" : " of expenses"}`
                 ) : showGap && !compact && cashflow ? (
-                  <span className={saved < 0 ? "is-deficit" : "is-surplus"}>
-                    <CopyAmount>{formatSignedRupiah(saved)}</CopyAmount>
-                  </span>
-                ) : showGap && !compact ? shareCaption : month}
+                  <>
+                    <span className={saved < 0 ? "is-deficit" : "is-surplus"}>
+                      <CopyAmount>{formatSignedRupiah(saved)}</CopyAmount>
+                      {saved < 0 ? "Deficit" : "Surplus"}
+                    </span>
+                  </>
+                ) : showGap && !compact ? shareCaption : (cashflow || incomeOpen ? "Total income" : "Total expense")}
               </span>
             </p>
             </div>

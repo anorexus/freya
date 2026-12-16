@@ -12,6 +12,7 @@ import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./Trans
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { subcategoryName } from "../expense.js";
 import { inLabeledMonth, labeledPeriod, useHolidayYears } from "../period.js";
+import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { categoryMark, categoryPaint, TransactionListCard } from "./TransactionListCard.jsx";
@@ -197,8 +198,7 @@ export function Transactions({
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
-  const [monthOffset, setMonthOffset] = useState(0);
-  const [monthChosen, setMonthChosen] = useState(false);
+  const { offset: monthOffset } = useViewMonth();
   const [logOpen, setLogOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [editDraft, setEditDraft] = useState(null);
@@ -216,6 +216,14 @@ export function Transactions({
     window.addEventListener("freya-add-transaction", onAdd);
     return () => window.removeEventListener("freya-add-transaction", onAdd);
   }, [loggedIn, onLogIn]);
+  useEffect(() => {
+    function onRoot(event) {
+      if (event.detail !== "transactions") {return;}
+      setDetail(null);
+    }
+    window.addEventListener("freya-tab-root", onRoot);
+    return () => window.removeEventListener("freya-tab-root", onRoot);
+  }, []);
   const [query, setQuery] = useState("");
   const [walletId, setWalletId] = useState(initialWallet);
   useEffect(() => {
@@ -231,10 +239,9 @@ export function Transactions({
     [transactionsProp, now.getFullYear(), now.getMonth(), now.getDate()],
   );
   useEffect(() => {
-    if (monthChosen || transactionsProp === undefined) {return;}
-    const offset = monthOffsetFor(transactionsProp, now, startDay);
-    if (offset !== 0) {setMonthOffset(offset);}
-  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth(), startDay]);
+    if (transactionsProp === undefined) {return;}
+    adoptMonth(monthOffsetFor(transactionsProp, now, startDay));
+  }, [transactionsProp, now.getFullYear(), now.getMonth(), startDay]);
   const wallets = walletsProp ?? WALLETS;
   const months = transactionMonthSpan(transactions, now, startDay);
   const { start: rangeStart, end: rangeEnd, asOf: today } = labeledPeriod(now, monthOffset, startDay);
@@ -286,13 +293,13 @@ export function Transactions({
         <div className="dash-period">
           <div className="dash-period-main">
             <span className="dash-prev">
-              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.max(months.min, offset - 1)); }} />
+              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
             </span>
             <div className="dash-period-copy">
               <p className="dash-month">{formatMonth(view)}</p>
               <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
             </div>
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.min(months.max, offset + 1)); }} />
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>

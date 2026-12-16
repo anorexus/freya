@@ -9,6 +9,7 @@ import wordmarkNav from "../assets/nav/wordmark-nav.svg";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
+import { adoptMonth, chooseMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
@@ -20,7 +21,7 @@ import { SpendingCard } from "./SpendingCard.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
 import { LiquidityCardV2 } from "./LiquidityCardV2.jsx";
 import { Notification } from "./Notification.jsx";
-import { Profile } from "./Profile.jsx";
+import { Profile, guestUserMark } from "./Profile.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import "./Dashboard.css";
@@ -89,8 +90,7 @@ export function Dashboard({
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
-  const [monthOffset, setMonthOffset] = useState(0);
-  const [monthChosen, setMonthChosen] = useState(false);
+  const { offset: monthOffset } = useViewMonth();
   const skipPillReplay = useRef(true);
   useEffect(() => {
     if (skipPillReplay.current) {
@@ -128,10 +128,9 @@ export function Dashboard({
   const startDay = monthStartDay();
   const transactions = transactionsProp ?? sampleTransactions(now);
   useEffect(() => {
-    if (monthChosen || transactionsProp === undefined) {return;}
-    const offset = monthOffsetFor(transactionsProp, now, startDay);
-    if (offset !== 0) {setMonthOffset(offset);}
-  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth(), startDay]);
+    if (transactionsProp === undefined) {return;}
+    adoptMonth(monthOffsetFor(transactionsProp, now, startDay));
+  }, [transactionsProp, now.getFullYear(), now.getMonth(), startDay]);
   const wallets = walletsProp ?? WALLETS;
   const canFilter = transactions.some((row) => row.wallet_id);
   const visible = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
@@ -165,6 +164,18 @@ export function Dashboard({
       }, 450);
     }
   }
+  const profileLive = useRef(false);
+  profileLive.current = profileOpen || profileDir === "forward" || profileDir === "back";
+  const showProfileRef = useRef(showProfile);
+  showProfileRef.current = showProfile;
+  useEffect(() => {
+    function onRoot(event) {
+      if (event.detail !== "dashboard" || !profileLive.current) {return;}
+      showProfileRef.current(false);
+    }
+    window.addEventListener("freya-tab-root", onRoot);
+    return () => window.removeEventListener("freya-tab-root", onRoot);
+  }, []);
   const profileShown = profileOpen || profileDir === "back";
   return (
     <div className="dash-stage" data-dir={profileDir || undefined}>
@@ -188,8 +199,10 @@ export function Dashboard({
         >
           {user?.picture ? (
             <img src={user.picture} alt="" referrerPolicy="no-referrer" />
+          ) : user ? (
+            <span aria-hidden="true">{(user.name || user.email || "?").slice(0, 1)}</span>
           ) : (
-            <span aria-hidden="true">{(user?.name || user?.email || "?").slice(0, 1)}</span>
+            <span className="dash-guest" aria-hidden="true" dangerouslySetInnerHTML={{ __html: guestUserMark(iconUid) }} />
           )}
         </button>
         <div className="dash-actions">
@@ -212,13 +225,13 @@ export function Dashboard({
         <div className="dash-period">
           <div className="dash-period-main">
             <span className="dash-prev">
-              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.max(months.min, offset - 1)); }} />
+              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
             </span>
             <div className="dash-period-copy">
               <p className="dash-month">{formatMonth(view)}</p>
               <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
             </div>
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.min(months.max, offset + 1)); }} />
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>
@@ -245,7 +258,7 @@ export function Dashboard({
           <TrendCardV3 transactions={visible} today={now} focus={today} />
         </section>
         <section className="dash-span" aria-label="Calendar">
-          <CalendarCard transactions={visible} today={now} focus={today} onToday={() => { setMonthChosen(true); setMonthOffset(Math.min(0, months.max)); }} />
+          <CalendarCard transactions={visible} today={now} focus={today} onToday={() => chooseMonth(Math.min(0, months.max))} />
         </section>
         <section className="dash-grid is-trends" aria-label="Trends">
           <CashflowCardV2 transactions={visible} today={now} focus={today} />
@@ -290,6 +303,8 @@ export function Dashboard({
         onBack={() => showProfile(false)}
         onCategory={onCategory ? () => showProfile(false, onCategory) : null}
         onSignOut={onSignOut}
+        onLogIn={onLogIn}
+        loginDisabled={syncDisabled}
       />
     ) : null}
     </div>

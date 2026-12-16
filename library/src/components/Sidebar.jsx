@@ -38,6 +38,32 @@ const TABS = [
 ];
 
 const TAB_ORDER = TABS.filter((item) => item.id !== "add").map((item) => item.id);
+const TAB_TAP_MS = 400;
+
+/** Second tap on the current tab scrolls; a single tap returns to that tab's root. */
+export function tabGesture(previous, id, now, page) {
+  const again = previous?.id === id && now - previous.at < TAB_TAP_MS;
+  if (id !== page) {return "go";}
+  return again ? "top" : "root";
+}
+
+if (
+  tabGesture({ id: "dashboard", at: 0 }, "dashboard", 200, "dashboard") !== "top"
+  || tabGesture({ id: "dashboard", at: 0 }, "dashboard", 500, "dashboard") !== "root"
+  || tabGesture({ id: "accounts", at: 0 }, "accounts", 100, "dashboard") !== "go"
+) {
+  throw new Error("tab tap: double tap scrolls, a later tap returns home, another tab navigates");
+}
+
+function scrollActivePage() {
+  const root = document.querySelector(".lib-page");
+  const main = root?.querySelector("main.dash, main.docs");
+  if (!main) {return;}
+  const inner = main.querySelector(":scope > .dash-content, :scope > .docs-body");
+  const scroller = inner && getComputedStyle(main).overflowY === "hidden" ? inner : main;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scroller.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+}
 
 export function slideTabs(from, to, apply) {
   const start = TAB_ORDER.indexOf(from);
@@ -74,6 +100,31 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
   const [menuOpen, setMenuOpen] = useState(false);
   const accountRef = useRef(null);
   const searchRef = useRef(null);
+  const lastTab = useRef(null);
+  const tabWait = useRef(0);
+
+  useEffect(() => () => window.clearTimeout(tabWait.current), []);
+
+  function onTab(id) {
+    const now = Date.now();
+    const action = tabGesture(lastTab.current, id, now, page);
+    lastTab.current = { id, at: now };
+    if (action === "go") {
+      window.clearTimeout(tabWait.current);
+      onNavigate(id);
+      return;
+    }
+    if (action === "top") {
+      window.clearTimeout(tabWait.current);
+      window.dispatchEvent(new CustomEvent("freya-tab-root", { detail: id }));
+      scrollActivePage();
+      return;
+    }
+    window.clearTimeout(tabWait.current);
+    tabWait.current = window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("freya-tab-root", { detail: id }));
+    }, 280);
+  }
   const items = NAV.filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => {
@@ -282,7 +333,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
             className={item.id === page ? "is-active" : undefined}
             aria-current={item.id === page ? "page" : undefined}
             aria-label={item.label}
-            onClick={() => onNavigate(item.id)}
+            onClick={() => onTab(item.id)}
           >
             <Icon svg={item.icon} />
           </button>

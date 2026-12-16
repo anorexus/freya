@@ -4,6 +4,7 @@ import { category as analyticsIcon, scopeSvg } from "../assets/iconography/index
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { labeledPeriod, useHolidayYears } from "../period.js";
+import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
@@ -46,8 +47,7 @@ export function Analytics({
 }) {
   const iconUid = useId().replaceAll(":", "");
   useHolidayYears();
-  const [monthOffset, setMonthOffset] = useState(0);
-  const [monthChosen, setMonthChosen] = useState(false);
+  const { offset: monthOffset } = useViewMonth();
   const [logOpen, setLogOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [walletId, setWalletId] = useState("all");
@@ -58,10 +58,9 @@ export function Analytics({
     [transactionsProp, now.getFullYear(), now.getMonth(), now.getDate()],
   );
   useEffect(() => {
-    if (monthChosen || transactionsProp === undefined) {return;}
-    const offset = monthOffsetFor(transactionsProp, now, startDay);
-    if (offset !== 0) {setMonthOffset(offset);}
-  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth(), startDay]);
+    if (transactionsProp === undefined) {return;}
+    adoptMonth(monthOffsetFor(transactionsProp, now, startDay));
+  }, [transactionsProp, now.getFullYear(), now.getMonth(), startDay]);
   useEffect(() => {
     function onAdd() {
       if (!loggedIn && onLogIn) {
@@ -103,13 +102,13 @@ export function Analytics({
         <div className="dash-period">
           <div className="dash-period-main">
             <span className="dash-prev">
-              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.max(months.min, offset - 1)); }} />
+              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
             </span>
             <div className="dash-period-copy">
               <p className="dash-month">{formatMonth(view)}</p>
               <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
             </div>
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.min(months.max, offset + 1)); }} />
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>

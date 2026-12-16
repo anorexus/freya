@@ -23,6 +23,7 @@ import {
   addOutline as addOutlineIcon,
   search as searchIcon,
   searchBasic as searchBasicIcon,
+  back as backIcon,
 } from "../assets/iconography/index.js";
 import { accountMarkSvg } from "./accountMark.js";
 import bcaMark from "../assets/wallets/bca.svg";
@@ -234,4 +235,5 @@ export const buttonIcons = {
   addOutline: addOutlineIcon,
   search: searchIcon,
   searchBasic: searchBasicIcon,
+  back: backIcon,
 };

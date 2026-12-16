@@ -1,12 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { formatShare } from "../expense.js";
-import { formatRupiah } from "../money.js";
+import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { utcDay } from "../period.js";
 import { formatCompactRupiah } from "../trend.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
-import { annulus, donutArcs, gaugeTip, PIE_DRAW_MS, ring, wedge } from "./SpendingCard.jsx";
+import { annulus, donutArcs, fitPieAmount, gaugeTip, PIE_DRAW_MS, ring, useResetPresence, wedge } from "./SpendingCard.jsx";
 import "./SpendingCard.css";
 import "./TransactionListCard.css";
 
@@ -55,6 +55,19 @@ function debtSlices(accounts, transactions, categories, through) {
     : cards;
   return rows.sort((a, b) => b.balance - a.balance);
 }
+
+/** Debt ring fills up to liquidity. Past that, net worth is negative and the ring stays empty. */
+function debtArcSweep(liquidity, debt, full) {
+  const max = full ? Math.PI * 2 : Math.PI;
+  if (debt > liquidity || liquidity <= 0 || debt <= 0) {return 0;}
+  return (debt / liquidity) * max;
+}
+
+const debtArcCheck = debtArcSweep(100, 40, true) > 0
+  && debtArcSweep(100, 100, true) === Math.PI * 2
+  && debtArcSweep(100, 140, true) === 0
+  && debtArcSweep(0, 10, true) === 0;
+if (!debtArcCheck) {throw new Error("debt arc");}
 
 const debtCheck = debtSlices(
   [{ id: "card", name: "Card", type: "Credit", balance: -40, color: "#111" }, { id: "cash", type: "Cash", balance: 100 }],
@@ -106,9 +119,8 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
   const debtShape = { cx: 208, cy: shape.cy, outer: 200, inner: Math.max(1, 200 - band) };
   const liquidity = accounts.reduce((sum, account) => sum + (account.balance > 0 ? account.balance : 0), 0);
   const debt = owed.reduce((sum, account) => sum + account.balance, 0);
-  const ratio = liquidity > 0 ? Math.min(1, debt / liquidity) : (debt > 0 ? 1 : 0);
   const arcStart = compact ? Math.PI : Math.PI / 2;
-  const arcSweep = ratio * (compact ? Math.PI : Math.PI * 2);
+  const arcSweep = debtArcSweep(liquidity, debt, !compact);
   paintGauge.current = () => {
     const svg = pieRef.current?.querySelector("svg");
     if (!svg) {return;}
@@ -121,7 +133,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
         node.setAttribute("d", "");
         return;
       }
-      if (node.dataset.debt === "1" && !compact && progress >= 1 && ratio >= 1) {
+      if (node.dataset.debt === "1" && !compact && progress >= 1 && arcSweep >= Math.PI * 2) {
         node.setAttribute("d", annulus(debtShape));
         return;
       }
@@ -134,6 +146,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
     const measure = () => {
       const width = el.clientWidth;
       if (width > 0) {setPieWidth(width);}
+      fitPieAmount(el);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -169,20 +182,36 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
   }, [gaugeKey, reduceMotion]);
   const [hover, setHover] = useState(null);
   const [pinned, setPinned] = useState(null);
-  useEffect(() => {
-    const close = (event) => {
-      const target = event.target;
-      const inside = target instanceof Element
-        && cardRef.current?.contains(target)
-        && target.closest(".spend-slice, .spend-row, .tx-row");
-      if (inside) {return;}
-      setPinned(null);
-      setHover(null);
-    };
-    document.addEventListener("pointerdown", close, true);
-    return () => document.removeEventListener("pointerdown", close, true);
-  }, [pinned]);
-  const shown = arcs.find((arc) => arc.id === hover) ?? legend.find((arc) => arc.id === pinned) ?? null;
+  const [netOn, setNetOn] = useState(false);
+  function resetChart() {
+    setPinned(null);
+    setHover(null);
+    setNetOn(false);
+  }
+  function showNetWorth() {
+    setPinned(null);
+    setHover(null);
+    setNetOn(true);
+  }
+  const resetState = useResetPresence(Boolean(pinned || netOn));
+  const shown = netOn
+    ? null
+    : pinned
+      ? (legend.find((arc) => arc.id === pinned) ?? null)
+      : (arcs.find((arc) => arc.id === hover) ?? null);
+  const netWorth = liquidity - debt;
+  const debtShare = liquidity > 0 ? debt / liquidity : (debt > 0 ? 1 : 0);
+  const worthDate = through instanceof Date ? through : through ? new Date(through) : new Date();
+  const worthNow = new Date();
+  const worthLabel = worthDate.getFullYear() === worthNow.getFullYear() && worthDate.getMonth() === worthNow.getMonth()
+    ? "Net worth this month"
+    : `Net worth ${worthDate.toLocaleDateString("en-GB", { month: "long" })}`;
+  const centerAmount = netOn
+    ? formatSignedRupiah(netWorth)
+    : formatRupiah(shown ? shown.balance : (net ? debt : total));
+  useLayoutEffect(() => {
+    fitPieAmount(pieRef.current);
+  }, [centerAmount, pieWidth]);
   const lead = slices[0] ?? null;
   const leadMark = lead ? accountMarkSvg(lead.icon, lead.id, `${uid}-lead`) : "";
 
@@ -191,11 +220,6 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
       ref={cardRef}
       className={["spend-card is-landscape wealth-dist", compact ? "is-phone" : "", compact && !detailsOpen ? "is-collapsed" : ""].filter(Boolean).join(" ")}
       onPointerLeave={() => setHover(null)}
-      onPointerDown={(event) => {
-        if (event.target.closest(".spend-slice, .spend-row, .tx-row")) {return;}
-        setPinned(null);
-        setHover(null);
-      }}
     >
       <header className="spend-head">
         <div className="spend-tabs" role="tablist" aria-label="Wealth view" ref={tabsRef}>
@@ -215,12 +239,14 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
                 setView(VIEWS[next].id);
                 setPinned(null);
                 setHover(null);
+                setNetOn(false);
                 event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
               }}
               onClick={() => {
                 setView(item.id);
                 setPinned(null);
                 setHover(null);
+                setNetOn(false);
               }}
             >
               {item.label}
@@ -230,19 +256,31 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
       </header>
       <div className="spend-inner">
         <div className="spend-body">
+          {resetState ? (
+            <Button
+              variant="secondary"
+              icon={buttonIcons.back}
+              iconOnly
+              className="spend-reset"
+              data-state={resetState}
+              aria-label="Back"
+              onClick={resetChart}
+            />
+          ) : null}
           <div className="spend-chart">
             <div className="spend-pie" ref={pieRef}>
               <svg viewBox={donut.viewBox} role="img" aria-label={net ? `Net worth, debt ${formatRupiah(debt)} of ${formatRupiah(liquidity)} liquidity` : `Total liquidity, ${formatRupiah(total)}`}>
                 <defs>
                   {arcs.map((slice) => {
                     const gid = sliceId(slice.id);
+                    const fade = donut.sweep > 4 ? 416 : 208;
                     return (
                       <g key={slice.id}>
-                        <linearGradient id={`wealth-fill-${uid}-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="416">
+                        <linearGradient id={`wealth-fill-${uid}-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={fade}>
                           <stop offset="0" stopColor={slice.color} stopOpacity="0.48" />
                           <stop offset="1" stopColor={slice.color} stopOpacity="0.08" />
                         </linearGradient>
-                        <linearGradient id={`wealth-stroke-${uid}-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="416">
+                        <linearGradient id={`wealth-stroke-${uid}-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={fade}>
                           <stop offset="0" stopColor={slice.color} stopOpacity="0.04" />
                           <stop offset="1" stopColor={slice.color} stopOpacity="0.72" />
                         </linearGradient>
@@ -251,11 +289,11 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
                   })}
                   {net && band > 0 ? (
                     <g>
-                      <linearGradient id={`wealth-debt-fill-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="416">
+                      <linearGradient id={`wealth-debt-fill-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={donut.sweep > 4 ? 416 : 208}>
                         <stop offset="0" stopColor={DEBT_ARC} stopOpacity="0.48" />
                         <stop offset="1" stopColor={DEBT_ARC} stopOpacity="0.08" />
                       </linearGradient>
-                      <linearGradient id={`wealth-debt-stroke-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="416">
+                      <linearGradient id={`wealth-debt-stroke-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={donut.sweep > 4 ? 416 : 208}>
                         <stop offset="0" stopColor={DEBT_ARC} stopOpacity="0.04" />
                         <stop offset="1" stopColor={DEBT_ARC} stopOpacity="0.72" />
                       </linearGradient>
@@ -263,7 +301,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
                   ) : null}
                 </defs>
                 {arcs.length === 0 ? (
-                  <circle className="wealth-track" cx="208" cy="208" r="168" strokeWidth="64" />
+                  <path className="wealth-track" d={donut.track} />
                 ) : null}
                 {arcs.map((slice) => (
                   slice.d ? (
@@ -279,15 +317,35 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
                       fill={`url(#wealth-fill-${uid}-${sliceId(slice.id)})`}
                       stroke={`url(#wealth-stroke-${uid}-${sliceId(slice.id)})`}
                       strokeWidth="1"
-                      opacity={shown && shown.id !== slice.id ? 0.35 : 1}
-                      onPointerEnter={() => setHover(slice.id)}
+                      opacity={netOn || (shown && shown.id !== slice.id) ? 0.35 : 1}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={pinned === slice.id}
+                      aria-label={`${slice.name}, ${formatShare(slice.share)}`}
+                      onPointerEnter={() => {
+                        if (!pinned && !netOn) {setHover(slice.id);}
+                      }}
+                      onClick={() => {
+                        setNetOn(false);
+                        if (pinned === slice.id) {resetChart(); return;}
+                        setPinned(slice.id);
+                        setHover(null);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter" && event.key !== " ") {return;}
+                        event.preventDefault();
+                        setNetOn(false);
+                        if (pinned === slice.id) {resetChart(); return;}
+                        setPinned(slice.id);
+                        setHover(null);
+                      }}
                     />
                   ) : null
                 ))}
                 {net && band > 0 && (liquidity > 0 || debt > 0) ? (
                   <circle className="spend-expense-track" cx="208" cy="208" r={200 - band / 2} strokeWidth={band} />
                 ) : null}
-                {net && band > 0 && ratio > 0 ? (
+                {net && band > 0 && arcSweep > 0 ? (
                   <path
                     className="spend-expense-ring"
                     data-gauge=""
@@ -300,12 +358,24 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
                     fill={`url(#wealth-debt-fill-${uid})`}
                     stroke={`url(#wealth-debt-stroke-${uid})`}
                     strokeWidth="1"
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={netOn}
+                    aria-label={`Net worth, ${formatSignedRupiah(netWorth)}`}
+                    onClick={showNetWorth}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter" && event.key !== " ") {return;}
+                      event.preventDefault();
+                      showNetWorth();
+                    }}
                   />
                 ) : null}
               </svg>
               <p className="spend-total">
-                <strong><CopyAmount odometer intro>{formatRupiah(shown ? shown.balance : (net ? debt : total))}</CopyAmount></strong>
-                <span>{shown ? `${shown.name} ${formatShare(shown.share)}` : (net ? "Total debt" : "Total liquidity")}</span>
+                <strong className={netOn ? (netWorth < 0 ? "is-deficit" : "is-surplus") : undefined}><CopyAmount odometer intro>{centerAmount}</CopyAmount></strong>
+                <span>
+                  {netOn ? worthLabel : shown ? `${shown.name} ${formatShare(shown.share)}` : net ? `${formatShare(debtShare)} from available liquidity` : "Total liquidity"}
+                </span>
               </p>
             </div>
           </div>
