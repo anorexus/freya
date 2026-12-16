@@ -92,6 +92,17 @@
   min-width: 0;
 }
 
+.tx-mark-wrap {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-self: center;
+}
+
+.tx-person.is-badge {
+  display: none;
+}
+
 .tx-mark {
   --mark: var(--tx);
   display: flex;
@@ -356,7 +367,60 @@
     gap: 8px;
     height: auto;
     min-height: 0;
-    padding: 8px 4px 8px 16px;
+    padding: 8px 16px;
+  }
+
+  .tx-card .tx-row:active {
+    background: var(--background-primary);
+  }
+
+  .tx-card .tx-row {
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .tx-card .tx-main {
+    align-items: center;
+    gap: 12px;
+  }
+
+  .tx-card .tx-mark {
+    padding: 10px;
+  }
+
+  .tx-card .tx-mark svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .tx-card .tx-person.is-badge {
+    display: flex;
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 16px;
+    height: 16px;
+    padding: 2px;
+    border: 1.5px solid var(--background-primary);
+    border-radius: 11px;
+    background: var(--typography-title);
+    color: var(--background-primary);
+  }
+
+  .tx-card .tx-person.is-badge svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .tx-card .tx-beneficiary,
+  .tx-card .tx-date,
+  .tx-card .tx-meta > .tx-dot {
+    display: none;
+  }
+
+  .tx-card .tx-meta:not(:has(.tx-note)) {
+    display: none;
   }
 
   .tx-day h2,

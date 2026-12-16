@@ -248,7 +248,6 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const fadeId = `${areaId}-fade`;
   const maskId = `${areaId}-mask`;
   const strokeId = `${areaId}-stroke`;
-  const glowId = `${areaId}-glow`;
 
   useLayoutEffect(() => {
     const node = plotRef.current;
@@ -416,16 +415,13 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                   <mask id={maskId} maskContentUnits="objectBoundingBox">
                     <rect width="1" height="1" fill={`url(#${fadeId})`} />
                   </mask>
-                  <filter id={glowId} x="-20%" y="-80%" width="140%" height="260%" colorInterpolationFilters="sRGB">
-                    <feDropShadow dx="0" dy="-1" stdDeviation="2" floodColor={line} floodOpacity="0.35" />
-                  </filter>
                   <linearGradient id={strokeId} x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor={line} stopOpacity="0.4" />
                     <stop offset="100%" stopColor={line} stopOpacity="1" />
                   </linearGradient>
                 </defs>
                 <path className="st4-area" d={area} fill={`url(#${dotId})`} mask={`url(#${maskId})`} />
-                <path className="st4-stroke" d={stroke} stroke={`url(#${strokeId})`} filter={`url(#${glowId})`} />
+                <path className="st4-stroke" d={stroke} stroke={`url(#${strokeId})`} />
               </svg>
               {active && activeCoord ? (
                 <>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Transaction scroll
+
+- Keep the transaction search fixed and scroll the month, chart, and list together.
+- Delete commits after a drag past 75%. A second tap or click cancels it.
+- Mark a row that has a beneficiary, and drop the glow on the trend line.
+
 ## 2026-12-16 — Detail slide (0.1.23)
 
 - Slide between phone tabs. Desktop still switches with no motion.

@@ -290,43 +290,6 @@ export function Transactions({
         </div>
       </header>
       <div className="dash-content">
-        <div className="dash-period">
-          <div className="dash-period-main">
-            <span className="dash-prev">
-              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
-            </span>
-            <div className="dash-period-copy">
-              <p className="dash-month">{formatMonth(view)}</p>
-              <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
-            </div>
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
-          </div>
-          <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
-        </div>
-        <SpendingCardLandscape
-          transactions={inWallet}
-          incomeBase={walletId === "all" ? null : transactions}
-          shareLimit={cardLimitOf(wallets.find((wallet) => wallet.id === walletId))}
-          categories={categories}
-          wallets={wallets}
-          today={today}
-          startDay={startDay}
-          transferIn={walletId !== "all"}
-          selected={categoryId}
-          selectedSub={subId}
-          onOpen={setDetail}
-          onSelect={(name, subcategory) => {
-            if (subcategory) {
-              setSubId((current) => (current === name ? null : name));
-              setSort("highest");
-              return;
-            }
-            const next = categoryId === name ? "all" : name;
-            setCategoryId(next);
-            setSubId(null);
-            setSort(next === "all" ? "newest" : "highest");
-          }}
-        />
         <div className="tx-filters">
           <label className="tx-search">
             <span className="tx-search-icon" dangerouslySetInnerHTML={{ __html: searchIcon }} />
@@ -375,7 +338,46 @@ export function Transactions({
             <WalletDropdown className="tx-filter" wallets={filterWallets} value={walletId} onChange={setWalletId} emptyLabel="Accounts" />
           </div>
         </div>
+        <div className="tx-mainscroll">
+        <div className="dash-period">
+          <div className="dash-period-main">
+            <span className="dash-prev">
+              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
+            </span>
+            <div className="dash-period-copy">
+              <p className="dash-month">{formatMonth(view)}</p>
+              <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
+            </div>
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
+          </div>
+          <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
+        </div>
+        <SpendingCardLandscape
+          transactions={inWallet}
+          incomeBase={walletId === "all" ? null : transactions}
+          shareLimit={cardLimitOf(wallets.find((wallet) => wallet.id === walletId))}
+          categories={categories}
+          wallets={wallets}
+          today={today}
+          startDay={startDay}
+          transferIn={walletId !== "all"}
+          selected={categoryId}
+          selectedSub={subId}
+          onOpen={setDetail}
+          onSelect={(name, subcategory) => {
+            if (subcategory) {
+              setSubId((current) => (current === name ? null : name));
+              setSort("highest");
+              return;
+            }
+            const next = categoryId === name ? "all" : name;
+            setCategoryId(next);
+            setSubId(null);
+            setSort(next === "all" ? "newest" : "highest");
+          }}
+        />
         <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} startDay={startDay} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />
+        </div>
       </div>
       <AddTransactionCardV2 key={formKey} open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={(draft) => onSave?.(draft)} />
       <TransactionDetails

@@ -58,10 +58,17 @@ function PersonMark({ empty = false }) {
 }
 
 function slideCommit(dx, max) {
-  return max > 0 && dx / max >= 0.5;
+  return max > 0 && dx / max >= 0.75;
 }
-if (slideCommit(49, 100) || !slideCommit(50, 100) || slideCommit(10, 0)) {
-  throw new Error("slide commits at the nearer stop");
+
+function slideAgainHint(mobile) {
+  return mobile ? "Tap twice to cancel" : "Click twice to cancel";
+}
+if (slideAgainHint(true) !== "Tap twice to cancel" || slideAgainHint(false) !== "Click twice to cancel") {
+  throw new Error("second hint follows the viewport");
+}
+if (slideCommit(74, 100) || !slideCommit(75, 100) || slideCommit(10, 0)) {
+  throw new Error("slide commits once the drag passes 75%");
 }
 
 function formatDate(date) {
@@ -136,17 +143,41 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   const trackRef = useRef(null);
+  const dragged = useRef(false);
+  const lastTap = useRef(0);
+  const canceling = useRef(false);
   onCloseRef.current = onClose;
   const held = useRef(row);
   if (row) {held.current = row;}
   const [present, setPresent] = useState(Boolean(row));
   const [slide, setSlide] = useState(false);
+  const [phase, setPhase] = useState(0);
+  const [parked, setParked] = useState(true);
   if (row && !present) {setPresent(true);}
   const slideRow = useRef(row?.transaction_id);
   if (row && slideRow.current !== row.transaction_id) {
     slideRow.current = row.transaction_id;
     if (slide) {setSlide(false);}
   }
+
+  useEffect(() => {
+    if (!slide) {
+      setPhase(0);
+      setParked(true);
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setParked(false);
+      setPhase((current) => (current + 1) % 2);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [slide]);
+
+  useEffect(() => {
+    if (!slide) {return undefined;}
+    const timer = window.setTimeout(() => setParked(true), 450);
+    return () => window.clearTimeout(timer);
+  }, [phase, slide]);
 
   useEffect(() => {
     if (preview || row || !present) {return undefined;}
@@ -185,6 +216,21 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const people = peopleNames(view.beneficiary);
   const total = shownTotal(view, receipt);
   const skus = receipt.length > 1 ? receipt : [];
+
+  const again = slideAgainHint(window.matchMedia("(width < 1024px)").matches);
+  const hint = phase === 0 ? "Slide to delete" : again;
+  function lineClass(index) {
+    if (phase === index) {return "at2-slide-line is-on";}
+    return parked ? "at2-slide-line is-next" : "at2-slide-line is-out";
+  }
+
+  function cancelSlide() {
+    canceling.current = true;
+    trackRef.current?.style.removeProperty("--dx");
+    trackRef.current?.style.removeProperty("--slide");
+    setSlide(false);
+    window.setTimeout(() => { canceling.current = false; }, 500);
+  }
 
   const section = (
       <section
@@ -347,26 +393,62 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             ) : null}
           </div>
           <div className="at2-detail-dock">
-          <div className={slide ? "at2-footer at2-detail-actions is-slide" : "at2-footer at2-detail-actions"} ref={(node) => { trackRef.current = node; }}>
+          <div
+            className={slide ? "at2-footer at2-detail-actions is-slide" : "at2-footer at2-detail-actions"}
+            ref={(node) => { trackRef.current = node; }}
+            onPointerDown={(event) => {
+              if (!slide) {return;}
+              dragged.current = false;
+              if (Date.now() - lastTap.current < 400) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            }}
+            onDoubleClick={(event) => {
+              if (!slide || dragged.current) {return;}
+              event.preventDefault();
+              event.stopPropagation();
+              cancelSlide();
+            }}
+            onPointerUp={(event) => {
+              if (!slide || dragged.current) {return;}
+              const now = Date.now();
+              if (now - lastTap.current < 400) {
+                event.preventDefault();
+                event.stopPropagation();
+                lastTap.current = 0;
+                cancelSlide();
+                return;
+              }
+              lastTap.current = now;
+            }}
+          >
+            {slide ? <span className="at2-slide-fill" aria-hidden="true" /> : null}
+            {slide ? <span className="at2-deleting">Deleting</span> : null}
             <Button
               variant="nude"
               iconOnly
               className="at2-detail-delete"
               icon={buttonIcons.delete}
-              aria-label={slide ? "Slide to delete" : "Delete"}
+              aria-label={slide ? hint : "Delete"}
               onClick={() => { if (!slide) {setSlide(true);} }}
               onPointerDown={slide ? (event) => {
                 if (event.button) {return;}
+                dragged.current = false;
                 const thumb = event.currentTarget;
                 const track = trackRef.current;
                 const startX = event.clientX;
                 const max = track ? track.clientWidth - thumb.offsetWidth - 8 : 0;
                 let dx = 0;
                 track?.classList.add("is-grabbed");
+                function place(next) {
+                  track?.style.setProperty("--dx", `${next}px`);
+                  track?.style.setProperty("--slide", String(max ? next / max : 0));
+                }
                 function move(pointer) {
                   dx = Math.min(max, Math.max(0, pointer.clientX - startX));
-                  thumb.style.transform = `translateX(${dx}px) scale(1.06)`;
-                  track?.style.setProperty("--slide", String(max ? dx / max : 0));
+                  if (dx > 4) {dragged.current = true;}
+                  place(dx);
                 }
                 function end() {
                   window.removeEventListener("pointermove", move);
@@ -376,16 +458,21 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                   track?.classList.remove("is-grabbed");
                   track?.classList.add("is-snapping");
                   const dest = commit ? max : 0;
-                  thumb.style.transform = `translateX(${dest}px) scale(1)`;
-                  track?.style.setProperty("--slide", commit ? "1" : "0");
+                  place(dest);
+                  let done = false;
                   const finish = () => {
+                    if (done) {return;}
+                    done = true;
                     track?.classList.remove("is-snapping");
                     if (commit) {onDelete?.();}
-                    else {thumb.style.transform = "";}
+                    else {place(0);}
                   };
                   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                   if (reduce || Math.abs(dx - dest) < 1) {finish(); return;}
-                  thumb.addEventListener("transitionend", finish, { once: true });
+                  window.setTimeout(finish, 420);
+                  track?.addEventListener("transitionend", (event) => {
+                    if (event.propertyName === "--dx") {finish();}
+                  });
                 }
                 window.addEventListener("pointermove", move);
                 window.addEventListener("pointerup", end);
@@ -393,8 +480,18 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               } : undefined}
             />
             <div className="at2-detail-slot">
-              <p className="at2-slide-label">Slide to delete</p>
-              <Button variant="secondary" className="at2-detail-edit" icon={buttonIcons.edit} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={onEdit}>Edit</Button>
+              <p className="at2-slide-label">
+                <span className={lineClass(0)} data-text="Slide to delete">Slide to delete</span>
+                <span className={lineClass(1)} data-text={again}>{again}</span>
+              </p>
+              <Button variant="secondary" className="at2-detail-edit" icon={buttonIcons.edit} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={(event) => {
+                if (canceling.current) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  return;
+                }
+                onEdit?.();
+              }}>Edit</Button>
             </div>
           </div>
           </div>
