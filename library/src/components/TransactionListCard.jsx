@@ -177,7 +177,10 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
   return (
     <button type="button" className="tx-row" onClick={() => onOpen?.(row)}>
       <div className="tx-main">
-        <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, category, color, iconId) }} />
+        <span className="tx-mark-wrap">
+          <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, category, color, iconId) }} />
+          {beneficiary ? <span className="tx-person is-badge" aria-hidden="true" dangerouslySetInnerHTML={{ __html: userIcon }} /> : null}
+        </span>
         <span className="tx-copy">
           <span className="tx-title">
             <span className="tx-name">{category}</span>

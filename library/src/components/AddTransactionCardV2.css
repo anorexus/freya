@@ -535,6 +535,12 @@
   initial-value: 0;
 }
 
+@property --dx {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .at2-detail-actions {
   position: relative;
   display: flex;
@@ -550,9 +556,44 @@
   stroke: var(--typography-negative);
 }
 
+.at2-detail-actions.is-slide .at2-detail-delete .fy-glyph svg [stroke] {
+  stroke: var(--fill-primary);
+}
+
 .at2-detail-actions.is-slide {
   --slide: 0;
-  background: color-mix(in srgb, var(--typography-fill-pill-negative) calc(var(--slide) * 100%), var(--background-tertiary));
+  background: var(--background-tertiary);
+}
+
+.at2-slide-fill {
+  position: absolute;
+  z-index: 0;
+  left: 6px;
+  top: 4px;
+  height: 48px;
+  width: calc(48px + var(--dx, 0px));
+  border-radius: 32px;
+  background: var(--typography-fill-pill-negative);
+  pointer-events: none;
+}
+
+.at2-deleting {
+  position: absolute;
+  z-index: 1;
+  left: 6px;
+  top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  width: calc(48px + var(--dx, 0px));
+  color: color-mix(in srgb, var(--typography-negative) 75%, transparent);
+  font-family: var(--type-body-m-medium-family);
+  font-size: var(--type-body-m-medium-size);
+  font-weight: var(--type-body-m-medium-weight);
+  line-height: var(--type-body-m-medium-line);
+  pointer-events: none;
+  opacity: clamp(0, calc((var(--slide, 0) - 0.25) / 0.65), 1);
 }
 
 .at2-detail-actions.is-grabbed,
@@ -563,22 +604,23 @@
 
 /* magnetic snap: the thumb flies to the nearer stop */
 .at2-detail-actions.is-snapping {
-  transition: --slide 0.38s cubic-bezier(0.34, 1.45, 0.64, 1);
-}
-
-.at2-detail-actions.is-snapping .at2-detail-delete {
-  transition: transform 0.38s cubic-bezier(0.34, 1.45, 0.64, 1);
+  transition: --dx 0.38s cubic-bezier(0.34, 1.45, 0.64, 1), --slide 0.38s cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 
 .at2-detail-actions.is-snapping .at2-slide-label {
   transition: none;
 }
 
-.at2-detail-actions.is-slide .at2-detail-delete {
+.at2-detail-actions.is-slide .at2-detail-delete,
+.at2-detail-actions.is-slide .at2-detail-delete:hover,
+.at2-detail-actions.is-slide .at2-detail-delete:active,
+.at2-detail-actions.is-grabbed .at2-detail-delete {
   position: relative;
   z-index: 1;
+  border-color: transparent;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--fill-negative) 8%, transparent), color-mix(in srgb, var(--fill-negative) 16%, transparent));
   box-shadow: 0 2px 2px rgba(0, 0, 0, 0.12), inset 0 1px 2px color-mix(in srgb, var(--fill-negative) 8%, transparent);
+  transform: translateX(var(--dx, 0px));
   touch-action: none;
   cursor: grab;
   transition: background var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
@@ -611,8 +653,11 @@
 }
 
 .at2-slide-label {
+  position: relative;
+  display: grid;
+  justify-items: center;
   align-self: center;
-  justify-self: stretch;
+  justify-self: center;
   margin: 0;
   color: var(--typography-tertiary);
   font-family: var(--type-body-m-medium-family);
@@ -626,12 +671,68 @@
   transition: opacity var(--duration) var(--ease);
 }
 
+.at2-slide-line {
+  grid-area: 1 / 1;
+  position: relative;
+  transition:
+    opacity 0.45s var(--ease),
+    filter 0.45s var(--ease),
+    transform 0.45s var(--ease);
+}
+
+.at2-slide-line.is-on {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+.at2-slide-line.is-next {
+  opacity: 0;
+  filter: blur(var(--transition-blur-side));
+  transform: translateY(0.35em);
+  transition: none;
+}
+
+.at2-slide-line.is-out {
+  opacity: 0;
+  filter: blur(var(--transition-blur-side));
+  transform: translateY(-0.35em);
+}
+
+.at2-slide-line.is-on::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 40%,
+    var(--typography-title) 50%,
+    transparent 60%,
+    transparent 100%
+  );
+  background-size: 400% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: at2-shimmer 2000ms linear infinite;
+}
+
+@keyframes at2-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
+}
+
 .at2-detail-actions.is-slide .at2-slide-label {
   opacity: max(0, calc((0.4 - var(--slide, 0)) / 0.4));
 }
 
 @media (width < 1024px) {
-  .at2-slide-label {
+  .at2-slide-label,
+  .at2-deleting {
     font-family: var(--type-body-s-medium-family);
     font-size: var(--type-body-s-medium-size);
     font-weight: var(--type-body-s-medium-weight);
@@ -647,6 +748,16 @@
   .at2-detail-edit,
   .at2-slide-label {
     transition: none;
+  }
+
+  .at2-slide-line {
+    transition: none;
+    filter: none;
+    transform: none;
+  }
+
+  .at2-slide-line.is-on::before {
+    animation: none;
   }
 }
 

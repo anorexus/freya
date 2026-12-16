@@ -1,7 +1,25 @@
+.tx-mainscroll {
+  display: contents;
+}
+
+.tx-screen .dash-period {
+  order: 0;
+}
+
+.tx-screen .spend-card {
+  order: 1;
+}
+
 .tx-filters {
+  order: 2;
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.tx-screen .tx-days,
+.tx-screen .dash-content > .tx-card {
+  order: 3;
 }
 
 .tx-filters .tx-search {
@@ -25,19 +43,43 @@
     display: none;
   }
 
+  .tx-screen .tx-card {
+    height: auto;
+    align-self: flex-start;
+  }
+
   .tx-screen .dash-content {
-    padding-top: 0;
+    overflow: hidden;
+    gap: 0;
+    padding: 0;
+  }
+
+  .tx-screen > .dash-content > .tx-mainscroll {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    order: 0;
+    gap: 20px;
+    min-height: 0;
+    padding: 20px 8px var(--scroll-pad-end);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  .tx-screen > .dash-content > .tx-mainscroll > * {
+    flex-shrink: 0;
   }
 
   .tx-filters {
-    position: sticky;
-    top: 0;
-    z-index: 4;
+    position: relative;
     order: -1;
+    flex: none;
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
-    margin: 0 -8px;
+    margin: 0;
     padding: 12px;
     background: var(--background-primary);
     border-bottom: 1px solid var(--outline-low);

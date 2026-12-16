@@ -60,7 +60,10 @@ function scrollActivePage() {
   const main = root?.querySelector("main.dash, main.docs");
   if (!main) {return;}
   const inner = main.querySelector(":scope > .dash-content, :scope > .docs-body");
-  const scroller = inner && getComputedStyle(main).overflowY === "hidden" ? inner : main;
+  const nested = inner?.querySelector(":scope > .tx-mainscroll");
+  const scroller = nested && getComputedStyle(nested).display !== "contents"
+    ? nested
+    : inner && getComputedStyle(main).overflowY === "hidden" ? inner : main;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   scroller.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
 }
