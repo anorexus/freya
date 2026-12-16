@@ -276,8 +276,10 @@
   .dash > .docs-body {
     flex: 1;
     min-height: 0;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
     overscroll-behavior: contain;
+    touch-action: pan-y;
   }
 
   .dash > .dash-content > *,

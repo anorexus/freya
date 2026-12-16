@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Dashboard pan
+
+- Keep the phone dashboard from scrolling sideways. A vertical pan still scrolls the page.
+
 ## 2026-12-16 — Shared month (0.1.21)
 
 - Keep the selected month when moving between Dashboard, Transactions, Analytics, and Accounts.
