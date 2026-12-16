@@ -68,20 +68,63 @@ function scrollActivePage() {
 export function slideTabs(from, to, apply) {
   const start = TAB_ORDER.indexOf(from);
   const end = TAB_ORDER.indexOf(to);
-  if (start < 0 || end < 0 || start === end) {
+  const phone = window.matchMedia("(width < 1024px)").matches;
+  if (start < 0 || end < 0 || start === end || !phone) {
     apply();
     return;
   }
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.documentElement.dataset.tabDir = end > start ? "forward" : "back";
-  if (!reduce && document.startViewTransition) {
-    document.startViewTransition(apply).finished.finally(() => {
-      delete document.documentElement.dataset.tabDir;
-    });
+  const pageEl = document.querySelector(".lib-page");
+  const parent = pageEl?.parentElement;
+  if (reduce || !pageEl || !parent || !pageEl.animate) {
+    apply();
     return;
   }
-  delete document.documentElement.dataset.tabDir;
+
+  const forward = end > start;
+  const ghost = pageEl.cloneNode(true);
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.style.position = "absolute";
+  ghost.style.inset = "0";
+  ghost.style.width = "100%";
+  ghost.style.height = "100%";
+  ghost.style.margin = "0";
+  ghost.style.pointerEvents = "none";
+  ghost.style.zIndex = "1";
+
+  const prevOverflow = parent.style.overflow;
+  const prevPosition = parent.style.position;
+  if (getComputedStyle(parent).position === "static") {
+    parent.style.position = "relative";
+  }
+  parent.style.overflow = "hidden";
+  parent.appendChild(ghost);
+
   apply();
+
+  requestAnimationFrame(() => {
+    const nextEl = document.querySelector(".lib-page");
+    const timing = { duration: 450, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" };
+    const outX = forward ? "-100%" : "100%";
+    const inX = forward ? "100%" : "-100%";
+
+    const outAnim = ghost.animate(
+      [{ transform: "translateX(0)" }, { transform: `translateX(${outX})` }],
+      timing,
+    );
+    if (nextEl && nextEl !== ghost) {
+      nextEl.animate(
+        [{ transform: `translateX(${inX})` }, { transform: "translateX(0)" }],
+        timing,
+      );
+    }
+
+    outAnim.finished.finally(() => {
+      ghost.remove();
+      parent.style.overflow = prevOverflow;
+      parent.style.position = prevPosition;
+    });
+  });
 }
 
 function Icon({ svg }) {

@@ -57,6 +57,13 @@ function PersonMark({ empty = false }) {
   );
 }
 
+function slideCommit(dx, max) {
+  return max > 0 && dx / max >= 0.5;
+}
+if (slideCommit(49, 100) || !slideCommit(50, 100) || slideCommit(10, 0)) {
+  throw new Error("slide commits at the nearer stop");
+}
+
 function formatDate(date) {
   return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
@@ -128,11 +135,18 @@ export function linesFor(row, transactions) {
 export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, preview = false }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
+  const trackRef = useRef(null);
   onCloseRef.current = onClose;
   const held = useRef(row);
   if (row) {held.current = row;}
   const [present, setPresent] = useState(Boolean(row));
+  const [slide, setSlide] = useState(false);
   if (row && !present) {setPresent(true);}
+  const slideRow = useRef(row?.transaction_id);
+  if (row && slideRow.current !== row.transaction_id) {
+    slideRow.current = row.transaction_id;
+    if (slide) {setSlide(false);}
+  }
 
   useEffect(() => {
     if (preview || row || !present) {return undefined;}
@@ -174,7 +188,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
 
   const section = (
       <section
-        className="at2"
+        className="at2 is-detail"
         role={preview ? undefined : "dialog"}
         aria-modal={preview ? undefined : "true"}
         aria-labelledby={titleId}
@@ -235,17 +249,15 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
           window.addEventListener("pointercancel", finishUp);
         }}
       >
-        <header className="at2-nav">
-          <div className="at2-handle" aria-hidden="true" />
+        <header className="at2-nav at2-detail-nav">
           <h2 id={titleId}>Transaction details</h2>
-          <Button variant="secondary" iconOnly className="at2-icon" icon={buttonIcons.delete} aria-label="Delete" onClick={onDelete} />
-          <Button variant="secondary" iconOnly className="at2-icon" icon={buttonIcons.edit} aria-label="Edit" onClick={onEdit} />
-          <Button variant="secondary" iconOnly className="at2-icon" icon={buttonIcons.closeBasic} aria-label="Close" onClick={onClose} />
+          <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" onClick={() => onClose?.()} />
         </header>
         <div className="at2-shell">
+          <div className="at2-handle" aria-hidden="true" />
           <div className="at2-amount is-details">
             <span
-              className="at2-swatch at2-cat"
+              className="at2-swatch at2-cat is-lg"
               style={{ "--swatch": paint.color }}
               dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, categoryName, paint.color, titleId) }}
             />
@@ -253,11 +265,13 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             <span className="at2-amount-name">{categoryLabel}</span>
           </div>
           <div className="at2-well">
+            {view.note ? (
+              <div className="at2-notes">
+                <p>{view.note}</p>
+              </div>
+            ) : null}
             {type === "TRANSFER" ? null : (
-              <>
-                <div className="at2-title-row">{title || categoryLabel}</div>
-                <div className="at2-rule" />
-              </>
+              <div className="at2-title-row">{title || categoryLabel}</div>
             )}
             {type === "TRANSFER" ? (
               <div className="at2-row">
@@ -270,13 +284,17 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             ) : (
               <>
                 {view.category_l2 ? (
-                  <>
-                    <div className="at2-row">
-                      <span>Sub-category</span>
-                      <span className="at2-value">{view.category_l2}</span>
-                    </div>
-                    <div className="at2-rule" />
-                  </>
+                  <div className="at2-row">
+                    <span>Subcategory</span>
+                    <span className="at2-value">
+                      <span
+                        className="at2-swatch"
+                        style={{ "--swatch": paint.color }}
+                        dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, categoryName, paint.color, `${titleId}-sub`) }}
+                      />
+                      {view.category_l2}
+                    </span>
+                  </div>
                 ) : null}
                 <div className="at2-row">
                   <span>Account</span>
@@ -287,7 +305,6 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 </div>
               </>
             )}
-            <div className="at2-rule" />
             <div className="at2-row">
               <span>Date</span>
               <span className="at2-value">
@@ -295,46 +312,28 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 {formatDate(view.date)}
               </span>
             </div>
-            {view.time ? (
-              <>
-                <div className="at2-rule" />
-                <div className="at2-row">
-                  <span>Time</span>
-                  <span className="at2-value">
-                    <Glyph svg={buttonIcons.time} className="at2-chevron" />
-                    {view.time}
-                  </span>
-                </div>
-              </>
-            ) : null}
-            {view.note ? (
-              <>
-                <div className="at2-rule" />
-                <div className="at2-notes">
-                  <span>Notes*</span>
-                  <textarea readOnly rows={1} value={view.note} aria-label="Notes" />
-                </div>
-              </>
-            ) : null}
+            <div className="at2-row">
+              <span>Time</span>
+              <span className="at2-value">
+                <Glyph svg={buttonIcons.time} className="at2-chevron" />
+                {view.time || "00:00"}
+              </span>
+            </div>
             {type === "EXPENSE" && people.length ? (
-              <>
-                <div className="at2-rule" />
-                <div className="at2-row">
-                  <span>Beneficiary</span>
-                  <span className="at2-value">
-                    <span className="at2-people">
-                      {people.slice(0, 2).map((name) => (
-                        <PersonMark key={name} />
-                      ))}
-                    </span>
-                    {people.length === 1 ? people[0] : `${people.length} people`}
+              <div className="at2-row">
+                <span>Beneficiary</span>
+                <span className="at2-value">
+                  <span className="at2-people">
+                    {people.slice(0, 2).map((name) => (
+                      <PersonMark key={name} />
+                    ))}
                   </span>
-                </div>
-              </>
+                  {people.length === 1 ? people[0] : `${people.length} people`}
+                </span>
+              </div>
             ) : null}
             {type === "EXPENSE" && skus.length ? (
               <>
-                <div className="at2-rule" />
                 <div className="at2-row">
                   <span>Receipt details</span>
                 </div>
@@ -347,15 +346,68 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               </>
             ) : null}
           </div>
+          <div className="at2-detail-dock">
+          <div className={slide ? "at2-footer at2-detail-actions is-slide" : "at2-footer at2-detail-actions"} ref={(node) => { trackRef.current = node; }}>
+            <Button
+              variant="nude"
+              iconOnly
+              className="at2-detail-delete"
+              icon={buttonIcons.delete}
+              aria-label={slide ? "Slide to delete" : "Delete"}
+              onClick={() => { if (!slide) {setSlide(true);} }}
+              onPointerDown={slide ? (event) => {
+                if (event.button) {return;}
+                const thumb = event.currentTarget;
+                const track = trackRef.current;
+                const startX = event.clientX;
+                const max = track ? track.clientWidth - thumb.offsetWidth - 8 : 0;
+                let dx = 0;
+                track?.classList.add("is-grabbed");
+                function move(pointer) {
+                  dx = Math.min(max, Math.max(0, pointer.clientX - startX));
+                  thumb.style.transform = `translateX(${dx}px) scale(1.06)`;
+                  track?.style.setProperty("--slide", String(max ? dx / max : 0));
+                }
+                function end() {
+                  window.removeEventListener("pointermove", move);
+                  window.removeEventListener("pointerup", end);
+                  window.removeEventListener("pointercancel", end);
+                  const commit = slideCommit(dx, max);
+                  track?.classList.remove("is-grabbed");
+                  track?.classList.add("is-snapping");
+                  const dest = commit ? max : 0;
+                  thumb.style.transform = `translateX(${dest}px) scale(1)`;
+                  track?.style.setProperty("--slide", commit ? "1" : "0");
+                  const finish = () => {
+                    track?.classList.remove("is-snapping");
+                    if (commit) {onDelete?.();}
+                    else {thumb.style.transform = "";}
+                  };
+                  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  if (reduce || Math.abs(dx - dest) < 1) {finish(); return;}
+                  thumb.addEventListener("transitionend", finish, { once: true });
+                }
+                window.addEventListener("pointermove", move);
+                window.addEventListener("pointerup", end);
+                window.addEventListener("pointercancel", end);
+              } : undefined}
+            />
+            <div className="at2-detail-slot">
+              <p className="at2-slide-label">Slide to delete</p>
+              <Button variant="secondary" className="at2-detail-edit" icon={buttonIcons.edit} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={onEdit}>Edit</Button>
+            </div>
+          </div>
+          </div>
         </div>
       </section>
   );
 
   if (preview) {return section;}
 
-  return (
+  return createPortal(
     <div className={row ? "at2-overlay" : "at2-overlay is-out"} onMouseDown={() => { if (row) {onClose?.();} }}>
       {section}
-    </div>
+    </div>,
+    document.body,
   );
 }

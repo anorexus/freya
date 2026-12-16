@@ -356,7 +356,7 @@
     gap: 8px;
     height: auto;
     min-height: 0;
-    padding: 6px 16px;
+    padding: 8px 4px 8px 16px;
   }
 
   .tx-day h2,
