@@ -13,6 +13,7 @@ import { ActionToast } from "./TransactionDetails.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { labeledPeriod, useHolidayYears, utcDay } from "../period.js";
+import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
 import { WealthDistribution } from "./WealthDistribution.jsx";
 import "./Dashboard.css";
@@ -99,8 +100,7 @@ export function Accounts({
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
-  const [monthOffset, setMonthOffset] = useState(0);
-  const [monthChosen, setMonthChosen] = useState(false);
+  const { offset: monthOffset } = useViewMonth();
   const [logOpen, setLogOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [toast, setToast] = useState(null);
@@ -120,10 +120,9 @@ export function Accounts({
   const startDay = monthStartDay();
   const transactions = transactionsProp ?? sampleTransactions(now);
   useEffect(() => {
-    if (monthChosen || transactionsProp === undefined) {return;}
-    const offset = monthOffsetFor(transactionsProp, now, startDay);
-    if (offset !== 0) {setMonthOffset(offset);}
-  }, [transactionsProp, monthChosen, now.getFullYear(), now.getMonth(), startDay]);
+    if (transactionsProp === undefined) {return;}
+    adoptMonth(monthOffsetFor(transactionsProp, now, startDay));
+  }, [transactionsProp, now.getFullYear(), now.getMonth(), startDay]);
   const months = transactionMonthSpan(transactions, now, startDay);
   const { start: rangeStart, end: rangeEnd, asOf } = labeledPeriod(now, monthOffset, startDay);
   const view = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth(), 1);
@@ -160,17 +159,17 @@ export function Accounts({
         <div className="dash-period">
           <div className="dash-period-main">
             <span className="dash-prev">
-              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.max(months.min, offset - 1)); }} />
+              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
             </span>
             <div className="dash-period-copy">
               <p className="dash-month">{formatMonth(view)}</p>
               <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
             </div>
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => { setMonthChosen(true); setMonthOffset((offset) => Math.min(months.max, offset + 1)); }} />
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
         </div>
         <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} detail={`From ${accounts.length} wallets`} />
-        <WealthDistribution accounts={distribution} cards={accounts} transactions={transactions} categories={categories} through={asOf} onOpenWallet={onOpenWallet} />
+        <WealthDistribution accounts={distribution} cards={distribution} transactions={transactions} categories={categories} through={asOf} onOpenWallet={onOpenWallet} />
         <article className="acct-card">
           <header className="acct-head">
             <h2>Accounts</h2>

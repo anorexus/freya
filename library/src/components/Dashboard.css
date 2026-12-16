@@ -226,6 +226,10 @@
   .dash-grid:not(.is-trends) > .dash-balance > .liq-card {
     grid-column: 1 / -1;
   }
+
+  .dash-grid.is-trends[aria-label="Spending by category"] {
+    grid-template-columns: 1fr;
+  }
 }
 
 @container dash (width < 680px) {
@@ -242,15 +246,21 @@
 
 @media (width < 1024px) {
   .dash {
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     width: 100%;
     max-width: none;
     height: 100vh;
     margin: 0;
+    overflow: hidden;
     border-radius: 0;
+    overscroll-behavior: none;
   }
 
   .dash-bar {
+    position: relative;
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -260,6 +270,23 @@
     gap: 8px;
     border-bottom-color: var(--outline-low);
     background: var(--background-primary);
+  }
+
+  .dash > .dash-content,
+  .dash > .docs-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .dash > .dash-content > *,
+  .dash > .docs-body > * {
+    flex-shrink: 0;
+  }
+
+  .dash .spend-card {
+    height: auto;
   }
 
   .dash-title {
@@ -342,6 +369,16 @@
     font-weight: 600;
   }
 
+  .is-dashboard .dash-avatar .dash-guest {
+    background: none;
+  }
+
+  .is-dashboard .dash-avatar .dash-guest svg {
+    display: block;
+    width: 32px;
+    height: 32px;
+  }
+
   .dash-sync {
     display: none;
   }
@@ -391,7 +428,7 @@
 
   .dash-content {
     gap: 20px;
-    padding: 24px 8px calc(48px + 32px + 16px + env(safe-area-inset-bottom, 0px));
+    padding: 24px 8px var(--scroll-pad-end);
   }
 
   .dash-period {

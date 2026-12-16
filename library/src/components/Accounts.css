@@ -16,9 +16,13 @@
   justify-content: center;
 }
 
+.wealth-dist .spend-slice {
+  cursor: pointer;
+}
+
 .wealth-dist .wealth-track {
-  fill: none;
-  stroke: var(--fill-quinary);
+  fill: var(--background-secondary);
+  stroke: none;
 }
 
 .acct-card {

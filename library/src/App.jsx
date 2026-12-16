@@ -47,12 +47,20 @@ export default function App() {
     const main = document.querySelector("main.dash");
     const bar = main?.querySelector(".dash-bar");
     if (!main || !bar) {return undefined;}
+    const inner = main.querySelector(":scope > .dash-content, :scope > .docs-body");
+    function scroller() {
+      return inner && getComputedStyle(main).overflowY === "hidden" ? inner : main;
+    }
     function onScroll() {
-      bar.classList.toggle("is-scrolled", main.scrollTop > 0);
+      bar.classList.toggle("is-scrolled", scroller().scrollTop > 0);
     }
     onScroll();
     main.addEventListener("scroll", onScroll, { passive: true });
-    return () => main.removeEventListener("scroll", onScroll);
+    inner?.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      main.removeEventListener("scroll", onScroll);
+      inner?.removeEventListener("scroll", onScroll);
+    };
   }, [page]);
 
   useEffect(() => {

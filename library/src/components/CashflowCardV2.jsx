@@ -9,7 +9,7 @@ import "./CashflowCardV2.css";
 
 const WINDOW = 6;
 const SLOT = 76;
-const PLOT = 220;
+const PLOT = 200;
 const MIN_BAR = 48;
 
 function windowSpan(width) {

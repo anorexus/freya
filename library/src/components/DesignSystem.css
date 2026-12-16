@@ -7,7 +7,7 @@
 
 @media (width < 1024px) {
   .docs-body {
-    padding: 16px;
+    padding: 16px 16px var(--scroll-pad-end);
   }
 }
 
