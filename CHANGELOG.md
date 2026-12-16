@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-16 — Shared month
+## 2026-12-16 — Shared month (0.1.21)
 
 - Keep the selected month when moving between Dashboard, Transactions, Analytics, and Accounts.
 - A second tap on the current tab scrolls to the top. One tap returns that tab to its root.
