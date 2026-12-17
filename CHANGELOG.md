@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-17 — Added receipt
+## 2026-12-17 — Added receipt (0.1.25)
 
 - After a save, show the transaction that was just added, with Done.
 - Draw the processing button with a voice glow. A simulation save and delete wait so that state is visible.
