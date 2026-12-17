@@ -174,10 +174,10 @@
   width: 100%;
 }
 
-.dash .liq-card,
-.dash .tx-card,
-.dash .cal-card,
-.dash .spend-card {
+.dash:not(.docs) .liq-card,
+.dash:not(.docs) .tx-card,
+.dash:not(.docs) .cal-card,
+.dash:not(.docs) .spend-card {
   width: 100%;
   max-width: none;
   height: 100%;

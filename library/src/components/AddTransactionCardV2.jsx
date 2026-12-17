@@ -10,6 +10,7 @@ import { categoryMark } from "./TransactionListCard.jsx";
 import { accountMarkSvg } from "./accountMark.js";
 import { DistortionWave } from "distortion-waves";
 import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
+import { TransactionDetails } from "./TransactionDetails.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
 
@@ -290,6 +291,30 @@ function categoryForType(categories, type) {
   return categories.find((category) => category.type === kind)?.l1 ?? "";
 }
 
+function rowFromDraft(draft) {
+  const [year, month, day] = String(draft.date || "").split("-").map(Number);
+  const [hour, minute] = String(draft.time || "00:00").split(":").map(Number);
+  const amount = Number(String(draft.amount ?? "").replaceAll(",", "")) || 0;
+  const people = Array.isArray(draft.people) ? draft.people.filter(Boolean).join(", ") : (draft.people || "");
+  return {
+    date: Number.isFinite(year) ? new Date(year, (month || 1) - 1, day || 1, hour || 0, minute || 0) : new Date(),
+    time: draft.time || "00:00",
+    type: draft.type || "EXPENSE",
+    amount,
+    category_l1: draft.categoryL1 || "",
+    category_l2: draft.categoryL2 || "",
+    wallet_id: draft.account || "",
+    name: draft.name || "",
+    note: draft.notes || "",
+    beneficiary: people,
+    transaction_id: "added",
+  };
+}
+const addedCheck = rowFromDraft({ date: "2026-11-26", time: "00:00", amount: "9,999,999", name: "GoFood", categoryL1: "Consumables", account: "bca", people: ["Ari"] });
+if (addedCheck.name !== "GoFood" || addedCheck.beneficiary !== "Ari" || addedCheck.amount !== 9999999 || addedCheck.date.getDate() !== 26) {
+  throw new Error("added receipt keeps the draft");
+}
+
 function freshDraft(wallets, categories = CATEGORIES) {
   const first = categories.find((category) => category.type === "EXPENSE");
   return {
@@ -327,6 +352,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const phaseRef = useRef(settled ? "done" : "form");
   phaseRef.current = phase;
   const saveRef = useRef(null);
+  const saved = useRef(null);
   const finishTimer = useRef(0);
   const [dateOpen, setDateOpen] = useState(false);
   const [dateFocus, setDateFocus] = useState(0);
@@ -383,7 +409,9 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     setPhase("form");
     setRevealed(false);
     function onKey(event) {
-      if (event.key !== "Escape" || phaseRef.current !== "form") {return;}
+      if (event.key !== "Escape") {return;}
+      if (phaseRef.current === "done") {onCloseRef.current?.(); return;}
+      if (phaseRef.current !== "form") {return;}
       if (dateOpenRef.current) {
         setDateOpen(false);
         return;
@@ -700,6 +728,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       toName: toAccount?.name ?? "",
       people: picked,
     };
+    saved.current = payload;
     if (initial?.transactionId) {
       onSave?.(payload);
       if (dialog) {onClose?.();}
@@ -965,26 +994,17 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   }
 
   const record = (
-    <div className="at2-record" role="status" aria-live="polite" aria-busy={phase !== "done"}>
+    <div className="at2-record" role="status" aria-live="polite" aria-busy="true">
       <div className="at2-record-copy">
-        <h2 id={settled ? titleId : undefined}>{phase === "done" ? "Added" : "Recording"}</h2>
-        <p>
-          {phase === "done"
-            ? `${draft.name?.trim() || draft.categoryL1 || "This transaction"} is in the ledger.`
-            : "Freya is writing this line. It stays here until the ledger shows it."}
-        </p>
+        <h2>Recording</h2>
+        <p>Freya is writing this line. It stays here until the ledger shows it.</p>
       </div>
-      {phase === "done" && settled ? (
-        <Button variant="primary" type="button" onClick={() => onClose?.()}>Done</Button>
-      ) : null}
     </div>
   );
 
   const cta = (
     <div className="at2-footer" ref={saveRef}>
-      {phase === "done" ? (
-        <Button variant="primary" className="at2-save" type="button" onClick={() => onClose?.()}>Done</Button>
-      ) : phase === "wait" ? (
+      {phase === "wait" ? (
         <ProcessingButton className="at2-save" type="submit" />
       ) : (
         <Button variant="primary" icon={buttonIcons.addOutline} className="at2-save" type="submit">
@@ -1075,7 +1095,6 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         }
       }}
     >
-      {settled ? record : (
       <DistortionWave
         className="at2-wave"
         revealed={revealed}
@@ -1468,15 +1487,25 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         ) : null}
       </div>
       </DistortionWave>
-      )}
     </form>
   );
 
-  if (!dialog) {return card;}
+  const shown = phase === "done" ? (
+    <TransactionDetails
+      embedded
+      row={rowFromDraft(saved.current || draft)}
+      categories={categories}
+      wallets={wallets}
+      onClose={onClose}
+      onDone={() => onClose?.()}
+    />
+  ) : card;
+
+  if (!dialog) {return shown;}
 
   return createPortal(
-    <div className={open ? "at2-overlay" : "at2-overlay is-out"} onMouseDown={() => { if (phase === "form" && open) {onClose?.();} }}>
-      {card}
+    <div className={open ? "at2-overlay" : "at2-overlay is-out"} onMouseDown={() => { if ((phase === "form" || phase === "done") && open) {onClose?.();} }}>
+      {shown}
     </div>,
     document.body,
   );

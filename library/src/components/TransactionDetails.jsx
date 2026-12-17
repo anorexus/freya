@@ -12,6 +12,8 @@ import { Button, buttonIcons } from "./Button.jsx";
 import { categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import "./AddTransactionCardV2.css";
 
+const LOADER_ICON = `<svg class="at2-spin" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="8" stroke="#E8E8E8" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+
 const TYPES = [
   { id: "EXPENSE", label: "Expense", icon: buttonIcons.expense },
   { id: "INCOME", label: "Income", icon: buttonIcons.income },
@@ -139,16 +141,26 @@ export function linesFor(row, transactions) {
   return lines.length ? lines : [row];
 }
 
-export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, preview = false }) {
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onDone, preview = false, embedded = false }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   const trackRef = useRef(null);
   const dragged = useRef(false);
   const lastTap = useRef(0);
   const canceling = useRef(false);
+  const deletingRef = useRef(false);
+  const deletingId = useRef("");
+  const [deleting, setDeleting] = useState(false);
   onCloseRef.current = onClose;
   const held = useRef(row);
   if (row) {held.current = row;}
+  if (!row || (deleting && deletingId.current !== row.transaction_id)) {
+    if (deletingRef.current || deleting) {
+      deletingRef.current = false;
+      deletingId.current = "";
+      setDeleting(false);
+    }
+  }
   const [present, setPresent] = useState(Boolean(row));
   const [slide, setSlide] = useState(false);
   const [phase, setPhase] = useState(0);
@@ -189,7 +201,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   useEffect(() => {
     if (!present || preview) {return undefined;}
     function onKey(event) {
-      if (event.key === "Escape") {onCloseRef.current?.();}
+      if (event.key === "Escape" && !deletingRef.current) {onCloseRef.current?.();}
     }
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -224,7 +236,23 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
     return parked ? "at2-slide-line is-next" : "at2-slide-line is-out";
   }
 
+  async function commitDelete() {
+    if (deletingRef.current) {return;}
+    deletingRef.current = true;
+    deletingId.current = view?.transaction_id || "";
+    setDeleting(true);
+    try {
+      await onDelete?.();
+    } catch {
+      deletingRef.current = false;
+      setDeleting(false);
+      trackRef.current?.style.setProperty("--dx", "0px");
+      trackRef.current?.style.setProperty("--slide", "0");
+    }
+  }
+
   function cancelSlide() {
+    if (deletingRef.current) {return;}
     canceling.current = true;
     trackRef.current?.style.removeProperty("--dx");
     trackRef.current?.style.removeProperty("--slide");
@@ -240,7 +268,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
         aria-labelledby={titleId}
         onMouseDown={(event) => event.stopPropagation()}
         onPointerDown={preview ? undefined : (event) => {
-          if (event.button) {return;}
+          if (event.button || deletingRef.current) {return;}
           if (!window.matchMedia("(width < 1024px)").matches) {return;}
           if (event.target.closest("input, textarea, select, button")) {return;}
           const card = event.currentTarget;
@@ -393,8 +421,13 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             ) : null}
           </div>
           <div className="at2-detail-dock">
+          {onDone ? (
+            <div className="at2-footer">
+              <Button variant="primary" className="at2-save" type="button" onClick={() => onDone()}>Done</Button>
+            </div>
+          ) : (
           <div
-            className={slide ? "at2-footer at2-detail-actions is-slide" : "at2-footer at2-detail-actions"}
+            className={["at2-footer at2-detail-actions", slide ? "is-slide" : "", deleting ? "is-deleting" : ""].filter(Boolean).join(" ")}
             ref={(node) => { trackRef.current = node; }}
             onPointerDown={(event) => {
               if (!slide) {return;}
@@ -424,15 +457,16 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             }}
           >
             {slide ? <span className="at2-slide-fill" aria-hidden="true" /> : null}
-            {slide ? <span className="at2-deleting">Deleting</span> : null}
+            {slide ? <span className={deleting ? "at2-deleting is-busy" : "at2-deleting"} data-text="Deleting">Deleting</span> : null}
             <Button
               variant="nude"
               iconOnly
               className="at2-detail-delete"
-              icon={buttonIcons.delete}
-              aria-label={slide ? hint : "Delete"}
-              onClick={() => { if (!slide) {setSlide(true);} }}
-              onPointerDown={slide ? (event) => {
+              icon={deleting ? LOADER_ICON : buttonIcons.delete}
+              aria-label={deleting ? "Deleting" : slide ? hint : "Delete"}
+              aria-busy={deleting || undefined}
+              onClick={() => { if (!slide && !deleting) {setSlide(true);} }}
+              onPointerDown={slide && !deleting ? (event) => {
                 if (event.button) {return;}
                 dragged.current = false;
                 const thumb = event.currentTarget;
@@ -464,7 +498,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                     if (done) {return;}
                     done = true;
                     track?.classList.remove("is-snapping");
-                    if (commit) {onDelete?.();}
+                    if (commit) {void commitDelete();}
                     else {place(0);}
                   };
                   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -494,15 +528,16 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               }}>Edit</Button>
             </div>
           </div>
+          )}
           </div>
         </div>
       </section>
   );
 
-  if (preview) {return section;}
+  if (preview || embedded) {return section;}
 
   return createPortal(
-    <div className={row ? "at2-overlay" : "at2-overlay is-out"} onMouseDown={() => { if (row) {onClose?.();} }}>
+    <div className={row ? "at2-overlay" : "at2-overlay is-out"} onMouseDown={() => { if (row && !deletingRef.current) {onClose?.();} }}>
       {section}
     </div>,
     document.body,

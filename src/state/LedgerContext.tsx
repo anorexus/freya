@@ -254,6 +254,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       },
       deleteTransaction: async (transactionId: string) => {
         if (gate === "simulation") {
+          await new Promise((resolve) => window.setTimeout(resolve, 5000));
           const next = dropTransaction(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS), transactionId);
           writeSimulation(SIMULATION_REVISION, next);
           setSnapshot(simulationSnapshot(next));
@@ -262,7 +263,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         if (sheet) {
           if (!session) {
             setAuthError("Sign in again before deleting.");
-            return;
+            throw new Error("Sign in again before deleting.");
           }
           const rowNumbers = snapshot.rows.filter((row) => row.transactionId === transactionId).map((row) => row.rowNumber);
           writeEpoch.current += 1;

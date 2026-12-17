@@ -1,4 +1,5 @@
-import { forwardRef, useEffect, useId, useRef, useState } from "react";
+import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { VoiceBeam } from "voice-glow";
 import {
   scopeSvg,
   sync as syncIcon,
@@ -36,26 +37,44 @@ function Glyph({ svg }) {
   return <span className="fy-glyph" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
 }
 
-const MATRIX_STEPS = [0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2];
+const SPINNER = `<svg class="fy-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 
-function MatrixLoader() {
-  return (
-    <span className="fy-matrix" aria-hidden="true">
-      {MATRIX_STEPS.map((step, index) => (
-        <span key={index} style={{ animationDelay: `${step * 0.15}s` }} />
-      ))}
-    </span>
-  );
+// shortcut: pill preset turns 1× travel into ~74px of center travel, revisit if voice-glow's pill scale changes
+const PILL_TRAVEL_PX = 74;
+
+function prefersStill() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export function ProcessingButton({ className, children = "Processing your transaction", ...props }) {
+  const beamRef = useRef(null);
+  const [travel, setTravel] = useState(2);
+  const [still, setStill] = useState(prefersStill);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const on = () => setStill(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  useLayoutEffect(() => {
+    const el = beamRef.current;
+    if (!el) {return undefined;}
+    const fit = () => {
+      const next = el.clientWidth / PILL_TRAVEL_PX;
+      setTravel((current) => (Math.abs(current - next) < 0.05 ? current : next));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <Button variant="primary" className={["is-processing", className].filter(Boolean).join(" ")} aria-busy="true" aria-disabled="true" {...props}>
-      <MatrixLoader />
-      <span className="fy-shimmer">{children}</span>
-      <span className="fy-beam" aria-hidden="true" />
-      <span className="fy-beam is-glow" aria-hidden="true" />
-    </Button>
+    <VoiceBeam ref={beamRef} className="fy-voice" type="pill" theme="dark" processing paused={still} borderRadius={32} processingDuration={2.2} processingTravel={travel}>
+      <Button variant="primary" className={["is-processing", "has-icon-left", className].filter(Boolean).join(" ")} aria-busy="true" aria-disabled="true" {...props}>
+        <Glyph svg={SPINNER} />
+        <span className="fy-shimmer" data-text={typeof children === "string" ? children : undefined}>{children}</span>
+      </Button>
+    </VoiceBeam>
   );
 }
 
