@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Added receipt
+
+- After a save, show the transaction that was just added, with Done.
+- Draw the processing button with a voice glow. A simulation save and delete wait so that state is visible.
+- Keep the delete slide in place until the ledger finishes. A missing sign-in lets the slide reset.
+
 ## 2026-12-16 — Transaction scroll (0.1.24)
 
 - Keep the transaction search fixed and scroll the month, chart, and list together.
