@@ -446,6 +446,35 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const [page, setPage] = useState(0);
   const gaugeKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}-${drill ?? ""}-${view}`;
   const reduceMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cardHeight = useRef(0);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card || reduceMotion) {return undefined;}
+    const next = card.offsetHeight;
+    const prev = cardHeight.current;
+    cardHeight.current = next;
+    if (prev === 0 || prev === next) {return undefined;}
+    card.style.height = `${prev}px`;
+    card.getBoundingClientRect();
+    card.style.transition = "height 0.45s cubic-bezier(0.22, 1, 0.36, 1)";
+    card.style.height = `${next}px`;
+    function done(event) {
+      if (event.propertyName !== "height") {return;}
+      card.style.height = "";
+      card.style.transition = "";
+    }
+    card.addEventListener("transitionend", done);
+    return () => {
+      card.removeEventListener("transitionend", done);
+      card.style.height = "";
+      card.style.transition = "";
+    };
+  }, [view, reduceMotion]);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card || card.style.height) {return;}
+    cardHeight.current = card.offsetHeight;
+  });
   const gaugeRef = useRef(reduceMotion ? 1 : 0);
   const paintGauge = useRef(() => {});
   const legend = showFlow
@@ -457,6 +486,9 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const pageCount = Math.max(1, Math.ceil(legend.length / PAGE));
   const safePage = Math.min(page, pageCount - 1);
   const listed = landscape ? legend.slice(safePage * PAGE, safePage * PAGE + PAGE) : arcs;
+  const pages = landscape
+    ? Array.from({ length: pageCount }, (_, index) => legend.slice(index * PAGE, index * PAGE + PAGE))
+    : [listed];
   const income = (flow?.find((slice) => slice.name === "Income")?.amount ?? 0) + (view === "cashflow" ? inbound.total : 0);
   const expense = flow?.find((slice) => slice.name === "Expense")?.amount ?? 0;
   const headlineIncome = cashflow ? income : incomeSummary.total;
@@ -830,17 +862,19 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             </p>
             </div>
           </div>
-          {compact && !detailsOpen ? null : <div
+          <div
             className="spend-rows"
+            inert={compact && !detailsOpen ? "" : undefined}
             onPointerLeave={() => {
               if (!tap) {setHover(null);}
             }}
           >
+            <div className="spend-fold">
             {landscape ? (
               <div className="spend-biggest">
                 <p>{leadType === "INCOME" ? "Biggest income" : leadType === "TRANSFER" ? "Biggest transfer" : "Biggest spending"}</p>
                 {lead ? (
-                  <TransactionRow row={lead} iconId={`${uid}-lead`} categories={categories} wallets={wallets} onOpen={onOpen} />
+                  <TransactionRow row={lead} iconId={`${uid}-lead`} categories={categories} wallets={wallets} onOpen={onOpen} showBeneficiary={false} />
                 ) : (
                   <div className="tx-row is-empty">
                     <div className="tx-main">
@@ -856,15 +890,25 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
               </div>
             ) : null}
             <div className="spend-pages">
-            {Array.from({ length: Math.ceil(listed.length / 2) }, (_, row) => (
+            <div
+              className="spend-page-track"
+              style={{
+                width: `${pages.length * 100}%`,
+                transform: `translateX(-${(safePage * 100) / pages.length}%)`,
+              }}
+            >
+            {pages.map((pageSlices, pageIndex) => (
+            <div className="spend-page" key={pageIndex}>
+            {Array.from({ length: Math.ceil(pageSlices.length / 2) }, (_, row) => (
               <div key={row}>
                 {row > 0 ? <div className="spend-rule" /> : null}
                 <div className="spend-pair">
-                  {listed.slice(row * 2, row * 2 + 2).map((slice) => (
+                  {pageSlices.slice(row * 2, row * 2 + 2).map((slice, sliceIndex) => (
                     <button
                       key={slice.name}
                       type="button"
                       className={active && active !== slice.name ? "spend-row is-dim" : "spend-row"}
+                      style={compact ? { animationDelay: `${(pageIndex * PAGE + row * 2 + sliceIndex) * 45}ms` } : undefined}
                       aria-pressed={pinned === slice.name || (Boolean(drill) && selectedSub === slice.name) || (showFlow && selected === slice.name)}
                       onPointerEnter={() => {
                         if (!tap) {setHover(slice.name);}
@@ -892,6 +936,9 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
               </div>
             ))}
             </div>
+            ))}
+            </div>
+            </div>
             {landscape && pageCount > 1 ? (
               <>
               <div className="spend-spacer" />
@@ -904,7 +951,8 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
               </div>
               </>
             ) : null}
-          </div>}
+            </div>
+          </div>
         </div>
         {compact ? (
           <div className="spend-more-bar">

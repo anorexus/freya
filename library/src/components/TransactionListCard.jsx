@@ -162,14 +162,14 @@ function AccountMark({ id, icon }) {
   );
 }
 
-export function TransactionRow({ row, iconId, categories, wallets, onOpen }) {
+export function TransactionRow({ row, iconId, categories, wallets, onOpen, showBeneficiary = true }) {
   const kind = row.shownType ?? row.type;
   const paint = categoryPaint(row.category_l1, categories, kind);
   const color = paint.color;
   const credit = kind === "INCOME" || (kind === "TRANSFER" && Number(row.signed) > 0);
   const category = row.category_l1 || (paint.icon === "unknown" ? "Unknown" : "");
   const item = row.name && row.name !== category ? row.name : "";
-  const beneficiary = beneficiaryLabel(row.beneficiary);
+  const beneficiary = showBeneficiary ? beneficiaryLabel(row.beneficiary) : "";
   const account = wallets.find((wallet) => wallet.id === row.wallet_id);
   const accountName = account?.name || row.wallet_id || "Unknown";
   const accountIcon = account ? account.icon : "unknown";
