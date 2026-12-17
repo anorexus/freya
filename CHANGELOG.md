@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Spending pages
+
+- Slide the spending rows as pages, and ease the card height when the view changes.
+- Leave the beneficiary mark off the biggest-spending row.
+
 ## 2026-12-17 — Added receipt (0.1.25)
 
 - After a save, show the transaction that was just added, with Done.
