@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-17 — Spending pages
+## 2026-12-17 — Spending pages (0.1.26)
 
 - Slide the spending rows as pages, and ease the card height when the view changes.
 - Leave the beneficiary mark off the biggest-spending row.
