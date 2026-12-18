@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-18 — Login hero
+## 2026-12-18 — Login hero (0.1.27)
 
 - Serve the login hero as WebP and preload it.
 - Show a subcategory as parent, then child, and list simulation beneficiaries from the ledger.
