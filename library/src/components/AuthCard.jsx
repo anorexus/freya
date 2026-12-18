@@ -49,7 +49,9 @@ export function AuthCard({
     return (
       <div className="auth-split">
         <div className="auth-split-hero" aria-hidden="true">
-          <img className="auth-split-hero-img" src={mark === "ledger" ? ledgerHero : hero} alt="" fetchPriority="high" />
+          <div className="auth-split-hero-frame">
+            <img className="auth-split-hero-img" src={mark === "ledger" ? ledgerHero : hero} alt="" fetchPriority="high" />
+          </div>
         </div>
         <div className="auth-split-pane">
           <section className="auth-split-card">

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Trend v4
+
+- Use the v4 trend on the dashboard and analytics.
+- Document the net-worth line in the design system, and put the login hero back in its frame.
+- Restore tertiary type to the darker gray.
+
 ## 2026-12-18 — Login hero (0.1.27)
 
 - Serve the login hero as WebP and preload it.

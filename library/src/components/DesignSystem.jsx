@@ -142,6 +142,17 @@ function trendV4Preview(today = new Date()) {
   });
 }
 
+function netWorthPreview(today = new Date()) {
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const steps = [8, 1.2, -0.4, 2.1, -1.6, 0.8, 3.4, -0.9, 1.5, 2.2, -0.6, 1.1];
+  return steps.map((million, index) => {
+    const monthsBack = 11 - index;
+    const date = new Date(end.getFullYear(), end.getMonth() - monthsBack, 15);
+    if (date > end) {date.setTime(end.getTime());}
+    return { date, wallet_id: "bca", signed: million * 1_000_000 };
+  });
+}
+
 function TokenValue({ name, values }) {
   return <code>{values[name] || name}</code>;
 }
@@ -424,6 +435,16 @@ export function DesignSystem({ onMenu = () => {} }) {
             </div>
             <div className="st4-preview">
               <TrendCardV4 transactions={trendV4Preview()} />
+              <TrendCardV4 transactions={trendV4Preview()} />
+            </div>
+          </div>
+          <div className="docs-group">
+            <div className="docs-head">
+              <h3>Net worth</h3>
+              <p>The same step line as spending, drawn from wallet balances through each period. 7D, 1M, 3M, 6M, 1Y, and MAX set the window. The headline is total wealth. A fall uses the negative pill. Hovering a block shows that period’s date and balance.</p>
+            </div>
+            <div className="st4-preview">
+              <TrendCardV4 transactions={netWorthPreview()} wallets={WALLETS} kind="wealth" detail="From 3 wallets" />
             </div>
           </div>
           <div className="docs-group">
