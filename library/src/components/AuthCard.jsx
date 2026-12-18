@@ -1,5 +1,5 @@
 import { Button } from "./Button.jsx";
-import hero from "../assets/login/hero.png";
+import hero from "../assets/login/hero.webp";
 import ledgerHero from "../assets/login/ledger-hero.png";
 import logomark from "../assets/login/logomark.svg";
 import ledgerMark from "../assets/login/ledger.svg";
@@ -49,7 +49,7 @@ export function AuthCard({
     return (
       <div className="auth-split">
         <div className="auth-split-hero" aria-hidden="true">
-          <img className="auth-split-hero-img" src={mark === "ledger" ? ledgerHero : hero} alt="" />
+          <img className="auth-split-hero-img" src={mark === "ledger" ? ledgerHero : hero} alt="" fetchPriority="high" />
         </div>
         <div className="auth-split-pane">
           <section className="auth-split-card">

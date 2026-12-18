@@ -2,6 +2,7 @@ import file from "../../simulation/ledger.json";
 import { CATEGORIES } from './categories';
 import { snapshotFrom } from './localLedger';
 import type { LedgerSnapshot } from './localLedger';
+import type { BeneficiaryOption } from './beneficiaries';
 import type { WalletOption } from './wallets';
 import type { StoredRow } from "../domain/types";
 
@@ -30,7 +31,33 @@ export const SIMULATION_ROWS = rows;
 export const SIMULATION_REVISION = hashRows(rows);
 
 export function simulationSnapshot(rows: Array<StoredRow>): LedgerSnapshot {
-  return { ...snapshotFrom(rows, true), categories: CATEGORIES, wallets: SIMULATION_WALLETS };
+  return { ...snapshotFrom(rows, true), categories: CATEGORIES, wallets: SIMULATION_WALLETS, beneficiaries: beneficiariesFromRows(rows) };
+}
+
+function beneficiariesFromRows(rows: Array<StoredRow>): Array<BeneficiaryOption> {
+  const seen = new Set<string>();
+  const people: Array<BeneficiaryOption> = [];
+  for (const row of rows) {
+    for (const part of String(row.beneficiary || "").split(",")) {
+      const name = part.trim();
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) {continue;}
+      seen.add(key);
+      people.push({ id: name, name });
+    }
+  }
+  people.sort((a, b) => a.name.localeCompare(b.name));
+  return people;
+}
+
+const listed = beneficiariesFromRows([
+  { beneficiary: "Self" } as StoredRow,
+  { beneficiary: "Self, Ari" } as StoredRow,
+  { beneficiary: "ari" } as StoredRow,
+  { beneficiary: "" } as StoredRow,
+]);
+if (listed.map((person) => person.name).join("|") !== "Ari|Self") {
+  throw new Error("simulation beneficiaries");
 }
 
 function hashRows(value: Array<StoredRow>): string {

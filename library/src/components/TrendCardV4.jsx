@@ -385,7 +385,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             {useWorth ? (
               <p className={rangeChange < 0 ? "st4-change is-down" : "st4-change"}>
                 <span>Changes</span>
-                <CopyAmount odometer intro>{formatSignedRupiah(rangeChange)}</CopyAmount>
+                <CopyAmount>{formatSignedRupiah(rangeChange)}</CopyAmount>
               </p>
             ) : null}
           </div>

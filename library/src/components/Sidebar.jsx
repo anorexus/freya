@@ -87,6 +87,7 @@ export function slideTabs(from, to, apply) {
   const forward = end > start;
   const ghost = pageEl.cloneNode(true);
   ghost.setAttribute("aria-hidden", "true");
+  ghost.setAttribute("inert", "");
   ghost.style.position = "absolute";
   ghost.style.inset = "0";
   ghost.style.width = "100%";

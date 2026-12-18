@@ -24,7 +24,7 @@
 
 .pill.is-positive {
   background: var(--typography-fill-pill-positive);
-  color: var(--typography-positive);
+  color: var(--green-40);
 }
 
 .pill.is-warning {
