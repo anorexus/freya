@@ -1,9 +1,13 @@
+import { parseAmount } from "../domain/parse";
+
 export type CategoryOption = {
   type: "INCOME" | "EXPENSE" | "TRANSFER";
   l1: string;
   l2: Array<string>;
   icon: string;
   color: string;
+  monthlyBudget?: number;
+  budgetFrequency?: string;
 };
 
 export const DEFAULT_ICON = "expense";
@@ -65,6 +69,8 @@ export function categoriesFromSheet(headers: Array<string>, rows: Array<string>[
   const l2Index = index("category_l2");
   const iconIndex = index("icon");
   const colorIndex = index("color");
+  const budgetIndex = index("monthly_budget");
+  const frequencyIndex = index("budget_frequency");
   if (l1Index < 0) {return [];}
 
   const order: Array<CategoryOption> = [];
@@ -79,7 +85,7 @@ export function categoriesFromSheet(headers: Array<string>, rows: Array<string>[
     const key = `${type}\0${l1}`;
     let category = byKey.get(key);
     if (!category) {
-      category = { type, l1, l2: [], icon: DEFAULT_ICON, color: DEFAULT_COLOR };
+      category = { type, l1, l2: [], icon: DEFAULT_ICON, color: DEFAULT_COLOR, monthlyBudget: 0, budgetFrequency: "monthly" };
       byKey.set(key, category);
       order.push(category);
     }
@@ -87,6 +93,9 @@ export function categoriesFromSheet(headers: Array<string>, rows: Array<string>[
       const paint = paintFrom(cell(row, iconIndex), cell(row, colorIndex));
       category.icon = paint.icon;
       category.color = paint.color;
+      const budget = parseAmount(cell(row, budgetIndex));
+      category.monthlyBudget = Number.isFinite(budget) ? Math.abs(budget) : 0;
+      category.budgetFrequency = cell(row, frequencyIndex) || "monthly";
       continue;
     }
     if (!category.l2.includes(l2)) {category.l2.push(l2);}

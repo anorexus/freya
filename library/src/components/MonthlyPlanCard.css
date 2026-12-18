@@ -1,0 +1,105 @@
+.mpc {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 24px 24px 16px 16px;
+  background: var(--background-secondary);
+}
+
+.mpc-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px 20px 12px 12px;
+  background: var(--background-primary);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.04);
+}
+
+.mpc-balance {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mpc-label,
+.mpc-total {
+  margin: 0;
+}
+
+.mpc-label {
+  color: var(--neutral-50);
+  font-family: var(--type-body-m-medium-family);
+  font-size: var(--type-body-m-medium-size);
+  font-weight: var(--type-body-m-medium-weight);
+  line-height: var(--type-body-m-medium-line);
+}
+
+.mpc-total {
+  color: var(--typography-title);
+  font-family: var(--type-numeric-xl-family);
+  font-size: var(--type-numeric-xl-size);
+  font-weight: var(--type-numeric-xl-weight);
+  line-height: var(--type-numeric-xl-line);
+}
+
+.mpc-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mpc-track {
+  display: flex;
+  align-items: center;
+  gap: 0.5px;
+  height: 12px;
+  padding: 2px 4px 2px 2px;
+  border-radius: 32px;
+  background: var(--background-secondary);
+  box-shadow: 0 2px 2px rgba(255, 255, 255, 0.02);
+}
+
+.mpc-spend,
+.mpc-plan {
+  height: 8px;
+  min-width: 0;
+}
+
+.mpc-spend {
+  border-radius: 32px 0 0 32px;
+  background: linear-gradient(270deg, color-mix(in srgb, var(--green-50) 48%, transparent), color-mix(in srgb, var(--lightgreen-50) 8%, transparent));
+  box-shadow: inset -2px 0 4px rgba(3, 169, 244, 0.24);
+}
+
+.mpc-plan {
+  border-radius: 0 32px 32px 0;
+  background: linear-gradient(270deg, color-mix(in srgb, var(--pink-50) 64%, transparent), color-mix(in srgb, var(--purple-50) 8%, transparent));
+  box-shadow: inset -2px 0 4px rgba(156, 39, 176, 0.24);
+}
+
+.mpc-grip {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: linear-gradient(to bottom, var(--neutral-20), var(--neutral-40));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+}
+
+.mpc-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--neutral-50);
+  font-family: var(--type-label-s-family);
+  font-size: var(--type-label-s-size);
+  font-weight: var(--type-label-s-weight);
+  line-height: var(--type-label-s-line);
+}
+
+.mpc-legend span:first-child {
+  color: var(--typography-positive);
+}

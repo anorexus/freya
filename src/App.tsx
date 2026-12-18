@@ -3,6 +3,7 @@ import { Categories } from "./pages/Categories";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Accounts } from "../library/src/components/Accounts.jsx";
+import { Planner } from "../library/src/components/Planner.jsx";
 import { Analytics } from "../library/src/components/Analytics.jsx";
 import { formatSynced } from "./domain/money";
 import { saveOrPreview, toLibraryRow } from './pages/Dashboard';
@@ -55,7 +56,7 @@ function Frame() {
   }, []);
 
   useEffect(() => {
-    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "system");
+    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "system");
     document.documentElement.classList.toggle("is-library", library);
     return () => document.documentElement.classList.remove("is-library");
   }, [inside, ledger.view]);
@@ -160,7 +161,7 @@ function Frame() {
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
         onNavigate={(id: string) => {
-          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics") {
+          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner") {
             slideTabs(ledger.view, id, () => {
               if (id === "transactions") {setTxWallet("all");}
               ledger.setView(id);
@@ -195,6 +196,14 @@ function Frame() {
           onSave={(draft: LibraryDraft) => saveOrPreview(ledger.gate, ledger.addTransaction, draft, ledger.updateTransaction)}
           loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
           onLogIn={ledger.signIn}
+        />
+      ) : ledger.view === "planner" ? (
+        <Planner
+          onMenu={() => setMenuOpen(true)}
+          onBack={() => ledger.setView("dashboard")}
+          syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
+          onSync={ledger.sync}
+          syncDisabled={ledger.busy}
         />
       ) : ledger.view === "accounts" ? (
         <Accounts

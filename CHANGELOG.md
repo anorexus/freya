@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Monthly planner
+
+- Add a Monthly planner page. The plans on it are sample rows, not the sheet.
+- Read category budget frequency from the sheet. Older sheets without those columns still open.
+- Rename the token files, and drop the unused public logos.
+
 ## 2026-12-18 — Trend v4 (0.1.28)
 
 - Use the v4 trend on the dashboard and analytics.
