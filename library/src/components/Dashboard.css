@@ -492,6 +492,7 @@
   .dash-balance > .liq-card,
   .dash:not(.is-analytics) .dash-grid.is-trends[aria-label="Spending by category"] > .spend-card,
   .dash:not(.is-analytics) .dash-grid.is-trends[aria-label="Spending by category"] > .st3,
+  .dash:not(.is-analytics) .dash-grid.is-trends[aria-label="Spending by category"] > .st4,
   .dash.is-analytics > .dash-content > .spend-card,
   .dash:not(.is-analytics) .dash-grid.is-trends[aria-label="Trends"],
   .dash:not(.tx-screen) .dash-span[aria-label="Transactions"] {

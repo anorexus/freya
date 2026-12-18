@@ -24,6 +24,7 @@ import { Notification } from "./Notification.jsx";
 import { Profile, guestUserMark } from "./Profile.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
+import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
 
 function balancesFor(transactions, through = null) {
@@ -255,7 +256,7 @@ export function Dashboard({
         </section>
         <section className="dash-grid is-trends" aria-label="Spending by category">
           <SpendingCard transactions={visible} categories={categories} today={today} startDay={startDay} />
-          <TrendCardV3 transactions={visible} today={now} focus={today} />
+          <TrendCardV4 transactions={visible} today={now} focus={today} />
         </section>
         <section className="dash-span" aria-label="Calendar">
           <CalendarCard transactions={visible} today={now} focus={today} onToday={() => chooseMonth(Math.min(0, months.max))} />

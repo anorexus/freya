@@ -10,7 +10,7 @@ import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
-import { TrendCardV3 } from "./TrendCardV3.jsx";
+import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
 
 const NO_PEOPLE = [];
@@ -121,7 +121,7 @@ export function Analytics({
           startDay={startDay}
         />
         <section className="dash-grid is-trends" aria-label="Trends">
-          <TrendCardV3 transactions={inWallet} today={now} focus={today} />
+          <TrendCardV4 transactions={inWallet} today={now} focus={today} />
           <CashflowCardV2 transactions={inWallet} today={now} focus={today} />
         </section>
       </div>

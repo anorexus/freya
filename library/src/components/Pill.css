@@ -24,7 +24,7 @@
 
 .pill.is-positive {
   background: var(--typography-fill-pill-positive);
-  color: var(--green-40);
+  color: var(--typography-positive);
 }
 
 .pill.is-warning {
@@ -51,6 +51,14 @@
 
 .pill-arrow svg path {
   fill: currentColor;
+}
+
+.pill.is-positive .pill-arrow svg path {
+  fill: var(--typography-positive);
+}
+
+.pill.is-negative .pill-arrow svg path {
+  fill: var(--typography-negative);
 }
 
 @keyframes pill-in {
