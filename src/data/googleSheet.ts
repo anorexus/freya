@@ -248,7 +248,7 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
   );
   const transactions = await withRawAmounts(accessToken, spreadsheetId, batch.valueRanges?.[0]?.values ?? []);
   const transactionBody = sheetBody(transactions);
-  const categories = await withColorFills(accessToken, spreadsheetId, batch.valueRanges?.[1]?.values ?? [], "Config_Categories", "A1:F");
+  const categories = await withColorFills(accessToken, spreadsheetId, batch.valueRanges?.[1]?.values ?? [], "Config_Categories", "A1:H");
   const wallets = await withColorFills(accessToken, spreadsheetId, batch.valueRanges?.[2]?.values ?? [], "Assets_Wallets", "A1:Z");
   const beneficiaries = peopleTab ? batch.valueRanges?.[3]?.values ?? [] : [];
   return {
@@ -456,8 +456,8 @@ async function transactionsSheetId(accessToken: string, spreadsheetId: string): 
 function categoryRows(): Array<string>[] {
   const rows: Array<string>[] = [];
   for (const category of CATEGORIES) {
-    rows.push([category.type, category.l1, "", category.icon, category.color, ""]);
-    for (const sub of category.l2) {rows.push([category.type, category.l1, sub, "", "", ""]);}
+    rows.push([category.type, category.l1, "", category.icon, category.color, "", "", ""]);
+    for (const sub of category.l2) {rows.push([category.type, category.l1, sub, "", "", "", "", ""]);}
   }
   return rows;
 }

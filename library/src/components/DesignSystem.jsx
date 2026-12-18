@@ -19,7 +19,7 @@ import { ProgressBar } from "./ProgressBar.jsx";
 import { TrendCard } from "./TrendCard.jsx";
 import { TrendCardV2 } from "./TrendCardV2.jsx";
 import { TransactionDetails } from "./TransactionDetails.jsx";
-import { TransactionListCard } from "./TransactionListCard.jsx";
+import { TransactionListCard, TransactionRow } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
@@ -450,7 +450,7 @@ export function DesignSystem({ onMenu = () => {} }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Transaction list</h3>
-              <p>The shell is secondary, with a 24px top radius and a 16px bottom radius. Each row sits on the primary well. The mark uses that category’s primitive color. The title is the category. A person sits beside a short title and wraps under a long one. The date follows, then the item name. The note stays off the list. Amount and wallet sit on the right. A credit amount is prefixed with + and uses the positive type color.</p>
+              <p>The shell is secondary, with a 24px top radius and a 16px bottom radius. Each row sits on the primary well. The mark uses that category’s primitive color. The title is the category. A person sits beside a short title and wraps under a long one. The date follows, then the item name. The note stays off the list. Amount and wallet sit on the right. A credit amount is prefixed with + and uses the positive type color. The progress variant adds a 12px track under the row. Fill width is the used share, from 0 to 100.</p>
             </div>
             <div className="docs-cards">
               <TransactionListCard
@@ -461,6 +461,20 @@ export function DesignSystem({ onMenu = () => {} }) {
                 wallets={WALLETS}
                 today={new Date(2026, 10, 22)}
               />
+              <div className="tx-card">
+                <div className="tx-list">
+                  <TransactionRow
+                    row={{ date: new Date(2026, 10, 22), type: "EXPENSE", amount: 50_000, category_l1: "Shopping", name: "Budget", wallet_id: "gopay" }}
+                    title="Groceries"
+                    stamp="Nov"
+                    progress={70}
+                    iconId="docs-tx-progress"
+                    categories={CATEGORIES}
+                    wallets={WALLETS}
+                    showBeneficiary={false}
+                  />
+                </div>
+              </div>
             </div>
           </div>
           <div className="docs-group">

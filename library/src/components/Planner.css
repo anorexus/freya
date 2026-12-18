@@ -1,0 +1,77 @@
+.plan-back {
+  display: none;
+  pointer-events: auto;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--typography-title);
+  cursor: pointer;
+}
+
+.plan-back svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.plan-add {
+  flex-direction: row-reverse;
+  padding-left: 12px;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 24px 24px 16px 16px;
+  background: var(--background-secondary);
+}
+
+.plan-filters {
+  display: flex;
+  gap: 4px;
+}
+
+.plan-filters .fy-btn {
+  flex: 1;
+}
+
+.plan-card .tx-row {
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.plan-card .tx-main {
+  align-items: center;
+  gap: 12px;
+}
+
+.plan-card .tx-mark {
+  padding: 10px;
+}
+
+.plan-card .tx-mark svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (width < 1024px) {
+  .is-planner .plan-back {
+    display: flex;
+  }
+
+  .is-planner .dash-title-icon {
+    display: none;
+  }
+
+  .is-planner .dash-add,
+  .is-planner .plan-add {
+    display: inline-flex;
+  }
+}

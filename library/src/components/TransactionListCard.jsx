@@ -10,6 +10,7 @@ import { netting } from "../expense.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
 import { accountMarkSvg } from "./accountMark.js";
+import { ProgressBar } from "./ProgressBar.jsx";
 import "./Button.css";
 import "./TransactionListCard.css";
 
@@ -162,20 +163,23 @@ function AccountMark({ id, icon }) {
   );
 }
 
-export function TransactionRow({ row, iconId, categories, wallets, onOpen, showBeneficiary = true }) {
+export function TransactionRow({ row, iconId, categories, wallets, onOpen, showBeneficiary = true, title, stamp, progress, level = "positive" }) {
   const kind = row.shownType ?? row.type;
   const paint = categoryPaint(row.category_l1, categories, kind);
   const color = paint.color;
   const credit = kind === "INCOME" || (kind === "TRANSFER" && Number(row.signed) > 0);
   const category = row.category_l1 || (paint.icon === "unknown" ? "Unknown" : "");
-  const item = row.name && row.name !== category ? row.name : "";
+  const heading = title || category;
+  const item = row.name && row.name !== heading ? row.name : "";
   const beneficiary = showBeneficiary ? beneficiaryLabel(row.beneficiary) : "";
   const account = wallets.find((wallet) => wallet.id === row.wallet_id);
   const accountName = account?.name || row.wallet_id || "Unknown";
   const accountIcon = account ? account.icon : "unknown";
   const accountId = account ? account.id : "unknown";
-  return (
-    <button type="button" className="tx-row" onClick={() => onOpen?.(row)}>
+  const used = progress ?? row.progress;
+  const showBar = typeof used === "number";
+  const body = (
+    <>
       <div className="tx-main">
         <span className="tx-mark-wrap">
           <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, category, color, iconId) }} />
@@ -183,7 +187,7 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
         </span>
         <span className="tx-copy">
           <span className="tx-title">
-            <span className="tx-name">{category}</span>
+            <span className="tx-name">{heading}</span>
             {beneficiary ? (
               <span className="tx-beneficiary">
                 <span className="tx-dot" dangerouslySetInnerHTML={{ __html: dotIcon }} />
@@ -193,7 +197,7 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
             ) : null}
           </span>
           <span className="tx-meta">
-            <span className="tx-date">{formatStamp(row.date, row.time)}</span>
+            <span className="tx-date">{stamp || formatStamp(row.date, row.time)}</span>
             {item ? (
               <>
                 <span className="tx-dot" dangerouslySetInnerHTML={{ __html: dotIcon }} />
@@ -208,12 +212,24 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
           <span className={credit ? "tx-amount is-credit" : "tx-amount"}>
             {credit ? formatSignedRupiah(row.spent ?? row.amount) : formatRupiah(row.spent ?? row.amount)}
           </span>
-          <span className="tx-account">
-            <span className="tx-account-name">{accountName}</span>
-            <AccountMark id={accountId} icon={accountIcon} />
-          </span>
+          {row.wallet_id ? (
+            <span className="tx-account">
+              <span className="tx-account-name">{accountName}</span>
+              <AccountMark id={accountId} icon={accountIcon} />
+            </span>
+          ) : null}
         </span>
       </span>
+    </>
+  );
+  return (
+    <button type="button" className={showBar ? "tx-row is-progress" : "tx-row"} onClick={() => onOpen?.(row)}>
+      {showBar ? <span className="tx-head">{body}</span> : body}
+      {showBar ? (
+        <span className="tx-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.max(0, used))} aria-label={`${heading} used`}>
+          <ProgressBar value={used} level={level} />
+        </span>
+      ) : null}
     </button>
   );
 }

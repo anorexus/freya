@@ -8,6 +8,7 @@ import {
   search as searchIcon,
   close as closeIcon,
   dashboard as dashboardIcon,
+  calendar as plannerIcon,
   library as libraryIcon,
   transactions as transactionsIcon,
   wallet as walletIcon,
@@ -26,6 +27,7 @@ const NAV = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon, key: "D" },
   { id: "transactions", label: "Transactions", icon: transactionsIcon, key: "T" },
   { id: "accounts", label: "Accounts", icon: walletIcon, key: "W" },
+  { id: "planner", label: "Monthly planner", icon: plannerIcon, key: "P" },
   { id: "system", label: "Library", icon: libraryIcon, key: "L" },
 ];
 
@@ -35,6 +37,7 @@ const TABS = [
   { id: "add", label: "Add transaction" },
   { id: "analytics", label: "Analytics", icon: categoryIcon },
   { id: "accounts", label: "Accounts", icon: walletIcon },
+  { id: "planner", label: "Monthly planner", icon: plannerIcon },
 ];
 
 const TAB_ORDER = TABS.filter((item) => item.id !== "add").map((item) => item.id);

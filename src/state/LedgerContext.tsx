@@ -13,7 +13,7 @@ import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readS
 import type { LedgerSnapshot } from '../data/localLedger';
 import { SIMULATION_REVISION, SIMULATION_ROWS, simulationSnapshot } from "../data/simulationLedger";
 
-export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics";
+export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner";
 export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "app";
 
 type LedgerState = LedgerSnapshot & {
