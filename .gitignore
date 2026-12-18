@@ -2,6 +2,7 @@ node_modules
 dist
 .codegraph/
 .cursor/mcp.json
+.cursor/settings.json
 .cursor/skills/verify-freya/artifacts/
 .impeccable/live/
 restart-vite.bat
