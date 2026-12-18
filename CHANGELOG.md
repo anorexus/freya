@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-18 — Monthly planner
+## 2026-12-18 — Monthly planner (0.1.29)
 
 - Add a Monthly planner page. The plans on it are sample rows, not the sheet.
 - Read category budget frequency from the sheet. Older sheets without those columns still open.
