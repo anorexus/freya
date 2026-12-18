@@ -14,7 +14,7 @@ function RollingAmount({ text, once, play, intro }) {
   if (once && text !== first.current) {return text;}
   const shown = once ? first.current : text;
   return (
-    <span className="at2-amount-fit" aria-label={shown}>
+    <span className="at2-amount-fit" role="img" aria-label={shown}>
       <span className="at2-amount-ghost">{shown}</span>
       <Odometer key={play} text={shown} intro={intro} />
     </span>

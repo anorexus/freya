@@ -166,7 +166,11 @@ function categoryChoices(categories, query) {
   return choices;
 }
 
-if (categoryChoices([{ l1: "Food", l2: ["Cafe"] }], "").map((choice) => choice.l2 || choice.l1).join(",") !== "Food,Cafe") {
+function categoryPair(choice) {
+  return choice.l2 ? `${choice.l1} > ${choice.l2}` : choice.l1;
+}
+
+if (categoryChoices([{ l1: "Food", l2: ["Cafe"] }], "").map(categoryPair).join(",") !== "Food,Food > Cafe") {
   throw new Error("the menu lists a category and its children");
 }
 
@@ -216,27 +220,28 @@ function SubtleAmount({ text }) {
   );
 }
 
-function WalletMark({ id, icon, color }) {
+function WalletMark({ id, icon, color, large = false }) {
   const uid = useId().replaceAll(':', "");
   const style = { "--wallet": color || "#9E9E9E" };
+  const mark = `at2-mark${large ? " is-lg" : ""}`;
   const svg = accountMarkSvg(icon, id, uid);
-  if (svg) {return <span className="at2-mark is-sheet" style={style} dangerouslySetInnerHTML={{ __html: svg }} />;}
+  if (svg) {return <span className={`${mark} is-sheet`} style={style} dangerouslySetInnerHTML={{ __html: svg }} />;}
   if (id === "bca") {
     return (
-      <span className="at2-mark is-bca" style={style}>
+      <span className={`${mark} is-bca`} style={style}>
         <img src={bcaMark} alt="" />
       </span>
     );
   }
   if (id === "gopay") {
     return (
-      <span className="at2-mark is-gopay" style={style}>
+      <span className={`${mark} is-gopay`} style={style}>
         <img src={gopayMark} alt="" />
       </span>
     );
   }
   return (
-    <span className="at2-mark is-cash" style={style}>
+    <span className={`${mark} is-cash`} style={style}>
       <img src={cashMark} alt="" />
     </span>
   );
@@ -275,9 +280,9 @@ function CategorySwatch({ category, large = false, ghost = false }) {
   );
 }
 
-function PersonMark({ empty = false }) {
+function PersonMark({ empty = false, large = false }) {
   return (
-    <span className={`at2-person${empty ? " is-empty" : ""}`} aria-hidden="true">
+    <span className={`at2-person${empty ? " is-empty" : ""}${large ? " is-lg" : ""}`} aria-hidden="true">
       <Glyph svg={buttonIcons.user} className="at2-person-icon" />
     </span>
   );
@@ -656,7 +661,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const account = wallets.find((wallet) => wallet.id === draft.account) ?? wallets[0];
   const toAccount = wallets.find((wallet) => wallet.id === draft.toAccount);
   const category = expenseCategories.find((item) => item.l1 === draft.categoryL1) ?? expenseCategories[0];
-  const categoryLabel = draft.categoryL2 || category?.l1 || "Uncategorized";
+  const categoryLabel = draft.categoryL2 ? `${category?.l1 || draft.categoryL1} > ${draft.categoryL2}` : (category?.l1 || "Uncategorized");
   const people = beneficiaries.filter((person) => draft.people.includes(person.id));
   const filteredPeople = beneficiaries.filter((person) => person.name.toLowerCase().includes(query.trim().toLowerCase()));
   const filteredWallets = wallets.filter((wallet) => wallet.name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -786,29 +791,17 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               ref={bind(field)}
               aria-label={label}
               role="combobox"
-              aria-expanded={phonePicker() ? false : open}
-              aria-autocomplete={phonePicker() ? "none" : "list"}
-              readOnly={phonePicker()}
+              aria-expanded={open}
+              aria-autocomplete="list"
               placeholder={placeholder}
-              value={open && !phonePicker() ? comboText : placeholder}
-              onMouseDown={(event) => {
-                if (!phonePicker()) {return;}
-                event.preventDefault();
-                closeCombo();
-                onBrowse();
-              }}
+              value={open ? comboText : placeholder}
               onFocus={() => {
-                if (phonePicker()) {return;}
                 setComboId(id);
                 setComboText("");
                 setComboIndex(0);
               }}
-              onBlur={() => {
-                if (phonePicker()) {return;}
-                closeCombo();
-              }}
+              onBlur={() => closeCombo()}
               onChange={(event) => {
-                if (phonePicker()) {return;}
                 setComboId(id);
                 setComboText(event.target.value);
                 setComboIndex(0);
@@ -894,7 +887,6 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
             </ul>
           ) : null}
         </div>
-        <div className="at2-rule" />
       </>
     );
   }
@@ -902,12 +894,12 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   function categoryField() {
     const matches = categoryChoices(expenseCategories, "").map((choice) => ({
       ...choice,
-      name: choice.l2 || choice.l1,
+      name: categoryPair(choice),
       id: `${choice.l1}/${choice.l2}`,
     }));
     const typed = categoryChoices(expenseCategories, comboText).map((choice) => ({
       ...choice,
-      name: choice.l2 || choice.l1,
+      name: categoryPair(choice),
       id: `${choice.l1}/${choice.l2}`,
     }));
     return nameCombo({
@@ -1215,7 +1207,6 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                     }}
                   />
                 </label>
-                <div className="at2-rule" />
               </TypeSlot>
 
               <TypeSlot open={draft.type !== "TRANSFER"}>
@@ -1315,7 +1306,6 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                     )
                   : null}
               </div>
-              <div className="at2-rule" />
 
               <label className="at2-notes">
                 <span>Notes*</span>
@@ -1329,7 +1319,6 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               </label>
 
               <TypeSlot open={draft.type === "EXPENSE"}>
-                <div className="at2-rule" />
                 {beneficiaryField()}
               </TypeSlot>
             </div>
@@ -1361,14 +1350,13 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
         {page === "category" ? (
           <div className="at2-list">
-            {filteredCategories.map((item, index) => {
+            {filteredCategories.map((item) => {
               const open = openGroups.has(item.l1);
               const childSelected = draft.categoryL1 === item.l1 && item.l2.includes(draft.categoryL2);
               const parentSelected = draft.categoryL1 === item.l1 && !draft.categoryL2;
               const parentState = parentSelected ? "selected" : childSelected ? "partial" : "unselected";
               return (
                 <div key={item.l1}>
-                  {index > 0 ? <div className="at2-rule" /> : null}
                   <div className={`at2-pick is-split${activePick?.l1 === item.l1 && activePick?.l2 === "" ? " is-active" : ""}`}>
                     <button
                       type="button"
@@ -1423,17 +1411,16 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
         {page === "account" ? (
           <div className="at2-list">
-            {filteredWallets.map((wallet, index) => {
+            {filteredWallets.map((wallet) => {
               const selected = (accountTarget === "to" ? draft.toAccount : draft.account) === wallet.id;
               return (
                 <div key={wallet.id}>
-                  {index > 0 ? <div className="at2-rule" /> : null}
                   <button
                     type="button"
                     className={`at2-pick${activePick?.id === wallet.id ? " is-active" : ""}`}
                     onClick={() => takeWallet(wallet)}
                   >
-                    <WalletMark id={wallet.id} icon={wallet.icon} color={wallet.color} />
+                    <WalletMark id={wallet.id} icon={wallet.icon} color={wallet.color} large />
                     <span className="at2-pick-name">{wallet.name}</span>
                     <Radio state={selected ? "selected" : "unselected"} />
                   </button>
@@ -1445,11 +1432,10 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
         {page === "beneficiary" ? (
           <div className="at2-list">
-            {filteredPeople.map((person, index) => {
+            {filteredPeople.map((person) => {
               const selected = draft.people.includes(person.id);
               return (
                 <div key={person.id}>
-                  {index > 0 ? <div className="at2-rule" /> : null}
                   <button
                     type="button"
                     className={`at2-pick${activePick?.id === person.id ? " is-active" : ""}`}
@@ -1462,7 +1448,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                       });
                     }}
                   >
-                    <PersonMark />
+                    <PersonMark large />
                     <span className="at2-pick-name">{person.name}</span>
                     <Checkbox checked={selected} />
                   </button>

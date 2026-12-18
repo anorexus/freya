@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Login hero
+
+- Serve the login hero as WebP and preload it.
+- Show a subcategory as parent, then child, and list simulation beneficiaries from the ledger.
+- Record a landed push in the Obsidian history note.
+
 ## 2026-12-17 — Spending pages (0.1.26)
 
 - Slide the spending rows as pages, and ease the card height when the view changes.

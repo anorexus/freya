@@ -53,6 +53,8 @@ A plain **Go** stops there. The tag stays on this machine.
 
 Then `git push origin main` and `git push origin v0.1.6`. A failed typecheck stays local until it is fixed and the build passes. Do not publish the tag until that build passes. If the tag was created and the build then fails, move that unpublished tag onto the fixed commit.
 
+After a push that lands, add one dated section at the top of `history.md` in `C:\Users\armas\My Drive\Armas Obsidian Vault\10 Projects\Freya`. Short bullets of what that push contains and why. Set `updated` to today. Do not write that file on Go, commit, or a failed push.
+
 Report the version and the tag with the merge result.
 
 ## Also
