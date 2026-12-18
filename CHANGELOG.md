@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-18 — Trend v4
+## 2026-12-18 — Trend v4 (0.1.28)
 
 - Use the v4 trend on the dashboard and analytics.
 - Document the net-worth line in the design system, and put the login hero back in its frame.
