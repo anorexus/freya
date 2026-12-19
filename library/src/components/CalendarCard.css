@@ -14,17 +14,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 48px;
-  padding: 4px 4px 4px 16px;
+  height: 36px;
+  padding: 0 4px 0 16px;
+}
+
+.cal-head .fy-btn {
+  height: 36px;
 }
 
 .cal-head h2 {
   margin: 0;
   color: var(--typography-tertiary, #5d5d5f);
-  font-family: var(--liq-font-ui);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  font-weight: var(--type-body-s-medium-weight);
+  line-height: var(--type-body-s-medium-line);
 }
 
 .cal-well {
@@ -154,6 +158,8 @@
 .cal-bill img {
   display: block;
   flex: none;
+  border-radius: 50%;
+  outline: 1px solid var(--background-primary, #18181a);
 }
 
 .cal-amounts {
@@ -212,3 +218,205 @@
     text-overflow: ellipsis;
   }
 }
+
+/* Mobile: week strip or full month, 7 columns (Figma 753:21264). */
+.cal-well.is-compact .cal-weekday {
+  height: 32px;
+  padding: 8px 12px;
+}
+
+.cal-well.is-compact .cal-row {
+  gap: 4px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+}
+
+.cal-well.is-compact .cal-day {
+  height: auto;
+  min-height: 72px;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.cal-well.is-compact .cal-day + .cal-day::before {
+  content: none;
+}
+
+.cal-well.is-compact .cal-day.is-today,
+.cal-well.is-compact .cal-day.is-selected {
+  outline: 1px solid var(--fill-quinary, #2f2f31);
+}
+
+.cal-well.is-compact .cal-date {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cal-well.is-compact .cal-bill {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+}
+
+.cal-well.is-compact .cal-amounts {
+  flex: none;
+  align-items: center;
+}
+
+.cal-well.is-compact .cal-amounts span {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+}
+
+.cal-well.is-compact .cal-grip {
+  padding-top: 8px;
+}
+
+.cal-more-glyph {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+}
+
+.cal-more-glyph svg {
+  width: 100%;
+  height: 100%;
+}
+
+.cal-upcoming {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+
+/* Figma: in-month days are outlined; days from the neighbouring months sit filled and dim, no outline. */
+.cal-well.is-compact .cal-day {
+  outline: 1px solid var(--fill-quinary, #2f2f31);
+  outline-offset: -1px;
+}
+
+.cal-well.is-compact .cal-day.is-outside {
+  outline: 0;
+  background: var(--background-secondary, #0e0e10);
+}
+
+.cal-well.is-compact .cal-day.is-outside .cal-num {
+  background: var(--background-secondary, #0e0e10);
+  color: var(--typography-tertiary, #5d5d5f);
+}
+
+.cal-well.is-compact .cal-date {
+  align-items: center;
+}
+
+.cal-subs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+}
+
+.cal-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border: 1px solid var(--background-primary, #18181a);
+  border-radius: 50%;
+  background: var(--fill-quinary, #2f2f31);
+  color: var(--typography-title, #e8e8e8);
+  font-family: var(--liq-font-ui);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.cal-sub + .cal-sub {
+  margin-left: -8px;
+}
+
+.cal-sub img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cal-sub.is-more {
+  width: auto;
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+}
+
+/* Same height for every day: date, logo slot, then amounts pinned to the bottom. */
+.cal-well.is-compact .cal-day {
+  height: 104px;
+  min-height: 0;
+  gap: 0;
+}
+
+.cal-well.is-compact .cal-date {
+  flex: none;
+  gap: 8px;
+}
+
+.cal-well.is-compact .cal-subs {
+  flex: none;
+  width: 100%;
+}
+
+.cal-well.is-compact .cal-amounts {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  gap: 0;
+}
+
+/* Logo mark: 16x16 image, 1px outline and fill in the well's background. */
+.cal-sub {
+  border: 0;
+  outline: 1px solid var(--background-primary, #18181a);
+  background: var(--background-primary, #18181a);
+}
+
+.cal-sub img {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.cal-subs {
+  height: 20px;
+}
+
+.cal-sub {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+
+.cal-sub + .cal-sub {
+  margin-left: -10px;
+}
+
+.cal-sub.is-more {
+  width: auto;
+  min-width: 20px;
+  border-radius: 10px;
+}
+
+
+

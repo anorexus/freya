@@ -120,6 +120,7 @@
   display: block;
 }
 
+
 .tx-copy {
   display: flex;
   flex: 1;
@@ -359,6 +360,10 @@
   box-shadow: 0 2px 2px color-mix(in srgb, var(--neutral-0) 2%, transparent);
 }
 
+.tx-track .progress-bar-fill.is-meter {
+  transition: none;
+}
+
 .tx-track .progress-bar,
 .tx-track .progress-bar-fill {
   height: 8px;
@@ -503,3 +508,4 @@
   font-weight: 500;
   line-height: 20px;
 }
+

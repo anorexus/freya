@@ -5,6 +5,16 @@ import type { LedgerSnapshot } from './localLedger';
 import type { BeneficiaryOption } from './beneficiaries';
 import type { WalletOption } from './wallets';
 import type { StoredRow } from "../domain/types";
+import type { PlanRecord } from "./plans";
+
+const SIM_PLANS_KEY = "freya.simulation.plans.v1";
+const SAMPLE_PLANS: Array<PlanRecord> = [
+  { id: "netflix", kind: "recurring", name: "Netflix", amount: 50_000, category: "Entertainment", categoryL2: "", personId: "", frequency: "monthly", every: "22", date: "2026-11-22", paidMonth: "", transactionId: "", rowNumber: 0 },
+  { id: "grok", kind: "recurring", name: "Grok Build", amount: 50_000, category: "Productivity", categoryL2: "", personId: "", frequency: "monthly", every: "22", date: "2026-11-22", paidMonth: "", transactionId: "", rowNumber: 0 },
+  { id: "republic", kind: "recurring", name: "MyRepublic", amount: 50_000, category: "Bills & Utilities", categoryL2: "", personId: "", frequency: "monthly", every: "22", date: "2026-11-22", paidMonth: "", transactionId: "", rowNumber: 0 },
+  { id: "hero", kind: "once", name: "Hero supermarket", amount: 50_000, category: "Shopping", categoryL2: "", personId: "", frequency: "", every: "", date: "2026-11-22", paidMonth: "", transactionId: "", rowNumber: 0 },
+  { id: "groceries", kind: "budget", name: "Groceries", amount: 50_000, category: "Shopping", categoryL2: "", personId: "", frequency: "monthly", every: "", date: "2026-11-01", paidMonth: "", transactionId: "", rowNumber: 0 },
+];
 
 const rows = file.rows as Array<StoredRow>;
 const SIM_ACCOUNTS = new Set(["cash", "bca", "gopay", "card"]);
@@ -30,8 +40,29 @@ const SIMULATION_WALLETS: Array<WalletOption> = [
 export const SIMULATION_ROWS = rows;
 export const SIMULATION_REVISION = hashRows(rows);
 
+export function readSimulationPlans(): Array<PlanRecord> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SIM_PLANS_KEY) || "") as Array<PlanRecord>;
+    if (Array.isArray(parsed) && parsed.length) {return parsed;}
+  } catch {
+    /* Seed the sample plans below. */
+  }
+  writeSimulationPlans(SAMPLE_PLANS);
+  return SAMPLE_PLANS;
+}
+
+export function writeSimulationPlans(plans: Array<PlanRecord>) {
+  localStorage.setItem(SIM_PLANS_KEY, JSON.stringify(plans));
+}
+
 export function simulationSnapshot(rows: Array<StoredRow>): LedgerSnapshot {
-  return { ...snapshotFrom(rows, true), categories: CATEGORIES, wallets: SIMULATION_WALLETS, beneficiaries: beneficiariesFromRows(rows) };
+  return {
+    ...snapshotFrom(rows, true),
+    categories: CATEGORIES,
+    wallets: SIMULATION_WALLETS,
+    beneficiaries: beneficiariesFromRows(rows),
+    plans: readSimulationPlans(),
+  };
 }
 
 function beneficiariesFromRows(rows: Array<StoredRow>): Array<BeneficiaryOption> {

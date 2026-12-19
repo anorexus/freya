@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
+import { planWhen } from "../../../src/data/plans.ts";
 
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
+const NO_PLANS = [];
 import { dashboard as dashboardIcon, scopeSvg } from "../assets/iconography/index.js";
 import logomarkNav from "../assets/nav/logomark-nav.svg";
 import wordmarkNav from "../assets/nav/wordmark-nav.svg";
@@ -20,7 +22,8 @@ import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
-import { LiquidityCardV2 } from "./LiquidityCardV2.jsx";
+import { plannerCash } from "./Planner.jsx";
+import { SafeToSpendCard } from "./SafeToSpendCard.jsx";
 import { Notification } from "./Notification.jsx";
 import { Profile, guestUserMark } from "./Profile.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
@@ -70,6 +73,58 @@ const SAMPLE_NOTICE = {
   detail: "Invalid amount. Fix it in the sheet, then sync. Logging stays available.",
 };
 
+const WEEKDAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+function nextDue(plan, from) {
+  const at = (y, m, d) => new Date(y, m, d);
+  const y = from.getFullYear();
+  const m = from.getMonth();
+  if (plan.kind === "once") {
+    const date = new Date(`${plan.date}T00:00:00`);
+    return plan.paidMonth || Number.isNaN(date.getTime()) || date < from ? null : date;
+  }
+  const every = String(plan.every || "");
+  let due = null;
+  if (plan.frequency === "daily") {due = from;}
+  else if (plan.frequency === "weekly") {
+    const day = WEEKDAY_NAMES.indexOf(every.toLowerCase());
+    if (day < 0) {return null;}
+    due = at(y, m, from.getDate() + ((day - from.getDay() + 7) % 7));
+  } else if (plan.frequency === "monthly" && Number(every) > 0) {
+    due = at(y, m, Number(every));
+    if (due < from) {due = at(y, m + 1, Number(every));}
+  } else if (plan.frequency === "annually" && /^\d{2}-\d{2}$/.test(every)) {
+    due = at(y, Number(every.slice(0, 2)) - 1, Number(every.slice(3)));
+    if (due < from) {due = at(y + 1, due.getMonth(), due.getDate());}
+  }
+  if (!due) {return null;}
+  const stamp = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, "0")}`;
+  return plan.paidMonth === stamp ? null : due;
+}
+
+// Next 3 unpaid one-time and recurring plans, shaped as transaction rows.
+export function upcomingPlans(plans, now) {
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return plans
+    .filter((plan) => plan.kind === "once" || plan.kind === "recurring")
+    .map((plan) => ({ plan, due: nextDue(plan, from) }))
+    .filter((entry) => entry.due)
+    .sort((a, b) => a.due - b.due)
+    .slice(0, 3)
+    .map(({ plan, due }) => ({
+      id: plan.id,
+      name: plan.name,
+      category_l1: plan.category,
+      beneficiary: "",
+      wallet_id: plan.walletId || "",
+      type: "EXPENSE",
+      amount: plan.amount,
+      spent: plan.amount,
+      date: due,
+      time: "",
+    }));
+}
+
 export function Dashboard({
   onMenu = () => {},
   transactions: transactionsProp,
@@ -87,8 +142,10 @@ export function Dashboard({
   user = null,
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
+  plans = NO_PLANS,
   onSignOut = null,
   onCategory = null,
+  onPlanner = undefined,
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -113,6 +170,7 @@ export function Dashboard({
   const [formKey, setFormKey] = useState(0);
   const [editDraft, setEditDraft] = useState(null);
   const [detail, setDetail] = useState(null);
+  const [planDetail, setPlanDetail] = useState(null);
   const [toast, setToast] = useState(null);
   useEffect(() => {
     function onAdd() {
@@ -245,8 +303,9 @@ export function Dashboard({
         <section className="dash-grid" aria-label="Summary">
           <div className="dash-balance">
             <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} monthEnd={monthEnd} />
-            <LiquidityCardV2
+            <SafeToSpendCard
               wallets={visibleWallets}
+              cash={plannerCash(plans, categories, beneficiaries, visible, startDay, today)}
               today={today}
               periodStartDay={startDay}
               monthEnd={monthEnd}
@@ -260,7 +319,7 @@ export function Dashboard({
           <TrendCardV4 transactions={visible} today={now} focus={today} />
         </section>
         <section className="dash-span" aria-label="Calendar">
-          <CalendarCard transactions={visible} today={now} focus={today} onToday={() => chooseMonth(Math.min(0, months.max))} />
+          <CalendarCard upcoming={upcomingPlans(plans, now)} categories={categories} wallets={wallets} transactions={visible} today={now} focus={today} onToday={() => chooseMonth(Math.min(0, months.max))} onSeeMore={onPlanner} onOpenUpcoming={(row) => setPlanDetail(plans.find((plan) => plan.id === row.id) ?? null)} />
         </section>
         <section className="dash-grid is-trends" aria-label="Trends">
           <CashflowCardV2 transactions={visible} today={now} focus={today} />
@@ -296,6 +355,35 @@ export function Dashboard({
           setDetail(null);
           setLogOpen(true);
         }}
+      />
+      {/* Edit and delete live in the planner; both hand off there. */}
+      <TransactionDetails
+        heading="Plan details"
+        hideAccount
+        hideTime
+        when={planDetail ? planWhen(planDetail) : ""}
+        facts={planDetail ? [
+          { label: "Type", value: planDetail.kind === "once" ? "One time" : "Recurring" },
+          ...(planDetail.kind === "recurring" && planDetail.frequency ? [{ label: "Frequency", value: planDetail.frequency[0].toUpperCase() + planDetail.frequency.slice(1) }] : []),
+        ] : []}
+        row={planDetail ? {
+          transaction_id: planDetail.id,
+          type: "EXPENSE",
+          amount: planDetail.amount,
+          category_l1: planDetail.category || planDetail.name,
+          category_l2: planDetail.categoryL2,
+          name: planDetail.name,
+          date: planDetail.date ? new Date(`${planDetail.date}T00:00:00`) : new Date(),
+          time: "",
+          wallet_id: "",
+          beneficiary: "",
+          note: "",
+        } : null}
+        categories={categories}
+        wallets={wallets}
+        onClose={() => setPlanDetail(null)}
+        onDelete={() => { setPlanDetail(null); onPlanner?.(); }}
+        onEdit={() => { setPlanDetail(null); onPlanner?.(); }}
       />
       {toast ? <ActionToast onDone={() => setToast(null)}>{toast}</ActionToast> : null}
     </main>
@@ -350,3 +438,5 @@ const spanCheck = transactionMonthSpan(
 if (spanCheck.min !== spanCheck.max || spanCheck.max >= 0 || transactionMonthSpan([], new Date(2026, 11, 11)).min !== 0) {
   throw new Error("month span must stay inside transaction months");
 }
+
+

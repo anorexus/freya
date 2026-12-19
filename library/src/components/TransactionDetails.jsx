@@ -141,7 +141,7 @@ export function linesFor(row, transactions) {
   return lines.length ? lines : [row];
 }
 
-export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onDone, preview = false, embedded = false }) {
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, when = "", whenLabel = "Date", facts = [] }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   const trackRef = useRef(null);
@@ -324,7 +324,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
         }}
       >
         <header className="at2-nav at2-detail-nav">
-          <h2 id={titleId}>Transaction details</h2>
+          <h2 id={titleId}>{heading}</h2>
           <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" onClick={() => onClose?.()} />
         </header>
         <div className="at2-shell">
@@ -370,6 +370,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                     </span>
                   </div>
                 ) : null}
+                {hideAccount ? null : (
                 <div className="at2-row">
                   <span>Account</span>
                   <span className="at2-value">
@@ -377,15 +378,23 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                     {accountMark.name}
                   </span>
                 </div>
+                )}
               </>
             )}
+            {facts.map((fact) => (
+              <div className="at2-row" key={fact.label}>
+                <span>{fact.label}</span>
+                <span className="at2-value">{fact.value}</span>
+              </div>
+            ))}
             <div className="at2-row">
-              <span>Date</span>
+              <span>{whenLabel}</span>
               <span className="at2-value">
                 <Glyph svg={buttonIcons.calendar} className="at2-chevron" />
-                {formatDate(view.date)}
+                {when || formatDate(view.date)}
               </span>
             </div>
+            {hideTime ? null : (
             <div className="at2-row">
               <span>Time</span>
               <span className="at2-value">
@@ -393,6 +402,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 {view.time || "00:00"}
               </span>
             </div>
+            )}
             {type === "EXPENSE" && people.length ? (
               <div className="at2-row">
                 <span>Beneficiary</span>

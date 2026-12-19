@@ -1,0 +1,37 @@
+.at2.is-plan .at2-type {
+  white-space: nowrap;
+}
+
+.at2.is-plan .plan-error {
+  margin: 0 16px 8px;
+  color: var(--typography-negative);
+  font-family: var(--type-body-s-family);
+  font-weight: var(--type-body-s-weight);
+  font-size: var(--type-body-s-size);
+  line-height: var(--type-body-s-line);
+}
+
+.at2.is-plan .plan-pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (width >= 1024px) {
+  .at2.is-plan .at2-shell.is-form,
+  .at2.is-plan .at2-well {
+    overflow: visible;
+  }
+
+  .at2.is-plan .at2-suggest {
+    top: auto;
+    bottom: calc(100% + 4px);
+  }
+}
+
+.plan-biller { display: inline-flex; inline-size: 24px; block-size: 24px; flex: none; border-radius: 6px; overflow: hidden; }
+.plan-biller svg { inline-size: 100%; block-size: 100%; }

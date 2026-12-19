@@ -42,6 +42,13 @@
   flex: 1;
 }
 
+/* The planner stays still: cards, rows, bars, and buttons do not animate here. */
+.is-planner,
+.is-planner * {
+  transition: none !important;
+  animation: none !important;
+}
+
 .plan-card .tx-row {
   align-items: center;
   padding: 12px 16px;
@@ -54,6 +61,14 @@
 
 .plan-card .tx-mark {
   padding: 10px;
+}
+
+.plan-empty-card .tx-mark {
+  --tx: var(--neutral-0);
+}
+
+.plan-empty-card .tx-name {
+  color: var(--typography-body);
 }
 
 .plan-card .tx-mark svg {
@@ -75,3 +90,5 @@
     display: inline-flex;
   }
 }
+
+

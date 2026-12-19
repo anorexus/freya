@@ -358,7 +358,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
       )}
     </aside>
     <nav className="tabbar" aria-label="Primary">
-      {TABS.map((item) =>
+      {TABS.filter((item) => item.id !== "planner").map((item) =>
         item.id === "add" ? (
           <button
             key={item.id}
@@ -393,3 +393,4 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
     </>
   );
 }
+

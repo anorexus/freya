@@ -8,6 +8,7 @@ export type CategoryOption = {
   color: string;
   monthlyBudget?: number;
   budgetFrequency?: string;
+  budgetEvery?: string;
 };
 
 export const DEFAULT_ICON = "expense";
@@ -71,6 +72,7 @@ export function categoriesFromSheet(headers: Array<string>, rows: Array<string>[
   const colorIndex = index("color");
   const budgetIndex = index("monthly_budget");
   const frequencyIndex = index("budget_frequency");
+  const everyIndex = index("budget_every");
   if (l1Index < 0) {return [];}
 
   const order: Array<CategoryOption> = [];
@@ -96,6 +98,7 @@ export function categoriesFromSheet(headers: Array<string>, rows: Array<string>[
       const budget = parseAmount(cell(row, budgetIndex));
       category.monthlyBudget = Number.isFinite(budget) ? Math.abs(budget) : 0;
       category.budgetFrequency = cell(row, frequencyIndex) || "monthly";
+      category.budgetEvery = cell(row, everyIndex);
       continue;
     }
     if (!category.l2.includes(l2)) {category.l2.push(l2);}

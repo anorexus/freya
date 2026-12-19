@@ -200,10 +200,17 @@ function Frame() {
       ) : ledger.view === "planner" ? (
         <Planner
           onMenu={() => setMenuOpen(true)}
-          onBack={() => ledger.setView("dashboard")}
+          onBack={() => slideTabs(ledger.view, "dashboard", () => ledger.setView("dashboard"))}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
           syncDisabled={ledger.busy}
+          categories={ledger.categories}
+          beneficiaries={ledger.beneficiaries}
+          plans={ledger.plans}
+          transactions={ledger.rows.map(toLibraryRow)}
+          wallets={ledger.wallets}
+          onSave={ledger.savePlan}
+          onDelete={ledger.deletePlan}
         />
       ) : ledger.view === "accounts" ? (
         <Accounts

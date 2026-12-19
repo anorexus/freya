@@ -220,7 +220,7 @@ function SubtleAmount({ text }) {
   );
 }
 
-function WalletMark({ id, icon, color, large = false }) {
+export function WalletMark({ id, icon, color, large = false }) {
   const uid = useId().replaceAll(':', "");
   const style = { "--wallet": color || "#9E9E9E" };
   const mark = `at2-mark${large ? " is-lg" : ""}`;
