@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19 — Safe to spend and plan composer (0.1.31)
+
+- Add a safe-to-spend card and a plan composer, with plans kept in a new plans store.
+- Rework the calendar card and the planner, and wire both into the dashboard.
+- Extend the sheet, local, and simulation ledgers and the ledger context to carry plans.
+- Add afford, insight, and biller icons, plus a few card and list tweaks. Drop two unused calendar images.
+
 ## 2026-12-19 — OpenCode dev guidelines (0.1.30)
 
 - Add a root AGENTS.md so OpenCode follows the Freya rules every session: ponytail, design tokens, transaction ids, Go, Obsidian log, CodeGraph.
