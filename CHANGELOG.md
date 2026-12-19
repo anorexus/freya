@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 — OpenCode dev guidelines (0.1.30)
+
+- Add a root AGENTS.md so OpenCode follows the Freya rules every session: ponytail, design tokens, transaction ids, Go, Obsidian log, CodeGraph.
+- Port freya-git, verify-freya, and ledger-import into .opencode/skills so OpenCode loads the same workflows Cursor already had.
+
 ## 2026-12-18 — Monthly planner (0.1.29)
 
 - Add a Monthly planner page. The plans on it are sample rows, not the sheet.
