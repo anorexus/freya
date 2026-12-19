@@ -176,7 +176,6 @@
 
 .dash:not(.docs) .liq-card,
 .dash:not(.docs) .tx-card,
-.dash:not(.docs) .cal-card,
 .dash:not(.docs) .spend-card {
   width: 100%;
   max-width: none;
@@ -213,7 +212,7 @@
   display: contents;
 }
 
-.dash-balance .ob2 {
+.dash-balance .sts {
   display: none;
 }
 
@@ -499,7 +498,7 @@
     display: none;
   }
 
-  .dash-balance .ob2 {
+  .dash-balance .sts {
     display: flex;
     grid-column: 1 / -1;
     height: auto;
@@ -565,4 +564,9 @@
     padding: 8px 8px 4px;
     box-shadow: none;
   }
+}
+
+.dash:not(.docs) .cal-card {
+  width: 100%;
+  max-width: none;
 }

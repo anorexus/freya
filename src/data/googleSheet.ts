@@ -2,6 +2,7 @@ import { CATEGORIES } from "./categories";
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, WALLET_HEADERS } from "../domain/contract";
 import { newTransactionId, parseLedgerStamp, storedAmount } from "../domain/money";
 import type { NewTransaction, StoredRow } from "../domain/types";
+import { PLAN_HEADERS, RECURRING_HEADERS, planCells, type PlanRecord } from "./plans";
 
 const SHEET_KEY = "freya.sheet.v1";
 const LEDGER_MARK = { freya: "ledger", schema: "v1" };
@@ -30,6 +31,10 @@ export type SheetGrid = {
   walletRows: Array<string>[];
   beneficiaryHeaders: Array<string>;
   beneficiaryRows: Array<string>[];
+  planHeaders: Array<string>;
+  planRows: Array<string>[];
+  recurringHeaders: Array<string>;
+  recurringRows: Array<string>[];
 };
 
 export function readSheetLink(): SheetLink | null {
@@ -242,6 +247,8 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
   });
   const ranges = ["Transactions", "Config_Categories", "Assets_Wallets"];
   if (peopleTab) {ranges.push(peopleTab);}
+  if (tabs.includes("Plans")) {ranges.push("Plans");}
+  if (tabs.includes("Recurring")) {ranges.push("Recurring");}
   const batch = await googleJson<{ valueRanges?: Array<{ values?: string[][] }> }>(
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${ranges.map((range) => `ranges=${encodeURIComponent(sheetRange(range))}`).join("&")}&majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&_=${Date.now()}`,
@@ -251,6 +258,9 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
   const categories = await withColorFills(accessToken, spreadsheetId, batch.valueRanges?.[1]?.values ?? [], "Config_Categories", "A1:H");
   const wallets = await withColorFills(accessToken, spreadsheetId, batch.valueRanges?.[2]?.values ?? [], "Assets_Wallets", "A1:Z");
   const beneficiaries = peopleTab ? batch.valueRanges?.[3]?.values ?? [] : [];
+  let nextRange = peopleTab ? 4 : 3;
+  const plans = tabs.includes("Plans") ? batch.valueRanges?.[nextRange++]?.values ?? [] : [];
+  const recurring = tabs.includes("Recurring") ? batch.valueRanges?.[nextRange]?.values ?? [] : [];
   return {
     title: meta.properties?.title || "Freya Ledger",
     tabs,
@@ -263,6 +273,10 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     walletRows: bodyRows(wallets),
     beneficiaryHeaders: headerCells(beneficiaries[0]),
     beneficiaryRows: bodyRows(beneficiaries),
+    planHeaders: headerCells(plans[0]),
+    planRows: bodyRows(plans),
+    recurringHeaders: headerCells(recurring[0]),
+    recurringRows: bodyRows(recurring),
   };
 }
 
@@ -408,6 +422,169 @@ function columnLetter(count: number): string {
   return String.fromCharCode(64 + count);
 }
 
+export async function deletePlan(accessToken: string, spreadsheetId: string, plan: PlanRecord) {
+  if (plan.kind === "budget") {
+    await writeBudget(accessToken, spreadsheetId, { ...plan, amount: 0 });
+    return;
+  }
+  if (plan.kind === "allowance") {
+    await writeAllowance(accessToken, spreadsheetId, { ...plan, amount: 0 });
+    return;
+  }
+  const tab = plan.kind === "recurring" ? "Recurring" : "Plans";
+  if (!plan.rowNumber) {throw new Error("That plan is not on the sheet.");}
+  const sheetId = await tabSheetId(accessToken, spreadsheetId, tab);
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+    method: "POST",
+    body: JSON.stringify({
+      requests: [{ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: plan.rowNumber - 1, endIndex: plan.rowNumber } } }],
+    }),
+  });
+}
+
+export async function writePlan(accessToken: string, spreadsheetId: string, plan: PlanRecord, previous?: PlanRecord | null) {
+  if (plan.kind === "budget") {
+    if (previous?.kind === "budget" && previous.category && previous.category !== plan.category) {
+      await writeBudget(accessToken, spreadsheetId, { ...previous, amount: 0 });
+    }
+    await writeBudget(accessToken, spreadsheetId, plan);
+    return;
+  }
+  if (plan.kind === "allowance") {
+    if (previous?.kind === "allowance" && previous.personId && previous.personId !== plan.personId) {
+      await writeAllowance(accessToken, spreadsheetId, { ...previous, amount: 0 });
+    }
+    await writeAllowance(accessToken, spreadsheetId, plan);
+    return;
+  }
+  const tab = plan.kind === "recurring" ? "Recurring" : "Plans";
+  const headers = plan.kind === "recurring" ? RECURRING_HEADERS : PLAN_HEADERS;
+  await ensureTab(accessToken, spreadsheetId, tab, headers);
+  const values = planCells(plan);
+  if (previous?.rowNumber && previous.kind === plan.kind) {
+    const range = encodeURIComponent(`${tab}!A${previous.rowNumber}`);
+    await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=USER_ENTERED`, {
+      method: "PUT",
+      body: JSON.stringify({ values: [values] }),
+    });
+    return;
+  }
+  const range = encodeURIComponent(`${tab}!A:${columnLetter(headers.length)}`);
+  await googleJson(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    { method: "POST", body: JSON.stringify({ values: [values] }) },
+  );
+}
+
+async function writeBudget(accessToken: string, spreadsheetId: string, plan: PlanRecord) {
+  const grid = await readTab(accessToken, spreadsheetId, "Config_Categories");
+  const headers = await ensureColumns(accessToken, spreadsheetId, "Config_Categories", grid[0] ?? [], ["budget_frequency", "budget_every"]);
+  const l1 = headers.findIndex((header) => header.toLowerCase() === "category_l1");
+  const l2 = headers.findIndex((header) => header.toLowerCase() === "category_l2");
+  const type = headers.findIndex((header) => header.toLowerCase() === "type");
+  const budget = headers.findIndex((header) => header.toLowerCase() === "monthly_budget");
+  const frequency = headers.findIndex((header) => header.toLowerCase() === "budget_frequency");
+  const every = headers.findIndex((header) => header.toLowerCase() === "budget_every");
+  const rowIndex = grid.findIndex((row, index) => index > 0 && cellAt(row, type) === "EXPENSE" && cellAt(row, l1) === plan.category && !cellAt(row, l2));
+  if (rowIndex < 1 || budget < 0) {throw new Error("That category is not on the sheet.");}
+  const row = [...(grid[rowIndex] ?? [])];
+  while (row.length < headers.length) {row.push("");}
+  row[budget] = String(plan.amount);
+  if (frequency >= 0) {row[frequency] = plan.frequency || "monthly";}
+  if (every >= 0) {row[every] = plan.every;}
+  const range = encodeURIComponent(`Config_Categories!A${rowIndex + 1}`);
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=USER_ENTERED`, {
+    method: "PUT",
+    body: JSON.stringify({ values: [row] }),
+  });
+}
+
+async function writeAllowance(accessToken: string, spreadsheetId: string, plan: PlanRecord) {
+  const meta = await googleJson<{ sheets?: Array<{ properties?: { title?: string } }> }>(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title`,
+  );
+  const tab = (meta.sheets ?? []).map((sheet) => sheet.properties?.title || "").find((title) => title.trim().toLowerCase().includes("beneficiar"));
+  if (!tab) {throw new Error("The sheet has no beneficiaries tab.");}
+  const grid = await readTab(accessToken, spreadsheetId, tab);
+  const headers = await ensureColumns(accessToken, spreadsheetId, tab, grid[0] ?? [], ["monthly_allowance", "allowance_frequency", "allowance_every"]);
+  const nameIndex = headers.findIndex((header) => ["name", "beneficiary"].includes(header.toLowerCase()) || header.toLowerCase().includes("beneficiar"));
+  const idIndex = headers.findIndex((header) => header.toLowerCase() === "id" || header.toLowerCase() === "beneficiary_id");
+  const amount = headers.findIndex((header) => header.toLowerCase() === "monthly_allowance");
+  const frequency = headers.findIndex((header) => header.toLowerCase() === "allowance_frequency");
+  const every = headers.findIndex((header) => header.toLowerCase() === "allowance_every");
+  const rowIndex = grid.findIndex((row, index) => {
+    if (index < 1) {return false;}
+    const id = cellAt(row, idIndex) || cellAt(row, nameIndex);
+    return id === plan.personId || cellAt(row, nameIndex) === plan.name;
+  });
+  if (rowIndex < 1 || amount < 0) {throw new Error("That beneficiary is not on the sheet.");}
+  const row = [...(grid[rowIndex] ?? [])];
+  while (row.length < headers.length) {row.push("");}
+  row[amount] = String(plan.amount);
+  if (frequency >= 0) {row[frequency] = plan.frequency || "monthly";}
+  if (every >= 0) {row[every] = plan.every;}
+  const range = encodeURIComponent(`${sheetRange(tab)}!A${rowIndex + 1}`);
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=USER_ENTERED`, {
+    method: "PUT",
+    body: JSON.stringify({ values: [row] }),
+  });
+}
+
+async function ensureTab(accessToken: string, spreadsheetId: string, title: string, headers: ReadonlyArray<string>) {
+  const meta = await googleJson<{ sheets?: Array<{ properties?: { title?: string } }> }>(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title`,
+  );
+  const tabs = (meta.sheets ?? []).map((sheet) => sheet.properties?.title || "");
+  if (!tabs.includes(title)) {
+    await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({ requests: [{ addSheet: { properties: { title } } }] }),
+    });
+  }
+  const grid = await readTab(accessToken, spreadsheetId, title);
+  if (!(grid[0] ?? []).some((cell) => String(cell ?? "").trim())) {
+    const range = encodeURIComponent(`${title}!A1`);
+    await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=RAW`, {
+      method: "PUT",
+      body: JSON.stringify({ values: [[...headers]] }),
+    });
+  }
+}
+
+async function ensureColumns(accessToken: string, spreadsheetId: string, tab: string, headers: Array<string>, needed: Array<string>) {
+  const next = headers.map((header) => String(header ?? "").trim());
+  let changed = false;
+  for (const header of needed) {
+    if (next.some((item) => item.toLowerCase() === header)) {continue;}
+    next.push(header);
+    changed = true;
+  }
+  if (!changed) {return next;}
+  const range = encodeURIComponent(`${sheetRange(tab)}!A1`);
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=RAW`, {
+    method: "PUT",
+    body: JSON.stringify({ values: [next] }),
+  });
+  return next;
+}
+
+async function readTab(accessToken: string, spreadsheetId: string, tab: string): Promise<Array<string>[]> {
+  const range = encodeURIComponent(sheetRange(tab));
+  const body = await googleJson<{ values?: string[][] }>(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE`,
+  );
+  return body.values ?? [];
+}
+
+function cellAt(row: Array<string> | undefined, index: number): string {
+  if (index < 0) {return "";}
+  return String(row?.[index] ?? "").trim();
+}
+
 const AMOUNT_COLUMN = TRANSACTION_HEADERS.indexOf("amount");
 const DATE_COLUMN = TRANSACTION_HEADERS.indexOf("date");
 
@@ -443,14 +620,18 @@ function amountNumberFormat(sheetId: number) {
   };
 }
 
-async function transactionsSheetId(accessToken: string, spreadsheetId: string): Promise<number> {
+async function tabSheetId(accessToken: string, spreadsheetId: string, title: string): Promise<number> {
   const meta = await googleJson<{ sheets?: Array<{ properties?: { sheetId?: number; title?: string } }> }>(
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties(sheetId,title)`,
   );
-  const id = meta.sheets?.find((sheet) => sheet.properties?.title === SHEET_TABS[0])?.properties?.sheetId;
-  if (typeof id !== "number") {throw new Error("The sheet is missing the Transactions tab.");}
+  const id = meta.sheets?.find((sheet) => sheet.properties?.title === title)?.properties?.sheetId;
+  if (typeof id !== "number") {throw new Error(`The sheet is missing the ${title} tab.`);}
   return id;
+}
+
+async function transactionsSheetId(accessToken: string, spreadsheetId: string): Promise<number> {
+  return tabSheetId(accessToken, spreadsheetId, SHEET_TABS[0]);
 }
 
 function categoryRows(): Array<string>[] {

@@ -14,6 +14,7 @@ import { SpendingCard } from "./SpendingCard.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
 import { LiquidityCardV2 } from "./LiquidityCardV2.jsx";
+import { SafeToSpendCard } from "./SafeToSpendCard.jsx";
 import { Notification } from "./Notification.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
 import { TrendCard } from "./TrendCard.jsx";
@@ -378,6 +379,7 @@ export function DesignSystem({ onMenu = () => {} }) {
             <div className="docs-cards">
               <LiquidityCard wallets={WALLETS} />
               <LiquidityCardV2 wallets={WALLETS} transactions={sampleTransactions()} />
+              <SafeToSpendCard cash={{ income: 45_000_000, spendable: 18_500_000, spent: 6_000_000, categoryRemaining: 9_000_000, allowanceRemaining: 0, recurringUnpaid: 8_000_000, plansUnpaid: 3_500_000 }} />
               <CashflowCard transactions={sampleTransactions()} />
               <FinancialHealthCard wallets={WALLETS} transactions={sampleTransactions()} />
               <ExpenseCard transactions={sampleTransactions()} categories={CATEGORIES} />

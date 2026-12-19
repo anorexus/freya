@@ -163,7 +163,7 @@ function AccountMark({ id, icon }) {
   );
 }
 
-export function TransactionRow({ row, iconId, categories, wallets, onOpen, showBeneficiary = true, title, stamp, progress, level = "positive" }) {
+export function TransactionRow({ row, iconId, categories, wallets, onOpen, showBeneficiary = true, title, stamp, progress, logo, level = "positive" }) {
   const kind = row.shownType ?? row.type;
   const paint = categoryPaint(row.category_l1, categories, kind);
   const color = paint.color;
@@ -182,7 +182,11 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
     <>
       <div className="tx-main">
         <span className="tx-mark-wrap">
-          <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, category, color, iconId) }} />
+          {logo ? (
+            <span className="tx-mark is-logo" style={{ "--tx": "var(--typography-body)" }} dangerouslySetInnerHTML={{ __html: scopeSvg(logo, iconId) }} />
+          ) : (
+            <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, category, color, iconId) }} />
+          )}
           {beneficiary ? <span className="tx-person is-badge" aria-hidden="true" dangerouslySetInnerHTML={{ __html: userIcon }} /> : null}
         </span>
         <span className="tx-copy">

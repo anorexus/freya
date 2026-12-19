@@ -27,6 +27,8 @@ export { default as arrowRight } from "./type=basic, variants=arrow_right.svg?ra
 export { default as arrowLeft } from "./type=basic, variants=arrow_left.svg?raw";
 export { default as arrowUp } from "./type=basic, variants=arrow_up.svg?raw";
 export { default as arrowDown } from "./type=basic, variants=arrow_down.svg?raw";
+export { default as afford } from "./type=basic, variants=afford.svg?raw";
+export { default as insight } from "./type=basic, variants=insight.svg?raw";
 
 export { default as logout } from "./type=duotone, variants=logout.svg?raw";
 export { default as ledger } from "./type=duotone, variants=ledger.svg?raw";
@@ -41,3 +43,12 @@ export { default as hamburger } from "./type=duotone, variants=hamburger.svg?raw
 export { default as dashboard } from "./type=duotone, variants=dashboard.svg?raw";
 export { default as library } from "./type=duotone, variants=library.svg?raw";
 export { default as category } from "./type=duotone, variants=category.svg?raw";
+
+
+export { default as billerNetflix } from "./biller/variants=netflix.svg?raw";
+export { default as billerGrokBuild } from "./biller/variants=grok_build.svg?raw";
+export { default as billerMyRepublic } from "./biller/variants=myrepublic.svg?raw";
+export { default as billerApple } from "./biller/variants=apple.svg?raw";
+export { default as billerYoutube } from "./biller/variants=youtube.svg?raw";
+export { default as billerClaude } from "./biller/variants=claude.svg?raw";
+export { default as billerPln } from "./biller/variants=pln.svg?raw";

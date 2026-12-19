@@ -2,6 +2,8 @@ import { beneficiariesFromSheet } from './beneficiaries';
 import type { BeneficiaryOption } from './beneficiaries';
 import { CATEGORIES, categoriesFromSheet } from './categories';
 import type { CategoryOption } from './categories';
+import { allowancesFromPeople, budgetsFromCategories, plansFromSheet, recurringFromSheet } from './plans';
+import type { PlanRecord } from './plans';
 import { walletsFromSheet } from './wallets';
 import type { WalletOption } from './wallets';
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, validateSheet } from '../domain/contract';
@@ -39,6 +41,7 @@ export type LedgerSnapshot = {
   categories: Array<CategoryOption>;
   wallets: Array<WalletOption>;
   beneficiaries: Array<BeneficiaryOption>;
+  plans: Array<PlanRecord>;
   syncedAt: Date;
   isSample: boolean;
 };
@@ -150,7 +153,14 @@ export function snapshotFrom(rows: Array<StoredRow>, sample: boolean): LedgerSna
     cached.rows,
   );
   if (cached.rows.length) {return snapshot;}
-  return { ...snapshot, categories: CATEGORIES };
+  return {
+    ...snapshot,
+    categories: CATEGORIES,
+    plans: [
+      ...snapshot.plans.filter((plan) => plan.kind !== "budget"),
+      ...budgetsFromCategories(CATEGORIES),
+    ],
+  };
 }
 
 function readCategoryCache(): { headers: Array<string>; rows: Array<string>[] } {
@@ -175,16 +185,28 @@ export function snapshotFromGrid(
   beneficiaryHeaders: Array<string> = [],
   beneficiaryRows: Array<string>[] = [],
   rowNumbers: Array<number> = [],
+  planHeaders: Array<string> = [],
+  planRows: Array<string>[] = [],
+  recurringHeaders: Array<string> = [],
+  recurringRows: Array<string>[] = [],
 ): LedgerSnapshot {
   const stored = dataRows.map((cells) => rowFromCells(headers, cells));
   const parsed = parseLedger(withRowNumbers(stored, rowNumbers));
+  const categories = categoriesFromSheet(categoryHeaders, categoryRows);
+  const beneficiaries = beneficiariesFromSheet(beneficiaryHeaders, beneficiaryRows);
   return {
     rows: parsed.rows,
     issues: parsed.issues,
     schema: validateSheet({ tabs, headers, categoryHeaders }),
-    categories: categoriesFromSheet(categoryHeaders, categoryRows),
+    categories,
     wallets: walletsFromSheet(walletHeaders, walletRows),
-    beneficiaries: beneficiariesFromSheet(beneficiaryHeaders, beneficiaryRows),
+    beneficiaries,
+    plans: [
+      ...plansFromSheet(planHeaders, planRows),
+      ...recurringFromSheet(recurringHeaders, recurringRows),
+      ...budgetsFromCategories(categories),
+      ...allowancesFromPeople(beneficiaries),
+    ],
     syncedAt: new Date(),
     isSample: sample,
   };

@@ -3,6 +3,7 @@ import type { WalletOption } from "../data/wallets";
 import type { NewTransaction, ParsedRow } from "../domain/types";
 import { issueSummary, useLedger } from "../state/LedgerContext";
 import { Dashboard as RawDashboard } from "../../library/src/components/Dashboard.jsx";
+import { slideTabs } from "../../library/src/components/Sidebar.jsx";
 import "../../library/src/tokens.css";
 
 const LibraryDashboard = RawDashboard as (props: {
@@ -22,8 +23,10 @@ const LibraryDashboard = RawDashboard as (props: {
   user?: { name: string; email: string; picture?: string } | null;
   categories?: unknown;
   beneficiaries?: unknown;
+  plans?: unknown;
   onSignOut?: (() => void) | null;
   onCategory?: (() => void) | null;
+  onPlanner?: () => void;
 }) => ReturnType<typeof RawDashboard>;
 
 export type LibraryDraft = {
@@ -73,8 +76,10 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
       user={ledger.session ? { name: ledger.session.name, email: ledger.session.email, picture: ledger.session.picture } : null}
       categories={ledger.categories}
       beneficiaries={ledger.beneficiaries}
+      plans={ledger.plans}
       onSignOut={ledger.session ? ledger.signOut : null}
       onCategory={() => ledger.setView("categories")}
+      onPlanner={() => slideTabs("dashboard", "planner", () => ledger.setView("planner"))}
     />
   );
 }

@@ -133,6 +133,7 @@ export function spendableCash({
   });
 
   let categoryRemaining = 0;
+  const budgetUsed = new Map();
   for (const category of categories) {
     if (category.type !== "EXPENSE") {continue;}
     const budget = monthShare(
@@ -141,7 +142,9 @@ export function spendableCash({
       days,
     );
     if (!budget) {continue;}
-    categoryRemaining += Math.max(0, budget - (categorySpent.get(category.l1) || 0));
+    const used = categorySpent.get(category.l1) || 0;
+    budgetUsed.set(category.l1, (used / budget) * 100);
+    categoryRemaining += Math.max(0, budget - used);
   }
 
   const allowanceBudget = new Map();
@@ -165,6 +168,7 @@ export function spendableCash({
     reserved,
     spendable: income - reserved - spent,
     categoryRemaining,
+    budgetUsed,
     allowanceRemaining,
     recurringUnpaid,
     plansUnpaid,
@@ -196,7 +200,7 @@ const foodSpend = spendableCash({
   today: month,
   startDay: 1,
 });
-if (foodSpend.spendable !== 6_000_000 || foodSpend.categoryRemaining !== 800_000) {
+if (foodSpend.spendable !== 6_000_000 || foodSpend.categoryRemaining !== 800_000 || foodSpend.budgetUsed.get("Food") !== 20) {
   throw new Error("budgeted spend leaves spendable unchanged");
 }
 

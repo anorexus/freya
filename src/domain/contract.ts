@@ -58,7 +58,7 @@ export function validateSheet(input: { tabs: Array<string>; headers: Array<strin
 
 /** Older sheets omit `icon`, `budget_frequency`, or `budget_every`. Those rows still pass. */
 function categoryHeadersExpected(actual: Array<string>): ReadonlyArray<string> {
-  const optional = ["icon", "budget_frequency", "budget_every"] as const;
+  const optional: ReadonlyArray<string> = ["icon", "budget_frequency", "budget_every"];
   const required = CATEGORY_HEADERS.filter((header) => !optional.includes(header) || actual.includes(header));
   const ordered = CATEGORY_HEADERS.filter((header) => required.includes(header));
   return ordered;

@@ -27,7 +27,7 @@ export function MonthlyPlanCard({ spendable = 0, planned = 0 }) {
             <span className="mpc-plan" style={{ flexGrow: 1 - share }} />
           </div>
           <div className="mpc-legend">
-            <span>Spendable cash</span>
+            <span>Income</span>
             <span>Planned payment</span>
           </div>
         </div>

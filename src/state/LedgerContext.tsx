@@ -7,11 +7,12 @@ import { buildSeed } from "../domain/seed";
 import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
-import { appendTransactions, clearSheetLink, createFreyaSheet, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writeSheetLink } from '../data/googleSheet';
+import { appendTransactions, clearSheetLink, createFreyaSheet, deletePlan as deleteSheetPlan, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writePlan, writeSheetLink } from '../data/googleSheet';
+import type { PlanRecord } from '../data/plans';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
 import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransactionRow, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
 import type { LedgerSnapshot } from '../data/localLedger';
-import { SIMULATION_REVISION, SIMULATION_ROWS, simulationSnapshot } from "../data/simulationLedger";
+import { SIMULATION_REVISION, SIMULATION_ROWS, readSimulationPlans, simulationSnapshot, writeSimulationPlans } from "../data/simulationLedger";
 
 export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner";
 export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "app";
@@ -32,6 +33,8 @@ type LedgerState = LedgerSnapshot & {
   setLogOpen: (open: boolean) => void;
   sync: () => void;
   addTransaction: (input: NewTransaction | Array<NewTransaction>) => Promise<void>;
+  savePlan: (plan: PlanRecord) => Promise<void>;
+  deletePlan: (plan: PlanRecord) => Promise<void>;
   deleteTransaction: (transactionId: string) => Promise<void>;
   updateTransaction: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>;
   clearLedger: () => void;
@@ -83,7 +86,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     writeSheetLink(nextLink);
     setSheet((current) => (current?.id === nextLink.id && current.title === nextLink.title ? current : nextLink));
     writeCategoryCache(grid.categoryHeaders, grid.categoryRows);
-    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows, grid.dataRowNumbers));
+    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows, grid.dataRowNumbers, grid.planHeaders, grid.planRows, grid.recurringHeaders, grid.recurringRows));
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }
 
@@ -219,6 +222,68 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         }
         const stored = readStored();
         setSnapshot(snapshotFrom(stored.rows, stored.sample));
+      },
+      savePlan: async (plan: PlanRecord) => {
+        if (gate === "simulation") {
+          const current = readSimulationPlans();
+          const kept = current.filter((item) => {
+            if (item.id === plan.id) {return false;}
+            if (plan.kind === "budget" && item.kind === "budget" && item.category === plan.category) {return false;}
+            if (plan.kind === "allowance" && item.kind === "allowance" && item.personId === plan.personId) {return false;}
+            return true;
+          });
+          writeSimulationPlans([plan, ...kept]);
+          setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
+          return;
+        }
+        if (sheet) {
+          if (!session) {
+            setAuthError("Sign in again before saving.");
+            throw new Error("Sign in again before saving.");
+          }
+          setBusy(true);
+          setAuthError(null);
+          try {
+            const previous = snapshot.plans.find((item) => item.id === plan.id) ?? null;
+            await writePlan(session.accessToken, sheet.id, plan, previous);
+            await pullSheet(session.accessToken, sheet);
+          } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Could not save the plan.";
+            setAuthError(message);
+            throw error instanceof Error ? error : new Error(message);
+          } finally {
+            setBusy(false);
+          }
+          return;
+        }
+        throw new Error("Open a ledger before saving a plan.");
+      },
+      deletePlan: async (plan: PlanRecord) => {
+        if (gate === "simulation") {
+          writeSimulationPlans(readSimulationPlans().filter((item) => item.id !== plan.id));
+          setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
+          return;
+        }
+        if (sheet) {
+          if (!session) {
+            setAuthError("Sign in again before deleting.");
+            throw new Error("Sign in again before deleting.");
+          }
+          setBusy(true);
+          setAuthError(null);
+          try {
+            await deleteSheetPlan(session.accessToken, sheet.id, plan);
+            await pullSheet(session.accessToken, sheet);
+          } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Could not delete the plan.";
+            setAuthError(message);
+            throw error instanceof Error ? error : new Error(message);
+          } finally {
+            setBusy(false);
+          }
+          return;
+        }
+        throw new Error("Open a ledger before deleting a plan.");
       },
       addTransaction: async (input: NewTransaction | Array<NewTransaction>) => {
         const inputs = Array.isArray(input) ? input : [input];
