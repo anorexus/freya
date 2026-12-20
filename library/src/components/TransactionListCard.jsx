@@ -187,7 +187,9 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
           ) : (
             <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, category, color, iconId) }} />
           )}
-          {beneficiary ? <span className="tx-person is-badge" aria-hidden="true" dangerouslySetInnerHTML={{ __html: userIcon }} /> : null}
+          {logo ? (
+            <span className="tx-badge" style={{ "--tx": color }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: beneficiary ? userIcon : categoryMark(paint.icon, category, color, `${iconId}-badge`) }} />
+          ) : beneficiary ? <span className="tx-person is-badge" aria-hidden="true" dangerouslySetInnerHTML={{ __html: userIcon }} /> : null}
         </span>
         <span className="tx-copy">
           <span className="tx-title">

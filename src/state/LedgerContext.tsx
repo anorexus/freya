@@ -8,7 +8,7 @@ import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
 import { appendTransactions, clearSheetLink, createFreyaSheet, deletePlan as deleteSheetPlan, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writePlan, writeSheetLink } from '../data/googleSheet';
-import type { PlanRecord } from '../data/plans';
+import { budgetShifts, shiftedPlans, type PlanRecord } from '../data/plans';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
 import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransactionRow, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
 import type { LedgerSnapshot } from '../data/localLedger';
@@ -240,7 +240,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             if (plan.kind === "allowance" && item.kind === "allowance" && item.personId === plan.personId) {return false;}
             return true;
           });
-          writeSimulationPlans([plan, ...kept]);
+          const previous = current.find((item) => item.id === plan.id);
+          writeSimulationPlans(shiftedPlans([plan, ...kept], budgetShifts(previous, plan)));
           setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
           return;
         }
@@ -268,7 +269,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       },
       deletePlan: async (plan: PlanRecord) => {
         if (gate === "simulation") {
-          writeSimulationPlans(readSimulationPlans().filter((item) => item.id !== plan.id));
+          writeSimulationPlans(shiftedPlans(readSimulationPlans().filter((item) => item.id !== plan.id), budgetShifts(plan, null)));
           setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
           return;
         }

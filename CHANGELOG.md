@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Afford page and plan breakdown (0.1.35)
+
+- Add an afford page, and a breakdown of plans nested under a budget or allowance in the plan detail sheet.
+- Carry plan and spendable changes through the sheet, local, and simulation ledgers.
+- Smooth the fold transitions on the add-transaction card, and tidy buttons, lists, and the planner.
+
 ## 2026-12-20 — Safe to spend rows (0.1.34)
 
 - Hide zero-amount rows in the safe-to-spend card, and always show the share next to each name.

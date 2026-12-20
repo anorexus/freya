@@ -101,6 +101,10 @@
   cursor: default;
 }
 
+.fy-btn.is-processing.is-text {
+  padding-left: 8px;
+}
+
 .fy-btn.is-processing .fy-glyph svg.fy-spin {
   transform-origin: center;
   animation: fy-spin 1.5s linear infinite;

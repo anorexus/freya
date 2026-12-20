@@ -39,12 +39,20 @@ export const BILLERS = [
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const PEOPLE = [];
 
-export function planFields(kind, frequency) {
+const OWNERS = [
+  { id: "budget", name: "Budget" },
+  { id: "allowance", name: "Allowance" },
+];
+
+export function planFields(kind, frequency, owner = "budget") {
   const timed = kind !== "once";
+  const loose = kind === "once" || kind === "recurring";
+  const allowance = kind === "allowance" || (loose && owner === "allowance");
   return {
-    name: kind === "once" || kind === "recurring",
-    category: kind !== "allowance",
-    beneficiary: kind === "allowance",
+    name: loose,
+    owner: loose,
+    category: !allowance,
+    beneficiary: allowance,
     frequency: timed,
     weekday: kind === "recurring" && frequency === "weekly",
     date: kind === "once" || (kind === "recurring" && (frequency === "monthly" || frequency === "annually")),
@@ -62,6 +70,10 @@ if (!weeklyFields.weekday || weeklyFields.date || !weeklyFields.name || !weeklyF
 }
 if (!dailyBudget.category || dailyBudget.name || dailyBudget.date || dailyBudget.weekday) {
   throw new Error("daily budgets keep a category and hide the date");
+}
+const allowanceOnce = planFields("once", "daily", "allowance");
+if (!allowanceOnce.owner || !allowanceOnce.beneficiary || allowanceOnce.category) {
+  throw new Error("one-time plans paid from an allowance swap the category for a beneficiary");
 }
 
 function todayIso() {
@@ -101,6 +113,7 @@ function freshDraft(categories) {
   const first = categories.find((item) => item.type === "EXPENSE");
   return {
     kind: "once",
+    owner: "budget",
     amount: "",
     name: "",
     biller: "",
@@ -163,7 +176,7 @@ function categoryPair(choice) {
 }
 
 export function planFromDraft(draft, categories = CATEGORIES, beneficiaries = PEOPLE) {
-  const fields = planFields(draft.kind, draft.frequency);
+  const fields = planFields(draft.kind, draft.frequency, draft.owner);
   const category = categories.find((item) => item.l1 === draft.categoryL1);
   const person = beneficiaries.find((item) => item.id === draft.personId);
   const kind = KINDS.find((item) => item.id === draft.kind)?.label ?? "One time";
@@ -234,7 +247,7 @@ export function PlanComposer({
   const wellRef = useRef(null);
   const searchRef = useRef(null);
   const expenseCategories = categories.filter((category) => category.type === "EXPENSE");
-  const fields = planFields(draft.kind, draft.frequency);
+  const fields = planFields(draft.kind, draft.frequency, draft.owner);
   const category = expenseCategories.find((item) => item.l1 === draft.categoryL1);
   const person = beneficiaries.find((item) => item.id === draft.personId);
   const categoryLabel = draft.categoryL1 ? categoryPair({ l1: draft.categoryL1, l2: draft.categoryL2 }) : "Uncategorized";
@@ -368,6 +381,7 @@ export function PlanComposer({
 
   const titles = {
     biller: "Choose biller",
+    owner: "Paid from",
     form: "New plan",
     category: "Choose category",
     beneficiary: "Choose beneficiary",
@@ -590,6 +604,15 @@ export function PlanComposer({
                   onPick: (item) => patch({ biller: item.id ? item.name : "" }),
                 }) : null}
 
+                {fields.owner ? selectRow({
+                  id: "owner",
+                  label: "Paid from",
+                  value: draft.owner === "allowance" ? "Allowance" : "Budget",
+                  options: OWNERS,
+                  selected: (item) => item.id === (draft.owner || "budget"),
+                  onPick: (item) => patch({ owner: item.id }),
+                }) : null}
+
                 {fields.category ? selectRow({
                   id: "category",
                   label: "Category",
@@ -606,7 +629,7 @@ export function PlanComposer({
 
                 {fields.beneficiary ? selectRow({
                   id: "beneficiary",
-                  label: "Beneficiary (optional)",
+                  label: "Beneficiary",
                   value: person?.name || "None",
                   empty: !person,
                   mark: <PersonMark empty={!person} />,
@@ -832,6 +855,25 @@ export function PlanComposer({
                 >
                   <span className="at2-pick-name">{item.name}</span>
                   <Radio state={draft.frequency === item.id ? "selected" : "unselected"} />
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {page === "owner" ? (
+            <div className="at2-list">
+              {OWNERS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="at2-pick"
+                  onClick={() => {
+                    patch({ owner: item.id });
+                    leavePicker();
+                  }}
+                >
+                  <span className="at2-pick-name">{item.name}</span>
+                  <Radio state={(draft.owner || "budget") === item.id ? "selected" : "unselected"} />
                 </button>
               ))}
             </div>

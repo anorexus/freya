@@ -22,8 +22,9 @@ import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
-import { kindLabel, planLogo, plannerCash } from "./Planner.jsx";
+import { kindLabel, planAllocation, planLogo, plannerCash } from "./Planner.jsx";
 import { PlanComposer } from "./PlanComposer.jsx";
+import { AffordPage } from "./AffordPage.jsx";
 import { SafeToSpendCard } from "./SafeToSpendCard.jsx";
 import { BudgetCard } from "./BudgetCard.jsx";
 import { Notification } from "./Notification.jsx";
@@ -161,6 +162,7 @@ export function Dashboard({
 }) {
   const [planEdit, setPlanEdit] = useState(null);
   const [planNew, setPlanNew] = useState(false);
+  const [affording, setAffording] = useState(false);
   const [planFormKey, setPlanFormKey] = useState(0);
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -261,7 +263,18 @@ export function Dashboard({
   const liveCash = monthOffset === 0 ? cash : plannerCash(plans, categories, beneficiaries, visible, startDay, liveToday);
   return (
     <div className="dash-stage" data-dir={profileDir || undefined}>
-    <main className="dash is-dashboard">
+    {affording ? (
+      <AffordPage
+        cash={liveCash}
+        wallets={liveWallets}
+        onBack={() => setAffording(false)}
+        onAddToPlan={onSavePlan ? ({ name, amount, walletId }) => {
+          setPlanEdit({ id: "", kind: "once", name, amount, category: "", categoryL2: "", personId: "", frequency: "", every: "", date: new Date().toISOString().slice(0, 10), walletId, paidMonth: "", transactionId: "", rowNumber: 0 });
+          setPlanFormKey((key) => key + 1);
+        } : undefined}
+      />
+    ) : null}
+    <main className="dash is-dashboard" style={affording ? { display: "none" } : undefined}>
       <header className="dash-bar">
         <button type="button" className="dash-title" onClick={onMenu}>
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(dashboardIcon, iconUid) }} />
@@ -330,6 +343,7 @@ export function Dashboard({
               cash={liveCash}
               today={liveToday}
               periodStartDay={startDay}
+              onAfford={() => setAffording(true)}
             />
             <BudgetCard budgetFigures={cash.budgetFigures} categories={categories} onSeeMore={onPlanner} />
           </div>
@@ -406,6 +420,7 @@ export function Dashboard({
           beneficiary: "",
           note: "",
         } : null}
+        allocation={planDetail ? planAllocation(planDetail, plans, cash, beneficiaries, undefined) : undefined}
         categories={categories}
         wallets={wallets}
         paid={planDetail ? isSettled({ paid_month: planDetail.paidMonth }, new Date(), startDay, planDetail.kind === "once") : false}
