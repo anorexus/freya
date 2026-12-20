@@ -2014,7 +2014,7 @@ html[data-at2-dir="back"]::view-transition-new(at2-shell) {
 /* While marking paid, the other actions collapse and the loading button fills the row. */
 .at2-detail-btns > .fy-btn,
 .at2-detail-btns > .fy-voice {
-  transition: flex 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), padding 0.45s cubic-bezier(0.22, 1, 0.36, 1), margin 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s var(--ease), flex 0.4s var(--ease-out) 0.2s, padding 0.4s var(--ease-out) 0.2s, margin 0.4s var(--ease-out) 0.2s, border-width 0.4s var(--ease-out) 0.2s;
 }
 
 .at2-detail-btns.is-marking > .fy-btn {
@@ -2029,7 +2029,8 @@ html[data-at2-dir="back"]::view-transition-new(at2-shell) {
 }
 
 .at2-detail-btns > .fy-voice {
-  flex: 1;
+  /* shortcut: 22px = button padding + border (8+12+2) so the wrapper splits the row like a button does; revisit if button padding changes */
+  flex: 1 1 22px;
   min-width: 0;
 }
 
@@ -2038,7 +2039,7 @@ html[data-at2-dir="back"]::view-transition-new(at2-shell) {
 }
 
 .at2-detail-actions .at2-detail-delete {
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), margin 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s var(--ease), width 0.4s var(--ease-out) 0.2s, margin 0.4s var(--ease-out) 0.2s;
 }
 
 .at2-detail-actions.is-marking .at2-detail-delete.fy-btn.is-icon {
@@ -2056,4 +2057,85 @@ html[data-at2-dir="back"]::view-transition-new(at2-shell) {
   .at2-detail-actions .at2-detail-delete {
     transition: none;
   }
+}
+
+/* Plans nested under a budget or allowance in the plan detail sheet. */
+.at2-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--background-secondary);
+}
+
+.at2-breakdown-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--background-primary);
+}
+
+.at2-breakdown-left p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--typography-body);
+}
+
+.at2-breakdown-left strong {
+  font-weight: 500;
+}
+
+.at2-breakdown-left strong:last-child {
+  color: var(--typography-title);
+}
+
+.at2-breakdown-left i {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--typography-body);
+}
+
+.at2-breakdown-toggle {
+  align-self: center;
+}
+
+/* Same fold as the budget card's See more: unfold, then fade in; fade out, then fold. */
+.at2-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -4px;
+  opacity: 0;
+  transition:
+    grid-template-rows 400ms cubic-bezier(0.2, 0, 0, 1) 0.15s,
+    margin-top 400ms cubic-bezier(0.2, 0, 0, 1) 0.15s,
+    opacity 200ms var(--ease);
+}
+
+.at2-fold.is-open {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+  opacity: 1;
+  transition:
+    grid-template-rows 400ms cubic-bezier(0.2, 0, 0, 1),
+    margin-top 400ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 400ms var(--ease) 0.2s;
+}
+
+.at2-fold-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.at2-section-label {
+  height: 36px;
 }

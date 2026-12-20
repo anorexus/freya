@@ -202,8 +202,8 @@ export function snapshotFromGrid(
     wallets: walletsFromSheet(walletHeaders, walletRows),
     beneficiaries,
     plans: [
-      ...plansFromSheet(planHeaders, planRows),
-      ...recurringFromSheet(recurringHeaders, recurringRows),
+      ...plansFromSheet(planHeaders, planRows, beneficiaries),
+      ...recurringFromSheet(recurringHeaders, recurringRows, beneficiaries),
       ...budgetsFromCategories(categories),
       ...allowancesFromPeople(beneficiaries),
     ],

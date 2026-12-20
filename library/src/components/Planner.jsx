@@ -27,7 +27,7 @@ export const KIND_LABEL = { once: "One time", recurring: "Recurring", budget: "B
 const PLAN_SORTS = {
   highest: ["Highest amount", (a, b) => b.amount - a.amount],
   lowest: ["Lowest amount", (a, b) => a.amount - b.amount],
-  az: ["A-Z", (a, b) => a.name.localeCompare(b.name)],
+  az: ["Item (A-Z)",(a, b) => a.name.localeCompare(b.name)],
   date: ["Date", (a, b) => String(a.date).localeCompare(String(b.date))],
 };
 
@@ -73,7 +73,7 @@ function planDetailRow(plan, people) {
     transaction_id: plan.id,
     type: "EXPENSE",
     amount: plan.amount,
-    category_l1: plan.category || plan.name,
+    category_l1: plan.personId ? plan.name : plan.category || plan.name,
     category_l2: plan.categoryL2,
     name: plan.name,
     date: plan.date ? new Date(`${plan.date}T00:00:00`) : new Date(),
@@ -92,6 +92,35 @@ if (mappedPlan.transaction_id !== "netflix" || mappedPlan.amount !== 50_000 || m
 function dueMonth(plan) {
   if (plan.frequency === "annually" && /^\d{2}-\d{2}$/.test(plan.every)) {return Number(plan.every.slice(0, 2));}
   return plan.every;
+}
+
+/** Same thresholds as safe to spend, read from what is left. */
+function usedLevel(used) {
+  if (used <= 50) {return "positive";}
+  return used <= 80 ? "warning" : "negative";
+}
+
+/** The budget or allowance a one-time or recurring plan draws from, shaped for the details sheet. */
+export function planAllocation(plan, plans, cash, people, onOpen) {
+  if (plan.kind !== "once" && plan.kind !== "recurring") {return undefined;}
+  const parent = plans.find((item) => (plan.personId
+    ? item.kind === "allowance" && item.personId === plan.personId
+    : item.kind === "budget" && item.category === plan.category && (item.categoryL2 ? item.categoryL2 === plan.categoryL2 : true)));
+  if (!parent) {return undefined;}
+  const figures = parent.kind === "budget"
+    ? cash.budgetFigures?.get(parent.categoryL2 ? `${parent.category}\0${parent.categoryL2}` : parent.category)
+    : cash.allowanceFigures?.get((people.find((item) => item.id === parent.personId)?.name ?? parent.name).toLowerCase());
+  const limits = figures ?? { spent: 0, limit: parent.amount };
+  const used = limits.limit ? (limits.spent / limits.limit) * 100 : 0;
+  return {
+    row: { ...planDetailRow(parent, people), name: KIND_LABEL[parent.kind], wallet_id: "", beneficiary: "" },
+    title: parent.name,
+    stamp: new Date().toLocaleDateString("en-GB", { month: "short" }),
+    progress: Math.max(0, 100 - used),
+    level: usedLevel(used),
+    figures: limits,
+    onOpen: onOpen ? () => onOpen(parent) : undefined,
+  };
 }
 
 export function plannerCash(plans, categories, beneficiaries, transactions, startDay, today = new Date()) {
@@ -121,10 +150,14 @@ export function plannerCash(plans, categories, beneficiaries, transactions, star
       frequency: plan.frequency,
       paid_month: plan.paidMonth,
       due_month: dueMonth(plan),
+      category: plan.category,
+      person: beneficiaries.find((item) => item.id === plan.personId)?.name,
     })),
     plans: plans.filter((plan) => plan.kind === "once").map((plan) => ({
       amount: plan.amount,
       paid_month: plan.paidMonth,
+      category: plan.category,
+      person: beneficiaries.find((item) => item.id === plan.personId)?.name,
     })),
     allowances,
     today,
@@ -199,6 +232,29 @@ export function Planner({
     return cash.allowanceFigures?.get(name.toLowerCase()) ?? { spent: 0, limit: plan.amount };
   }
 
+  /** One-time and recurring plans drawn from the open budget or allowance, with what is left of it. */
+  function breakdownFor(plan) {
+    const figures = planFigures(plan);
+    if (!figures) {return undefined;}
+    const remaining = Math.max(0, figures.limit - figures.spent);
+    const percent = figures.limit ? (remaining / figures.limit) * 100 : 0;
+    const inside = rows.filter((item) => (item.kind === "once" || item.kind === "recurring") && (plan.kind === "allowance"
+      ? item.personId === plan.personId
+      : !item.personId && item.category === plan.category && (!plan.categoryL2 || item.categoryL2 === plan.categoryL2)));
+    return {
+      remaining,
+      percent,
+      level: usedLevel(100 - percent),
+      rows: inside.map((item) => ({
+        row: { ...planDetailRow(item, people), name: kindLabel(item), wallet_id: item.walletId || "", beneficiary: "" },
+        title: item.name,
+        logo: planLogo(item),
+        stamp: planWhen(item),
+        onOpen: () => setDetailId(item.id),
+      })),
+    };
+  }
+
   // Full month of every plan. A budget with sub-budgets counts the larger of the two, like the reservation does.
   // shortcut: recurring plans count their plan amount per charge, not a frequency-adjusted share; revisit if weekly bills matter.
   const planTotal = (() => {
@@ -217,11 +273,6 @@ export function Planner({
     return total;
   })();
 
-  /** Same thresholds as safe to spend, read from what is left. */
-  function usedLevel(used) {
-    if (used <= 50) {return "positive";}
-    return used <= 80 ? "warning" : "negative";
-  }
 
   async function togglePaid(plan) {
     const paidMonth = settled(plan) ? "" : paydayLabel(new Date(), startDay);
@@ -288,9 +339,10 @@ export function Planner({
                   date: plan.date ? new Date(`${plan.date}T00:00:00`) : new Date(),
                   type: "EXPENSE",
                   amount: plan.amount,
-                  category_l1: plan.category || plan.name,
+                  category_l1: plan.personId ? plan.name : plan.category || plan.name,
                   name: kindLabel(plan),
                   wallet_id: plan.walletId || "",
+                  beneficiary: plan.kind === "once" || plan.kind === "recurring" ? people.find((item) => item.id === plan.personId)?.name || "" : "",
                 }}
                 title={plan.name}
                 logo={planLogo(plan)}
@@ -301,7 +353,6 @@ export function Planner({
                 iconId={`${iconUid}-${plan.id}`}
                 categories={categories}
                 wallets={accounts}
-                showBeneficiary={false}
                 onOpen={() => setDetailId(plan.id)}
               />
               );
@@ -343,6 +394,8 @@ export function Planner({
           ...(detail.kind !== "once" && detail.frequency ? [{ label: "Frequency", value: detail.frequency[0].toUpperCase() + detail.frequency.slice(1) }] : []),
         ] : []}
         row={detail ? planDetailRow(detail, people) : null}
+        breakdown={detail ? breakdownFor(detail) : undefined}
+        allocation={detail ? planAllocation(detail, rows, cash, people, (parent) => setDetailId(parent.id)) : undefined}
         paid={detail ? settled(detail) : false}
         onTogglePaid={detail && (detail.kind === "once" || detail.kind === "recurring") ? () => togglePaid(detail) : undefined}
         categories={categories}

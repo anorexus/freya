@@ -10,7 +10,8 @@ import { formatRupiah } from "../money.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { InstallmentCard } from "./InstallmentCard.jsx";
-import { categoryMark, categoryPaint } from "./TransactionListCard.jsx";
+import { ProgressBar } from "./ProgressBar.jsx";
+import { TransactionRow, categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import "./AddTransactionCardV2.css";
 
 const LOADER_ICON = `<svg class="at2-spin" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="8" stroke="#E8E8E8" stroke-width="1.5" stroke-linecap="round"/></svg>`;
@@ -199,7 +200,7 @@ export function linesFor(row, transactions) {
   return lines.length ? lines : [row];
 }
 
-export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo }) {
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo, breakdown, allocation }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   const trackRef = useRef(null);
@@ -211,6 +212,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const [deleting, setDeleting] = useState(false);
   const [marking, setMarking] = useState(false);
   const [converting, setConverting] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   onCloseRef.current = onClose;
   const held = useRef(row);
   if (row) {held.current = row;}
@@ -355,6 +357,44 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             {type === "TRANSFER" ? null : (
               <div className="at2-title-row">{title || categoryLabel}</div>
             )}
+            {breakdown ? (
+              <div className="at2-breakdown">
+                <div className="at2-breakdown-left">
+                  <p>
+                    Remaining <strong>{formatRupiah(breakdown.remaining)}</strong>
+                    <i aria-hidden="true" />
+                    <strong>{breakdown.percent.toFixed(1)}%</strong>
+                  </p>
+                  <span className="tx-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(breakdown.percent)} aria-label="Remaining">
+                    <ProgressBar value={breakdown.percent} level={breakdown.level} />
+                  </span>
+                </div>
+                {breakdown.rows.length ? (
+                  <>
+                    <div className={`at2-fold${showAll ? " is-open" : ""}`} inert={!showAll}>
+                      <div className="at2-fold-inner">
+                        {breakdown.rows.map((item) => (
+                          <TransactionRow
+                            key={item.row.transaction_id}
+                            row={item.row}
+                            title={item.title}
+                            logo={item.logo}
+                            stamp={item.stamp}
+                            iconId={`${titleId}-${item.row.transaction_id}`}
+                            categories={categories}
+                            wallets={wallets}
+                            onOpen={item.onOpen}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <Button variant="nude" className="at2-breakdown-toggle" rightIcon={showAll ? buttonIcons.arrowUp : buttonIcons.arrowDown} aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}>
+                      {showAll ? "See less" : "See more"}
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
             {type === "TRANSFER" ? (
               <div className="at2-row">
                 <span>Account</span>
@@ -413,6 +453,28 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               </span>
             </div>
             )}
+            {allocation ? (
+              <>
+                <div className="at2-row at2-section-label">
+                  <span>Budget allocation</span>
+                </div>
+                <div className="at2-breakdown">
+                <TransactionRow
+                  row={allocation.row}
+                  title={allocation.title}
+                  stamp={allocation.stamp}
+                  progress={allocation.progress}
+                  level={allocation.level}
+                  spentOf={allocation.figures}
+                  iconId={`${titleId}-allocation`}
+                  categories={categories}
+                  wallets={wallets}
+                  showBeneficiary={false}
+                  onOpen={allocation.onOpen}
+                />
+                </div>
+              </>
+            ) : null}
             {type === "EXPENSE" && people.length ? (
               <div className="at2-row">
                 <span>Beneficiary</span>

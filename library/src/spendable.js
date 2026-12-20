@@ -136,6 +136,7 @@ export function spendableCash({
   });
 
   let categoryRemaining = 0;
+  const categoryLeft = new Map();
   const budgetUsed = new Map();
   const budgetFigures = new Map();
   for (const category of categories) {
@@ -164,6 +165,7 @@ export function spendableCash({
     }
     // A subcategory budget sits inside its parent's. Reserve the larger so the same money isn't held twice.
     categoryRemaining += Math.max(parentRemaining, subRemaining);
+    categoryLeft.set(category.l1, Math.max(parentRemaining, subRemaining));
   }
 
   const allowanceBudget = new Map();
@@ -173,6 +175,7 @@ export function spendableCash({
     addShare(allowanceBudget, key, monthShare(row.amount ?? row.monthly_allowance, row.frequency ?? row.allowance_frequency, days));
   }
   let allowanceRemaining = 0;
+  const allowanceLeft = new Map();
   const allowanceUsed = new Map();
   const allowanceFigures = new Map();
   for (const [key, budget] of allowanceBudget) {
@@ -180,11 +183,28 @@ export function spendableCash({
     allowanceUsed.set(key, budget ? (used / budget) * 100 : 0);
     allowanceFigures.set(key, { spent: used, limit: budget });
     allowanceRemaining += Math.max(0, budget - used);
+    allowanceLeft.set(key, Math.max(0, budget - used));
   }
 
   const recurringUnpaid = unpaidTotal(recurring, (item) => recurringShare(item, days, today, startDay), today, startDay, false);
   const plansUnpaid = unpaidTotal(plans, (item) => money(item?.amount), today, startDay, true);
-  const reserved = categoryRemaining + allowanceRemaining + recurringUnpaid + plansUnpaid;
+  // A plan inside a budget is already reserved by that budget's remainder, so the budget rows shrink by what plans cover and nothing counts twice.
+  const planned = new Map();
+  const spread = (items, shareOf, once) => items.forEach((item) => {
+    if (isSettled(item, today, startDay, once)) {return;}
+    const person = String(item.person || "").trim().toLowerCase();
+    const key = person && person !== "self" ? `a\0${person}` : item.category ? `c\0${item.category}` : "";
+    if (key) {addShare(planned, key, shareOf(item));}
+  });
+  spread(recurring, (item) => recurringShare(item, days, today, startDay), false);
+  spread(plans, (item) => money(item?.amount), true);
+  let coveredCategory = 0;
+  for (const [l1, left] of categoryLeft) {coveredCategory += Math.min(left, planned.get(`c\0${l1}`) || 0);}
+  let coveredAllowance = 0;
+  for (const [name, left] of allowanceLeft) {coveredAllowance += Math.min(left, planned.get(`a\0${name}`) || 0);}
+  const categoryOpen = categoryRemaining - coveredCategory;
+  const allowanceOpen = allowanceRemaining - coveredAllowance;
+  const reserved = categoryOpen + allowanceOpen + recurringUnpaid + plansUnpaid;
 
   return {
     income,
@@ -192,6 +212,8 @@ export function spendableCash({
     reserved,
     spendable: income - reserved - spent,
     categoryRemaining,
+    categoryOpen,
+    allowanceOpen,
     budgetUsed,
     allowanceUsed,
     budgetFigures,
@@ -359,4 +381,16 @@ const laterPlan = spendableCash({
 });
 if (laterPlan.plansUnpaid !== 0 || !isSettled(laptop, nextMonth, 1, true)) {
   throw new Error("one-time plan stays paid");
+}
+
+const nested = spendableCash({
+  transactions: [salary],
+  categories: [{ type: "EXPENSE", l1: "Bills", monthlyBudget: 1_000_000 }],
+  recurring: [{ amount: 400_000, category: "Bills" }],
+  plans: [{ amount: 100_000, category: "Bills" }, { amount: 50_000, category: "Gifts" }],
+  today: month,
+  startDay: 1,
+});
+if (nested.spendable !== 8_950_000 || nested.categoryOpen !== 500_000 || nested.recurringUnpaid !== 400_000 || nested.plansUnpaid !== 150_000) {
+  throw new Error("plans inside a budget are reserved once; plans outside any budget still reserve their own amount");
 }

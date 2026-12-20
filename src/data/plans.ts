@@ -1,5 +1,6 @@
-export const PLAN_HEADERS = ["name", "amount", "date", "category_l1", "paid_month", "transaction_id"] as const;
-export const RECURRING_HEADERS = ["name", "amount", "frequency", "every", "category_l1", "paid_month", "transaction_id", "biller"] as const;
+/** Columns a writer needs; the sheet's own order wins, missing ones are appended. */
+export const PLAN_HEADERS = ["name", "amount", "date", "category_l1", "category_l2", "beneficiary", "biller", "paid_month", "transaction_id"] as const;
+export const RECURRING_HEADERS = ["name", "amount", "frequency", "every", "category_l1", "category_l2", "beneficiary", "paid_month", "transaction_id", "biller"] as const;
 
 export type PlanKind = "once" | "recurring" | "budget" | "allowance";
 
@@ -18,13 +19,17 @@ export type PlanRecord = {
   transactionId: string;
   rowNumber: number;
   walletId?: string;
-  /** Recurring tab column H; set when the plan name is a known biller. */
+  /** Set when the plan name is a known biller. */
   biller?: string;
+  /** Beneficiary name, for plans paid from an allowance. */
+  beneficiary?: string;
 };
 
 export type PlanDraft = {
   id?: string;
   kind: PlanKind;
+  /** One-time and recurring plans draw from a budget category or a beneficiary's allowance. */
+  owner?: "budget" | "allowance";
   amount: string;
   name: string;
   categoryL1: string;
@@ -39,12 +44,23 @@ export type PlanDraft = {
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
+type PersonRef = { id: string; name: string };
+
+function personIdFor(people: Array<PersonRef>, label: string): string {
+  const name = label.trim().toLowerCase();
+  return name ? people.find((person) => person.name.trim().toLowerCase() === name)?.id ?? "" : "";
+}
+
+export function paysFromAllowance(draft: Pick<PlanDraft, "kind" | "owner">): boolean {
+  return draft.kind === "allowance" || ((draft.kind === "once" || draft.kind === "recurring") && draft.owner === "allowance");
+}
+
 export function planIssue(draft: PlanDraft): string {
   const amount = Number(draft.amount);
   if (!Number.isFinite(amount) || amount <= 0) {return "Enter an amount.";}
   if ((draft.kind === "once" || draft.kind === "recurring") && !draft.name.trim()) {return "Enter a name.";}
-  if (draft.kind !== "allowance" && !draft.categoryL1) {return "Choose a category.";}
-  if (draft.kind === "allowance" && !draft.personId) {return "Choose a beneficiary.";}
+  if (!paysFromAllowance(draft) && !draft.categoryL1) {return "Choose a category.";}
+  if (paysFromAllowance(draft) && !draft.personId) {return "Choose a beneficiary.";}
   return "";
 }
 
@@ -83,6 +99,7 @@ export function draftFromPlan(plan: PlanRecord): PlanDraft {
   return {
     id: plan.id,
     kind: plan.kind,
+    owner: plan.personId ? "allowance" : "budget",
     amount: plan.amount ? String(plan.amount) : "",
     name: plan.kind === "once" || plan.kind === "recurring" ? plan.name : "",
     categoryL1: plan.category,
@@ -125,7 +142,7 @@ export function planWhen(plan: PlanRecord): string {
   return dateFromIso(plan.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
-export function plansFromSheet(headers: Array<string>, rows: Array<string>[]): Array<PlanRecord> {
+export function plansFromSheet(headers: Array<string>, rows: Array<string>[], people: Array<PersonRef> = []): Array<PlanRecord> {
   return rows.flatMap((row, index) => {
     const name = cell(headers, row, "name");
     const amount = money(cell(headers, row, "amount"));
@@ -136,8 +153,10 @@ export function plansFromSheet(headers: Array<string>, rows: Array<string>[]): A
       name: name || "Plan",
       amount,
       category: cell(headers, row, "category_l1"),
-      categoryL2: "",
-      personId: "",
+      categoryL2: cell(headers, row, "category_l2"),
+      personId: personIdFor(people, cell(headers, row, "beneficiary")),
+      beneficiary: cell(headers, row, "beneficiary"),
+      biller: cell(headers, row, "biller"),
       frequency: "",
       every: "",
       date: cell(headers, row, "date"),
@@ -148,7 +167,7 @@ export function plansFromSheet(headers: Array<string>, rows: Array<string>[]): A
   });
 }
 
-export function recurringFromSheet(headers: Array<string>, rows: Array<string>[]): Array<PlanRecord> {
+export function recurringFromSheet(headers: Array<string>, rows: Array<string>[], people: Array<PersonRef> = []): Array<PlanRecord> {
   return rows.flatMap((row, index) => {
     const name = cell(headers, row, "name");
     const amount = money(cell(headers, row, "amount"));
@@ -160,8 +179,9 @@ export function recurringFromSheet(headers: Array<string>, rows: Array<string>[]
       name: name || "Recurring",
       amount,
       category: cell(headers, row, "category_l1"),
-      categoryL2: "",
-      personId: "",
+      categoryL2: cell(headers, row, "category_l2"),
+      personId: personIdFor(people, cell(headers, row, "beneficiary")),
+      beneficiary: cell(headers, row, "beneficiary"),
       frequency,
       every: cell(headers, row, "every"),
       date: dateFromEvery(frequency, cell(headers, row, "every")),
@@ -224,25 +244,78 @@ export function allowancesFromPeople(people: Array<{ id: string; name: string; m
   });
 }
 
-export function planCells(plan: PlanRecord): Array<string> {
-  if (plan.kind === "recurring") {
-    return [plan.name, String(plan.amount), plan.frequency || "monthly", plan.every, plan.category, plan.paidMonth, plan.transactionId, plan.biller ?? ""];
+export type BudgetShift = { personId: string; beneficiary: string; category: string; categoryL2: string; delta: number };
+
+function shiftKey(plan: PlanRecord): string {
+  if (plan.kind !== "once" && plan.kind !== "recurring") {return "";}
+  if (plan.personId) {return `a\0${plan.personId}`;}
+  return plan.category ? `b\0${plan.category}\0${plan.categoryL2}` : "";
+}
+
+/**
+ * How saving or deleting a one-time or recurring plan moves the budget it draws from:
+ * the plan's amount is added to its category (or L2) budget, or to its beneficiary's allowance.
+ * Editing shifts by the difference. shortcut: the raw amount is added whatever the plan's frequency; revisit if weekly or daily plans need monthly conversion.
+ */
+export function budgetShifts(previous: PlanRecord | null | undefined, next: PlanRecord | null): Array<BudgetShift> {
+  const shifts = new Map<string, BudgetShift>();
+  const add = (plan: PlanRecord | null | undefined, sign: number) => {
+    const key = plan ? shiftKey(plan) : "";
+    if (!plan || !key) {return;}
+    const found = shifts.get(key) ?? { personId: plan.personId, beneficiary: plan.beneficiary ?? "", category: plan.category, categoryL2: plan.categoryL2, delta: 0 };
+    found.delta += sign * plan.amount;
+    shifts.set(key, found);
+  };
+  add(previous, -1);
+  add(next, 1);
+  return [...shifts.values()].filter((shift) => shift.delta !== 0);
+}
+
+{
+  const base = { id: "x", kind: "once", name: "Lunch", amount: 100, category: "Food", categoryL2: "", personId: "", frequency: "", every: "", date: "", paidMonth: "", transactionId: "", rowNumber: 0 } as PlanRecord;
+  const moved = budgetShifts(base, { ...base, amount: 150 });
+  const swapped = budgetShifts(base, { ...base, category: "Bills", amount: 100 });
+  if (moved.length !== 1 || moved[0].delta !== 50 || swapped.length !== 2 || budgetShifts(base, null)[0].delta !== -100) {
+    throw new Error("budget shifts follow the difference between the old and new plan");
   }
-  return [plan.name, String(plan.amount), plan.date, plan.category, plan.paidMonth, plan.transactionId];
+}
+
+/** Values keyed by sheet header, so writers follow whatever column order the sheet has. */
+export function planValues(plan: PlanRecord): Record<string, string> {
+  const recurring = plan.kind === "recurring";
+  return {
+    name: plan.name,
+    amount: String(plan.amount),
+    frequency: recurring ? plan.frequency || "monthly" : "",
+    every: recurring ? plan.every : "",
+    date: recurring ? "" : plan.date,
+    category_l1: plan.category,
+    category_l2: plan.categoryL2,
+    beneficiary: plan.beneficiary ?? "",
+    biller: plan.biller ?? "",
+    paid_month: plan.paidMonth,
+    transaction_id: plan.transactionId,
+  };
+}
+
+if (planValues({ ...recordFromDraft({ kind: "once", owner: "allowance", amount: "5", name: "Lunch", categoryL1: "", categoryL2: "", personId: "p1", frequency: "daily", weekday: "Thursday", date: "2026-11-26" }, [{ id: "p1", name: "Ayu" }]) }).beneficiary !== "Ayu") {
+  throw new Error("an allowance-owned plan writes the beneficiary column");
 }
 
 export function recordFromDraft(draft: PlanDraft, people: Array<{ id: string; name: string }> = []): PlanRecord {
   const person = people.find((item) => item.id === draft.personId);
   const kind = draft.kind;
+  const fromAllowance = paysFromAllowance(draft);
   const name = kind === "budget" ? (draft.categoryL2 || draft.categoryL1) : kind === "allowance" ? (person?.name || "Allowance") : draft.name.trim();
   return {
     id: draft.id || `${kind}-${Date.now()}`,
     kind,
     name,
     amount: Number(draft.amount) || 0,
-    category: kind === "allowance" ? "" : draft.categoryL1,
-    categoryL2: draft.categoryL2,
-    personId: draft.personId,
+    category: fromAllowance ? "" : draft.categoryL1,
+    categoryL2: fromAllowance ? "" : draft.categoryL2,
+    personId: fromAllowance ? draft.personId : "",
+    beneficiary: fromAllowance ? person?.name ?? "" : "",
     frequency: kind === "once" ? "" : draft.frequency,
     every: kind === "once" ? "" : everyFromDraft(draft),
     date: draft.date,
@@ -254,6 +327,10 @@ export function recordFromDraft(draft: PlanDraft, people: Array<{ id: string; na
   };
 }
 
+const allowanceOnce = recordFromDraft({ kind: "once", owner: "allowance", amount: "1", name: "Lunch", categoryL1: "Food", categoryL2: "", personId: "p1", frequency: "daily", weekday: "Thursday", date: "2026-11-26" }, [{ id: "p1", name: "Ayu" }]);
+if (allowanceOnce.category !== "" || allowanceOnce.beneficiary !== "Ayu" || allowanceOnce.personId !== "p1" || personIdFor([{ id: "p1", name: "Ayu" }], "ayu") !== "p1") {
+  throw new Error("an allowance-owned plan keeps the beneficiary, not a category, and resolves back to the id");
+}
 if (recordFromDraft({ kind: "allowance", amount: "50000", name: "", categoryL1: "Bills & Utilities", categoryL2: "", personId: "", frequency: "monthly", weekday: "Thursday", date: "2026-11-26" }).category !== "") {
   throw new Error("allowance plans keep no category");
 }
@@ -290,4 +367,35 @@ function cell(headers: Array<string>, row: Array<string>, name: string): string 
   const index = headers.findIndex((header) => header.trim().toLowerCase() === name);
   if (index < 0) {return "";}
   return String(row[index] ?? "").trim();
+}
+
+/** Applies budget shifts to the simulation's plan list, creating the budget or allowance row when it is missing. */
+export function shiftedPlans(plans: Array<PlanRecord>, shifts: Array<BudgetShift>): Array<PlanRecord> {
+  const next = [...plans];
+  for (const shift of shifts) {
+    const allowance = Boolean(shift.personId);
+    const index = next.findIndex((plan) => allowance
+      ? plan.kind === "allowance" && plan.personId === shift.personId
+      : plan.kind === "budget" && plan.category === shift.category && plan.categoryL2 === shift.categoryL2);
+    if (index >= 0) {
+      next[index] = { ...next[index], amount: Math.max(0, next[index].amount + shift.delta) };
+    } else if (shift.delta > 0) {
+      next.push({
+        id: allowance ? `allowance-${shift.personId}` : shift.categoryL2 ? `budget-${shift.category}-${shift.categoryL2}` : `budget-${shift.category}`,
+        kind: allowance ? "allowance" : "budget",
+        name: allowance ? shift.beneficiary : shift.categoryL2 || shift.category,
+        amount: shift.delta,
+        category: allowance ? "" : shift.category,
+        categoryL2: allowance ? "" : shift.categoryL2,
+        personId: shift.personId,
+        frequency: "monthly",
+        every: "",
+        date: dateFromEvery("monthly", ""),
+        paidMonth: "",
+        transactionId: "",
+        rowNumber: 0,
+      });
+    }
+  }
+  return next;
 }

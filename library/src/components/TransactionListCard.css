@@ -103,6 +103,27 @@
   display: none;
 }
 
+/* Logo rows (billers, wallets) keep the category or beneficiary as a corner badge. */
+.tx-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--background-primary);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tx) 24%, var(--background-primary));
+  color: var(--tx);
+}
+
+.tx-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
 .tx-mark {
   --mark: var(--tx);
   display: flex;

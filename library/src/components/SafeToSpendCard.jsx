@@ -44,7 +44,7 @@ export function SafeToSpendCard({
 }) {
   const [open, setOpen] = useState(false);
   const period = liquidityPeriod(today, periodStartDay, monthEnd);
-  const { reserved, categoryRemaining, allowanceRemaining, recurringUnpaid, plansUnpaid } = cash;
+  const { reserved, categoryOpen, allowanceOpen, recurringUnpaid, plansUnpaid } = cash;
   // With wallets the base is available liquidity, which already has spending taken out. Without, it is income.
   const byLiquidity = Array.isArray(wallets);
   const base = byLiquidity ? availableLiquidity(wallets.filter(countsTowardLiquidity)) : cash.income;
@@ -54,8 +54,8 @@ export function SafeToSpendCard({
   const split = free + reserved > 0 ? Math.min(100, (free / (free + reserved)) * 100) : 0;
   // Planner labels, remaining amounts only.
   const rows = [
-    ["Budget", categoryRemaining],
-    ["Allowance", allowanceRemaining],
+    ["Budget", categoryOpen],
+    ["Allowance", allowanceOpen],
     ["Recurring", recurringUnpaid],
     ["One time", plansUnpaid],
   ];
