@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — Budget months and plan payments (0.1.36)
+
+- Keep each budget amount per month on a BudgetMonths tab, and add a monthly budget report.
+- Record every plan payment on a Payments tab, keyed by a stable plan id.
+- On load, migrate an existing sheet: add the new tabs and id columns.
+- Add a plan pay card, a wide budget gauge, and the briefs that describe the sheet format.
+
 ## 2026-12-20 — Afford page and plan breakdown (0.1.35)
 
 - Add an afford page, and a breakdown of plans nested under a budget or allowance in the plan detail sheet.

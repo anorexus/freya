@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { arrowRight } from "../assets/iconography/index.js";
 import { formatCompactRupiah } from "../trend.js";
 import { formatRupiah } from "../money.js";
@@ -23,7 +23,7 @@ export function budgetRows(figures, categories) {
   const rows = [];
   for (const [name, { spent, limit }] of new Map([...subs, ...parents])) {
     const left = Math.max(0, limit - spent);
-    rows.push({ name, limit, left, share: (left / limit) * 100, ...categoryPaint(name, categories, "EXPENSE") });
+    rows.push({ name, limit, left, spent, share: (left / limit) * 100, ...categoryPaint(name, categories, "EXPENSE") });
   }
   return rows.sort((a, b) => a.share - b.share);
 }
@@ -38,34 +38,73 @@ function level(share) {
   return share >= 20 ? "warning" : "negative";
 }
 
+function useWide() {
+  const query = "(width >= 1024px)";
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const sync = () => setWide(media.matches);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return wide;
+}
+
+/** Outer arc: what is left of the budget. */
+function BudgetDial({ share, tone }) {
+  const radius = 90;
+  const turn = 2 * Math.PI * radius;
+  const shown = Math.min(100, Math.max(0, share)) / 100;
+  return (
+    <svg className={`bgt-dial is-${tone}`} viewBox="0 0 200 200" aria-hidden="true">
+      <circle className="bgt-dial-track" cx="100" cy="100" r={radius} />
+      <circle className="bgt-dial-value" cx="100" cy="100" r={radius} strokeDasharray={`${turn * shown} ${turn}`} />
+    </svg>
+  );
+}
+
 /** What is left of this month's category budgets. */
 export function BudgetCard({ budgetFigures, categories = [], onSeeMore }) {
   const [open, setOpen] = useState(false);
+  const wide = useWide();
   const uid = useId().replaceAll(":", "");
   const rows = budgetRows(budgetFigures, categories);
   const limit = rows.reduce((sum, row) => sum + row.limit, 0);
   const left = rows.reduce((sum, row) => sum + row.left, 0);
+  const spent = rows.reduce((sum, row) => sum + row.spent, 0);
   const share = limit > 0 ? (left / limit) * 100 : 0;
 
   return (
-    <article className="bgt">
+    <article className={wide ? "bgt is-wide" : "bgt"}>
       <header className="bgt-head">
         <h2>Budget</h2>
-        {onSeeMore ? <Button variant="nude" rightIcon={arrowRight} onClick={onSeeMore}>See more</Button> : null}
+        {onSeeMore ? (wide
+          ? <Button variant="dropdown" className="bgt-go" onClick={onSeeMore}>See more</Button>
+          : <Button variant="nude" rightIcon={arrowRight} onClick={onSeeMore}>See more</Button>) : null}
       </header>
       <div className="bgt-well">
+        {wide ? (
+          <div className="bgt-gauge" role="img" aria-label={`${share.toFixed(0)} percent of budget left`}>
+            <BudgetDial share={share} tone={level(share)} />
+            <div className="bgt-gauge-text">
+              <p className="bgt-label">Remaining</p>
+              <p className="bgt-value"><CopyAmount odometer>{formatRupiah(left)}</CopyAmount></p>
+              <p className="bgt-label">{share.toFixed(1)}% of {formatRupiah(limit)}</p>
+            </div>
+          </div>
+        ) : null}
         <div className="bgt-amount">
           <p className="bgt-label">Overall budget</p>
           <p className="bgt-value"><CopyAmount odometer>{formatRupiah(limit)}</CopyAmount></p>
         </div>
         <div className="bgt-meta">
-          <span>Remaining <b>{formatRupiah(left)}</b><i aria-hidden="true" /><b>{share.toFixed(1)}%</b></span>
-          <span>from budget <b>{formatRupiah(limit)}</b></span>
+          <span>Remaining <b>{share.toFixed(1)}%</b></span>
+          <span><b>{formatRupiah(spent)}</b> / <b>{formatRupiah(limit)}</b></span>
         </div>
         <div className="bgt-track" role="img" aria-label={`${share.toFixed(0)} percent of budget left`}>
           <ProgressBar level={level(share)} value={share} />
         </div>
-        <div className={`bgt-fold${open ? " is-open" : ""}`} inert={!open}>
+        <div className={`bgt-fold${open || wide ? " is-open" : ""}`} inert={!open && !wide}>
           <ul className="bgt-rows">
             {rows.map((row) => (
               <li key={row.name}>
@@ -78,7 +117,7 @@ export function BudgetCard({ budgetFigures, categories = [], onSeeMore }) {
           </ul>
         </div>
       </div>
-      <div className="bgt-indicators">
+      <div className="bgt-indicators" hidden={wide}>
         <Button variant="nude" className="bgt-more" rightIcon={open ? buttonIcons.arrowUp : buttonIcons.arrowDown} aria-expanded={open} onClick={() => setOpen((on) => !on)}>
           {open ? "See less" : "See more"}
         </Button>

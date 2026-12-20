@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Accounts } from "./components/Accounts.jsx";
 import { Planner } from "./components/Planner.jsx";
+import { BudgetReport } from "./components/BudgetReport.jsx";
 import { Analytics } from "./components/Analytics.jsx";
 import { Dashboard } from "./components/Dashboard.jsx";
 import { DesignSystem } from "./components/DesignSystem.jsx";
@@ -10,7 +11,7 @@ import { blockTextSelection, onNumericCopy } from "./numericCopy.js";
 import "./tokens.css";
 import "./app.css";
 
-const PAGES = new Set(["dashboard", "transactions", "accounts", "categories", "analytics", "planner", "system"]);
+const PAGES = new Set(["dashboard", "transactions", "accounts", "categories", "analytics", "planner", "budgets", "system"]);
 
 function readPage() {
   const id = window.location.hash.replace(/^#/, "");
@@ -101,7 +102,9 @@ export default function App() {
       ) : page === "accounts" ? (
         <Accounts onMenu={() => setMenuOpen(true)} />
       ) : page === "planner" ? (
-        <Planner onMenu={() => setMenuOpen(true)} onBack={() => navigate("dashboard")} />
+        <Planner onMenu={() => setMenuOpen(true)} onBack={() => navigate("dashboard")} onReport={() => navigate("budgets")} />
+      ) : page === "budgets" ? (
+        <BudgetReport onMenu={() => setMenuOpen(true)} />
       ) : (
         <Dashboard onMenu={() => setMenuOpen(true)} />
       )}

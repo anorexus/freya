@@ -1,8 +1,11 @@
 import { CATEGORIES } from "./categories";
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, WALLET_HEADERS } from "../domain/contract";
-import { newTransactionId, parseLedgerStamp, storedAmount } from "../domain/money";
+import { newPlanId, newTransactionId, parseLedgerStamp, storedAmount } from "../domain/money";
 import type { NewTransaction, StoredRow } from "../domain/types";
-import { PLAN_HEADERS, RECURRING_HEADERS, budgetShifts, planValues, type BudgetShift, type PlanRecord } from "./plans";
+import { monthStartDay } from "./localLedger";
+import { BUDGET_HEADERS, BUDGET_MONTH_HEADERS, budgetAmountFor, budgetMonthsFromSheet, budgetsFromSheet, monthKey, newBudgetId, planBudgetMigration, upsertBudgetMonth, type BudgetMonthRecord } from "./budgets";
+import { categoriesFromSheet } from "./categories";
+import { PAYMENT_HEADERS, PLAN_HEADERS, RECURRING_HEADERS, budgetShifts, paymentDraft, paymentValues, paymentsFromSheet, planMigration, planValues, upsertPayment, type BudgetShift, type PaymentRecord, type PlanRecord, type PlanTab } from "./plans";
 
 const SHEET_KEY = "freya.sheet.v1";
 const LEDGER_MARK = { freya: "ledger", schema: "v1" };
@@ -35,6 +38,12 @@ export type SheetGrid = {
   planRows: Array<string>[];
   recurringHeaders: Array<string>;
   recurringRows: Array<string>[];
+  paymentHeaders: Array<string>;
+  paymentRows: Array<string>[];
+  budgetHeaders: Array<string>;
+  budgetRows: Array<string>[];
+  budgetMonthHeaders: Array<string>;
+  budgetMonthRows: Array<string>[];
 };
 
 export function readSheetLink(): SheetLink | null {
@@ -233,7 +242,7 @@ export async function stampFreyaLedger(accessToken: string, spreadsheetId: strin
   });
 }
 
-export async function readFreyaSheet(accessToken: string, spreadsheetId: string): Promise<SheetGrid> {
+export async function readFreyaSheet(accessToken: string, spreadsheetId: string, migrate = true): Promise<SheetGrid> {
   const meta = await googleJson<{
     properties?: { title?: string };
     sheets?: Array<{ properties?: { title?: string } }>;
@@ -249,6 +258,8 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
   if (peopleTab) {ranges.push(peopleTab);}
   if (tabs.includes("Plans")) {ranges.push("Plans");}
   if (tabs.includes("Recurring")) {ranges.push("Recurring");}
+  const extra = ["Payments", "Budgets", "BudgetMonths"].filter((tab) => tabs.includes(tab));
+  ranges.push(...extra);
   const batch = await googleJson<{ valueRanges?: Array<{ values?: string[][] }> }>(
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${ranges.map((range) => `ranges=${encodeURIComponent(sheetRange(range))}`).join("&")}&majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&_=${Date.now()}`,
@@ -260,7 +271,29 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
   const beneficiaries = peopleTab ? batch.valueRanges?.[3]?.values ?? [] : [];
   let nextRange = peopleTab ? 4 : 3;
   const plans = tabs.includes("Plans") ? batch.valueRanges?.[nextRange++]?.values ?? [] : [];
-  const recurring = tabs.includes("Recurring") ? batch.valueRanges?.[nextRange]?.values ?? [] : [];
+  const recurring = tabs.includes("Recurring") ? batch.valueRanges?.[nextRange++]?.values ?? [] : [];
+  const extraStart = ranges.length - extra.length;
+  const extraGrid = (tab: string) => extra.includes(tab) ? batch.valueRanges?.[extraStart + extra.indexOf(tab)]?.values ?? [] : [];
+  const payments = extraGrid("Payments");
+  const budgets = extraGrid("Budgets");
+  const budgetMonths = extraGrid("BudgetMonths");
+  if (migrate) {
+    const pending = [
+      needsPaymentMigration(tabs, plans, recurring, payments) ? migratePayments : null,
+      needsBudgetMigration(categories, budgets, budgetMonths) ? migrateBudgets : null,
+    ].filter((task) => task !== null);
+    let moved = false;
+    for (const task of pending) {
+      try {
+        await oneAtATime(() => task(accessToken, spreadsheetId));
+        moved = true;
+      } catch (error: unknown) {
+        // The ledger still opens. The next sync tries again.
+        console.warn("Sheet history not migrated.", error);
+      }
+    }
+    if (moved) {return await readFreyaSheet(accessToken, spreadsheetId, false);}
+  }
   return {
     title: meta.properties?.title || "Freya Ledger",
     tabs,
@@ -277,7 +310,206 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string)
     planRows: bodyRows(plans),
     recurringHeaders: headerCells(recurring[0]),
     recurringRows: bodyRows(recurring),
+    paymentHeaders: headerCells(payments[0]),
+    paymentRows: bodyRows(payments),
+    budgetHeaders: headerCells(budgets[0]),
+    budgetRows: bodyRows(budgets),
+    budgetMonthHeaders: headerCells(budgetMonths[0]),
+    budgetMonthRows: bodyRows(budgetMonths),
   };
+}
+
+let planQueue: Promise<unknown> = Promise.resolve();
+
+/** Plan writes read then write, so two at once could add the same row twice. */
+function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
+  const run = planQueue.then(task, task);
+  planQueue = run.catch(() => undefined);
+  return run;
+}
+
+function needsPaymentMigration(tabs: Array<string>, plans: Array<string>[], recurring: Array<string>[], payments: Array<string>[]): boolean {
+  if (!tabs.includes("Payments") || !payments.length) {return true;}
+  const work = planMigration({ Recurring: recurring, Plans: plans }, payments, new Set(), monthStartDay());
+  return work.ids.length > 0 || work.payments.length > 0;
+}
+
+async function migratePayments(accessToken: string, spreadsheetId: string) {
+  await ensureTab(accessToken, spreadsheetId, "Payments", PAYMENT_HEADERS);
+  const tabs = await tabTitles(accessToken, spreadsheetId);
+  const grids: Partial<Record<PlanTab, Array<string>[]>> = {};
+  for (const tab of ["Recurring", "Plans"] as const) {
+    if (!tabs.includes(tab)) {continue;}
+    const grid = await readTab(accessToken, spreadsheetId, tab);
+    if (!grid.length) {continue;}
+    grid[0] = await ensureColumns(accessToken, spreadsheetId, tab, grid[0], ["plan_id"]);
+    grids[tab] = grid;
+  }
+  const transactions = await readTab(accessToken, spreadsheetId, SHEET_TABS[0]);
+  const idColumn = headerCells(transactions[0]).indexOf("transaction_id");
+  const receipts = new Set(transactions.slice(1).map((row) => cellAt(row, idColumn)).filter(Boolean));
+  const paymentGrid = await readTab(accessToken, spreadsheetId, "Payments");
+  const work = planMigration(grids, paymentGrid, receipts, monthStartDay());
+  // Ids go first: a payment row must never point at an id the plan row does not have.
+  if (work.ids.length) {
+    await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({
+        valueInputOption: "RAW",
+        data: work.ids.map(({ tab, rowNumber, id }) => ({
+          range: `${tab}!${columnLetter((grids[tab]?.[0] ?? []).findIndex((header) => header.toLowerCase() === "plan_id") + 1)}${rowNumber}`,
+          values: [[id]],
+        })),
+      }),
+    });
+  }
+  if (work.payments.length) {
+    const headers = await ensureColumns(accessToken, spreadsheetId, "Payments", paymentGrid[0] ?? [], [...PAYMENT_HEADERS]);
+    await appendPaymentRows(accessToken, spreadsheetId, headers, work.payments);
+  }
+}
+
+/** Budgets the categories tab still holds, one row each, in Budgets column terms. */
+function categoryBudgets(grid: Array<string>[]) {
+  return categoriesFromSheet(headerCells(grid[0]), bodyRows(grid)).filter((category) => category.type === "EXPENSE").flatMap((category) => [
+    ...(category.monthlyBudget ? [{ name: category.l1, category_l1: category.l1, category_l2: "", amount: category.monthlyBudget, frequency: category.budgetFrequency || "monthly" }] : []),
+    ...(category.l2Budgets ?? []).map((sub) => ({ name: sub.l2, category_l1: category.l1, category_l2: sub.l2, amount: sub.monthlyBudget, frequency: sub.budgetFrequency || "monthly" })),
+  ]);
+}
+
+function needsBudgetMigration(categories: Array<string>[], budgets: Array<string>[], months: Array<string>[]): boolean {
+  if (!bodyRows(budgets).length) {return categoryBudgets(categories).length > 0;}
+  const work = planBudgetMigration(budgets, months, () => "2000-01");
+  return !months.length || work.cells.length > 0 || work.months.length > 0;
+}
+
+async function migrateBudgets(accessToken: string, spreadsheetId: string) {
+  await ensureTab(accessToken, spreadsheetId, "Budgets", BUDGET_HEADERS);
+  await ensureTab(accessToken, spreadsheetId, "BudgetMonths", BUDGET_MONTH_HEADERS);
+  let grid = await readTab(accessToken, spreadsheetId, "Budgets");
+  const headers = await ensureColumns(accessToken, spreadsheetId, "Budgets", grid[0] ?? [], ["budget_id", "name", "category_l1", "category_l2", "active"]);
+  if (!bodyRows(grid).length) {
+    const found = categoryBudgets(await readTab(accessToken, spreadsheetId, "Config_Categories"));
+    const full = await ensureColumns(accessToken, spreadsheetId, "Budgets", headers, [...BUDGET_HEADERS]);
+    const taken = new Set<string>();
+    const rows = found.map((budget) => {
+      const budgetId = newBudgetId(taken);
+      taken.add(budgetId);
+      return { ...budget, budget_id: budgetId, active: "TRUE" };
+    });
+    await appendRecords(accessToken, spreadsheetId, "Budgets", full, rows);
+  }
+  grid = await readTab(accessToken, spreadsheetId, "Budgets");
+  const monthGrid = await readTab(accessToken, spreadsheetId, "BudgetMonths");
+  const transactions = await readTab(accessToken, spreadsheetId, SHEET_TABS[0]);
+  const column = (name: string) => headerCells(transactions[0]).indexOf(name);
+  const current = monthKey(new Date(), monthStartDay());
+  const firstMonth = (category: string, categoryL2: string) => transactions.slice(1).reduce((first, row) => {
+    if (cellAt(row, column("type")) !== "EXPENSE" || cellAt(row, column("category_l1")) !== category) {return first;}
+    if (categoryL2 && cellAt(row, column("category_l2")) !== categoryL2) {return first;}
+    const { date } = parseLedgerStamp(cellAt(row, column("date")));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {return first;}
+    const month = monthKey(new Date(`${date}T00:00:00`), monthStartDay());
+    return month < first ? month : first;
+  }, current);
+  const work = planBudgetMigration(grid, monthGrid, firstMonth);
+  // Ids go first: a month row must never point at an id the budget row does not have.
+  if (work.cells.length) {
+    const names = headerCells(grid[0]).map((header) => header.toLowerCase());
+    await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({
+        valueInputOption: "RAW",
+        data: work.cells.map(({ rowNumber, header, value }) => ({ range: `Budgets!${columnLetter(names.indexOf(header) + 1)}${rowNumber}`, values: [[value]] })),
+      }),
+    });
+  }
+  if (work.months.length) {
+    const monthHeaders = await ensureColumns(accessToken, spreadsheetId, "BudgetMonths", monthGrid[0] ?? [], [...BUDGET_MONTH_HEADERS]);
+    await appendRecords(accessToken, spreadsheetId, "BudgetMonths", monthHeaders, work.months.map(monthValues));
+  }
+}
+
+function monthValues(row: BudgetMonthRecord): Record<string, string | number> {
+  return { budget_id: row.budgetId, month: row.month, amount: row.amount, note: row.note };
+}
+
+/** RAW keeps months as text. */
+async function appendRecords(accessToken: string, spreadsheetId: string, tab: string, headers: Array<string>, records: Array<Record<string, string | number>>) {
+  if (!records.length) {return;}
+  const values = records.map((record) => headers.map((header) => record[header.toLowerCase()] ?? ""));
+  const range = encodeURIComponent(`${tab}!A:${columnLetter(headers.length)}`);
+  await googleJson(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    { method: "POST", body: JSON.stringify({ values }) },
+  );
+}
+
+async function putRow(accessToken: string, spreadsheetId: string, tab: string, rowNumber: number, headers: Array<string>, old: Array<string>, record: Record<string, string | number>) {
+  const range = encodeURIComponent(`${tab}!A${rowNumber}`);
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=RAW`, {
+    method: "PUT",
+    body: JSON.stringify({ values: [headers.map((header, index) => record[header.toLowerCase()] ?? old[index] ?? "")] }),
+  });
+}
+
+async function tabTitles(accessToken: string, spreadsheetId: string): Promise<Array<string>> {
+  const meta = await googleJson<{ sheets?: Array<{ properties?: { title?: string } }> }>(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title`,
+  );
+  return (meta.sheets ?? []).map((sheet) => sheet.properties?.title || "");
+}
+
+async function appendPaymentRows(accessToken: string, spreadsheetId: string, headers: Array<string>, payments: Array<PaymentRecord>) {
+  const values = payments.map((payment) => {
+    const byHeader = paymentValues(payment);
+    return headers.map((header) => byHeader[header.toLowerCase()] ?? "");
+  });
+  const range = encodeURIComponent(`Payments!A:${columnLetter(headers.length)}`);
+  await googleJson(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    { method: "POST", body: JSON.stringify({ values }) },
+  );
+}
+
+/** Updates the plan's Payments row for the period, or appends it. RAW keeps periods as text. */
+async function upsertPaymentRow(accessToken: string, spreadsheetId: string, payment: PaymentRecord, once: boolean) {
+  await ensureTab(accessToken, spreadsheetId, "Payments", PAYMENT_HEADERS);
+  const grid = await readTab(accessToken, spreadsheetId, "Payments");
+  const headers = await ensureColumns(accessToken, spreadsheetId, "Payments", grid[0] ?? [], [...PAYMENT_HEADERS]);
+  const idColumn = headers.findIndex((header) => header.toLowerCase() === "plan_id");
+  const rowIndex = grid.findIndex((row, index) => {
+    if (index < 1 || cellAt(row, idColumn) !== payment.planId) {return false;}
+    return once || paymentsFromSheet(headers, [row])[0]?.period === payment.period;
+  });
+  if (rowIndex < 1) {
+    await appendPaymentRows(accessToken, spreadsheetId, headers, [payment]);
+    return;
+  }
+  const old = grid[rowIndex] ?? [];
+  const [merged] = upsertPayment(paymentsFromSheet(headers, [old]), payment, once);
+  const byHeader = paymentValues(merged);
+  const range = encodeURIComponent(`Payments!A${rowIndex + 1}`);
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=RAW`, {
+    method: "PUT",
+    body: JSON.stringify({ values: [headers.map((header, index) => byHeader[header.toLowerCase()] ?? old[index] ?? "")] }),
+  });
+}
+
+export async function writePayment(accessToken: string, spreadsheetId: string, plan: PlanRecord, payment: PaymentRecord) {
+  if (!plan.planId) {throw new Error("This plan has no id yet. Sync and try again.");}
+  await oneAtATime(() => upsertPaymentRow(accessToken, spreadsheetId, payment, plan.kind === "once"));
+}
+
+/** Row number by plan_id, looked up right before a write because deletes shift rows. */
+function planRowNumber(grid: Array<string>[], planId: string | undefined): number {
+  const column = headerCells(grid[0]).findIndex((header) => header.toLowerCase() === "plan_id");
+  const index = planId ? grid.findIndex((row, at) => at > 0 && cellAt(row, column) === planId) : -1;
+  if (index < 1) {throw new Error("This plan isn't in your ledger anymore. Sync and try again.");}
+  return index + 1;
 }
 
 function ledgerCellValues(row: StoredRow) {
@@ -423,13 +655,13 @@ function columnLetter(count: number): string {
 }
 
 export async function deletePlan(accessToken: string, spreadsheetId: string, plan: PlanRecord) {
-  await deletePlanRow(accessToken, spreadsheetId, plan);
+  await oneAtATime(() => deletePlanRow(accessToken, spreadsheetId, plan));
   await shiftBudgets(accessToken, spreadsheetId, budgetShifts(plan, null));
 }
 
 async function deletePlanRow(accessToken: string, spreadsheetId: string, plan: PlanRecord) {
   if (plan.kind === "budget") {
-    await writeBudget(accessToken, spreadsheetId, { ...plan, amount: 0 });
+    await writeBudget(accessToken, spreadsheetId, { stop: plan });
     return;
   }
   if (plan.kind === "allowance") {
@@ -437,27 +669,24 @@ async function deletePlanRow(accessToken: string, spreadsheetId: string, plan: P
     return;
   }
   const tab = plan.kind === "recurring" ? "Recurring" : "Plans";
-  if (!plan.rowNumber) {throw new Error("This plan isn't in your ledger anymore. Sync and try again.");}
+  const rowNumber = planRowNumber(await readTab(accessToken, spreadsheetId, tab), plan.planId);
   const sheetId = await tabSheetId(accessToken, spreadsheetId, tab);
   await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
     method: "POST",
     body: JSON.stringify({
-      requests: [{ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: plan.rowNumber - 1, endIndex: plan.rowNumber } } }],
+      requests: [{ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: rowNumber - 1, endIndex: rowNumber } } }],
     }),
   });
 }
 
 export async function writePlan(accessToken: string, spreadsheetId: string, plan: PlanRecord, previous?: PlanRecord | null) {
-  await writePlanRow(accessToken, spreadsheetId, plan, previous);
+  await oneAtATime(() => writePlanRow(accessToken, spreadsheetId, plan, previous));
   await shiftBudgets(accessToken, spreadsheetId, budgetShifts(previous, plan));
 }
 
 async function writePlanRow(accessToken: string, spreadsheetId: string, plan: PlanRecord, previous?: PlanRecord | null) {
   if (plan.kind === "budget") {
-    if (previous?.kind === "budget" && previous.category && (previous.category !== plan.category || previous.categoryL2 !== plan.categoryL2)) {
-      await writeBudget(accessToken, spreadsheetId, { ...previous, amount: 0 });
-    }
-    await writeBudget(accessToken, spreadsheetId, plan);
+    await writeBudget(accessToken, spreadsheetId, { set: plan });
     return;
   }
   if (plan.kind === "allowance") {
@@ -472,16 +701,20 @@ async function writePlanRow(accessToken: string, spreadsheetId: string, plan: Pl
   await ensureTab(accessToken, spreadsheetId, tab, headers);
   const grid = await readTab(accessToken, spreadsheetId, tab);
   const sheetHeaders = await ensureColumns(accessToken, spreadsheetId, tab, grid[0] ?? [], [...headers]);
-  const byHeader = planValues(plan);
+  // A new plan, or one moved to the other tab, gets its own id.
+  const planId = previous?.kind === plan.kind && previous.planId ? previous.planId : await unusedPlanId(accessToken, spreadsheetId);
+  const byHeader = planValues({ ...plan, planId });
   const cellFor = (header: string, old = "") => byHeader[header.toLowerCase()] ?? old;
-  if (previous?.rowNumber && previous.kind === plan.kind) {
-    const old = grid[previous.rowNumber - 1] ?? [];
+  if (previous && previous.kind === plan.kind) {
+    const rowNumber = planRowNumber([sheetHeaders, ...grid.slice(1)], previous.planId);
+    const old = grid[rowNumber - 1] ?? [];
     const values = sheetHeaders.map((header, index) => cellFor(header, String(old[index] ?? "")));
-    const range = encodeURIComponent(`${tab}!A${previous.rowNumber}`);
+    const range = encodeURIComponent(`${tab}!A${rowNumber}`);
     await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=USER_ENTERED`, {
       method: "PUT",
       body: JSON.stringify({ values: [values] }),
     });
+    await syncOncePayment(accessToken, spreadsheetId, { ...plan, planId }, previous);
     return;
   }
   const values = sheetHeaders.map((header) => cellFor(header));
@@ -491,6 +724,32 @@ async function writePlanRow(accessToken: string, spreadsheetId: string, plan: Pl
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
     { method: "POST", body: JSON.stringify({ values: [values] }) },
   );
+  await syncOncePayment(accessToken, spreadsheetId, { ...plan, planId });
+}
+
+/** A one-time plan has exactly one Payments row. Its period follows the plan date. */
+async function syncOncePayment(accessToken: string, spreadsheetId: string, plan: PlanRecord, previous?: PlanRecord) {
+  if (plan.kind !== "once") {return;}
+  const old = previous?.payments?.[0];
+  const next = old ? { ...old, period: plan.date, dueDate: plan.date } : paymentDraft(plan, "pending", new Date(), monthStartDay());
+  try {
+    await upsertPaymentRow(accessToken, spreadsheetId, next, true);
+  } catch (error: unknown) {
+    // The plan row is saved; failing the save would add the plan again on retry. A missing row reads as unpaid.
+    console.warn("Payment row not written for the saved plan.", error);
+  }
+}
+
+/** An id no plan row or payment has used. */
+async function unusedPlanId(accessToken: string, spreadsheetId: string): Promise<string> {
+  const taken = new Set<string>();
+  for (const tab of await tabTitles(accessToken, spreadsheetId)) {
+    if (!["Recurring", "Plans", "Payments"].includes(tab)) {continue;}
+    const grid = await readTab(accessToken, spreadsheetId, tab);
+    const column = headerCells(grid[0]).findIndex((header) => header.toLowerCase() === "plan_id");
+    for (const row of grid.slice(1)) {taken.add(cellAt(row, column));}
+  }
+  return newPlanId(taken);
 }
 
 function sheetNumber(value: string | undefined): number {
@@ -504,34 +763,59 @@ async function shiftBudgets(accessToken: string, spreadsheetId: string, shifts: 
     try {
       const plan = { category: shift.category, categoryL2: shift.categoryL2, personId: shift.personId, name: shift.beneficiary, amount: shift.delta } as PlanRecord;
       if (shift.personId) {await writeAllowance(accessToken, spreadsheetId, plan, true);}
-      else {await writeBudget(accessToken, spreadsheetId, plan, true);}
+      else {await oneAtATime(() => writeBudget(accessToken, spreadsheetId, { add: shift.delta, category: shift.category, categoryL2: shift.categoryL2 }));}
     } catch (error: unknown) {
       console.warn("Budget not updated for the saved plan.", error);
     }
   }
 }
 
-async function writeBudget(accessToken: string, spreadsheetId: string, plan: PlanRecord, add = false) {
-  const grid = await readTab(accessToken, spreadsheetId, "Config_Categories");
-  const headers = await ensureColumns(accessToken, spreadsheetId, "Config_Categories", grid[0] ?? [], ["budget_frequency"]);
-  const l1 = headers.findIndex((header) => header.toLowerCase() === "category_l1");
-  const l2 = headers.findIndex((header) => header.toLowerCase() === "category_l2");
-  const type = headers.findIndex((header) => header.toLowerCase() === "type");
-  const budget = headers.findIndex((header) => header.toLowerCase() === "monthly_budget");
-  const frequency = headers.findIndex((header) => header.toLowerCase() === "budget_frequency");
-  const every = headers.findIndex((header) => header.toLowerCase() === "budget_every");
-  const rowIndex = grid.findIndex((row, index) => index > 0 && cellAt(row, type) === "EXPENSE" && cellAt(row, l1) === plan.category && cellAt(row, l2) === (plan.categoryL2 || ""));
-  if (rowIndex < 1 || budget < 0) {throw new Error("This category isn't in your ledger anymore. Choose another.");}
-  const row = [...(grid[rowIndex] ?? [])];
-  while (row.length < headers.length) {row.push("");}
-  row[budget] = add ? String(Math.max(0, sheetNumber(row[budget]) + plan.amount)) : String(plan.amount);
-  if (!add && frequency >= 0) {row[frequency] = plan.frequency || "monthly";}
-  if (!add && every >= 0) {row[every] = "";}
-  const range = encodeURIComponent(`Config_Categories!A${rowIndex + 1}`);
-  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=USER_ENTERED`, {
-    method: "PUT",
-    body: JSON.stringify({ values: [row] }),
-  });
+type BudgetChange = { set: PlanRecord } | { add: number; category: string; categoryL2: string } | { stop: PlanRecord };
+
+/** Saves, shifts or stops one budget. Rows are looked up by budget_id right before the write. */
+async function writeBudget(accessToken: string, spreadsheetId: string, change: BudgetChange) {
+  await migrateBudgets(accessToken, spreadsheetId);
+  const grid = await readTab(accessToken, spreadsheetId, "Budgets");
+  const headers = await ensureColumns(accessToken, spreadsheetId, "Budgets", grid[0] ?? [], [...BUDGET_HEADERS]);
+  const budgets = budgetsFromSheet(headers, bodyRows(grid));
+  const plan = "set" in change ? change.set : "stop" in change ? change.stop : null;
+  const category = "add" in change ? change.category : plan?.category ?? "";
+  const categoryL2 = "add" in change ? change.categoryL2 : plan?.categoryL2 ?? "";
+  let found = budgets.find((item) => item.budgetId === plan?.id)
+    ?? budgets.find((item) => item.active && item.category === category && item.categoryL2 === categoryL2);
+  if (!found && ("stop" in change || ("add" in change && change.add <= 0))) {
+    if ("stop" in change) {throw new Error("This budget isn't in your ledger anymore. Sync and try again.");}
+    return;
+  }
+  const monthGrid = await readTab(accessToken, spreadsheetId, "BudgetMonths");
+  const monthHeaders = await ensureColumns(accessToken, spreadsheetId, "BudgetMonths", monthGrid[0] ?? [], [...BUDGET_MONTH_HEADERS]);
+  const months = budgetMonthsFromSheet(monthHeaders, monthGrid.slice(1));
+  const current = monthKey(new Date(), monthStartDay());
+  const budgetId = found?.budgetId ?? newBudgetId(new Set([...budgets.map((item) => item.budgetId), ...months.map((item) => item.budgetId)]));
+  const idColumn = headers.findIndex((header) => header.toLowerCase() === "budget_id");
+  const rowIndex = found ? grid.findIndex((row, index) => index > 0 && cellAt(row, idColumn) === budgetId) : -1;
+  if (!found || "set" in change || "stop" in change) {
+    // shortcut: frequency is one per budget, so changing it re-reads past months too; revisit if that happens.
+    const record: Record<string, string> = { budget_id: budgetId, active: "stop" in change ? "FALSE" : "TRUE" };
+    if ("set" in change) {Object.assign(record, { name: categoryL2 || category, category_l1: category, category_l2: categoryL2, frequency: change.set.frequency || "monthly" });}
+    if ("add" in change) {Object.assign(record, { name: categoryL2 || category, category_l1: category, category_l2: categoryL2, frequency: "monthly" });}
+    if (rowIndex > 0) {await putRow(accessToken, spreadsheetId, "Budgets", rowIndex + 1, headers, grid[rowIndex] ?? [], record);}
+    else {await appendRecords(accessToken, spreadsheetId, "Budgets", headers, [record]);}
+  }
+  let month = current;
+  let amount = 0;
+  if ("set" in change) {
+    month = change.set.fromMonth || current;
+    amount = change.set.amount;
+  } else if ("add" in change) {
+    amount = Math.max(0, (budgetAmountFor(months, budgetId, current) ?? 0) + change.add);
+  }
+  const next = upsertBudgetMonth(months, { budgetId, month, amount, note: "" });
+  if (next === months) {return;}
+  const column = (name: string) => monthHeaders.findIndex((header) => header.toLowerCase() === name);
+  const at = monthGrid.findIndex((row, index) => index > 0 && cellAt(row, column("budget_id")) === budgetId && budgetMonthsFromSheet(monthHeaders, [row])[0]?.month === month);
+  if (at > 0) {await putRow(accessToken, spreadsheetId, "BudgetMonths", at + 1, monthHeaders, monthGrid[at] ?? [], { amount });}
+  else {await appendRecords(accessToken, spreadsheetId, "BudgetMonths", monthHeaders, [monthValues({ budgetId, month, amount, note: "" })]);}
 }
 
 async function writeAllowance(accessToken: string, spreadsheetId: string, plan: PlanRecord, add = false) {

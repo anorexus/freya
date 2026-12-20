@@ -7,14 +7,17 @@ import { buildSeed } from "../domain/seed";
 import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
-import { appendTransactions, clearSheetLink, createFreyaSheet, deletePlan as deleteSheetPlan, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writePlan, writeSheetLink } from '../data/googleSheet';
-import { budgetShifts, shiftedPlans, type PlanRecord } from '../data/plans';
+import { appendTransactions, clearSheetLink, createFreyaSheet, deletePlan as deleteSheetPlan, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writePayment, writePlan, writeSheetLink } from '../data/googleSheet';
+import { newPlanId } from '../domain/money';
+import { monthKey, newBudgetId } from '../data/budgets';
+import { monthStartDay } from '../data/localLedger';
+import { budgetFrom, budgetShifts, shiftedPlans, upsertPayment, type PaymentRecord, type PlanRecord } from '../data/plans';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
 import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransactionRow, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
 import type { LedgerSnapshot } from '../data/localLedger';
 import { SIMULATION_REVISION, SIMULATION_ROWS, readSimulationPlans, resetSimulationPlans, simulationSnapshot, writeSimulationPlans } from "../data/simulationLedger";
 
-export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner";
+export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner" | "budgets";
 export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "app";
 
 type LedgerState = LedgerSnapshot & {
@@ -33,7 +36,8 @@ type LedgerState = LedgerSnapshot & {
   setLogOpen: (open: boolean) => void;
   sync: () => void;
   addTransaction: (input: NewTransaction | Array<NewTransaction>) => Promise<void>;
-  savePlan: (plan: PlanRecord) => Promise<void>;
+  /** With a payment, only that Payments row is written; the plan stays as it is. */
+  savePlan: (plan: PlanRecord, payment?: PaymentRecord) => Promise<void>;
   deletePlan: (plan: PlanRecord) => Promise<void>;
   deleteTransaction: (transactionId: string) => Promise<void>;
   /** Replaces one purchase with its monthly installment receipts. New rows are written before the original is removed. */
@@ -89,7 +93,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     writeSheetLink(nextLink);
     setSheet((current) => (current?.id === nextLink.id && current.title === nextLink.title ? current : nextLink));
     writeCategoryCache(grid.categoryHeaders, grid.categoryRows);
-    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows, grid.dataRowNumbers, grid.planHeaders, grid.planRows, grid.recurringHeaders, grid.recurringRows));
+    setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows, grid.dataRowNumbers, grid.planHeaders, grid.planRows, grid.recurringHeaders, grid.recurringRows, grid.paymentHeaders, grid.paymentRows, grid.budgetHeaders, grid.budgetRows, grid.budgetMonthHeaders, grid.budgetMonthRows));
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }
 
@@ -227,21 +231,39 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         const stored = readStored();
         setSnapshot(snapshotFrom(stored.rows, stored.sample));
       },
-      savePlan: async (plan: PlanRecord) => {
+      savePlan: async (plan: PlanRecord, payment?: PaymentRecord) => {
         if (gate === "simulation") {
           const current = readSimulationPlans();
-          // Fake a slow save when only the paid state flips, so "Marking as paid" shows.
-          if (current.find((item) => item.id === plan.id)?.paidMonth !== plan.paidMonth) {
+          if (payment) {
+            // Fake a slow save, so "Marking as paid" shows.
             await new Promise((resolve) => window.setTimeout(resolve, 5000));
+            writeSimulationPlans(current.map((item) => item.id === plan.id
+              ? { ...item, payments: upsertPayment(item.payments ?? [], payment, item.kind === "once") }
+              : item));
+            setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
+            return;
+          }
+          if (plan.kind === "budget") {
+            const found = current.find((item) => item.kind === "budget" && item.id === plan.id)
+              ?? current.find((item) => item.kind === "budget" && item.active !== false && item.category === plan.category && item.categoryL2 === plan.categoryL2);
+            const month = plan.fromMonth || monthKey(new Date(), monthStartDay());
+            const base: PlanRecord = found
+              ? { ...plan, id: found.id, history: found.history, amount: found.amount, active: true }
+              : { ...plan, id: newBudgetId(new Set(current.map((item) => item.id))), history: [], active: true };
+            const saved = budgetFrom(base, month, plan.amount);
+            writeSimulationPlans(found ? current.map((item) => item.id === found.id ? saved : item) : [saved, ...current]);
+            setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
+            return;
           }
           const kept = current.filter((item) => {
             if (item.id === plan.id) {return false;}
-            if (plan.kind === "budget" && item.kind === "budget" && item.category === plan.category && item.categoryL2 === plan.categoryL2) {return false;}
             if (plan.kind === "allowance" && item.kind === "allowance" && item.personId === plan.personId) {return false;}
             return true;
           });
           const previous = current.find((item) => item.id === plan.id);
-          writeSimulationPlans(shiftedPlans([plan, ...kept], budgetShifts(previous, plan)));
+          const planId = previous?.planId || (plan.kind === "once" || plan.kind === "recurring" ? newPlanId(new Set(current.map((item) => item.planId ?? ""))) : undefined);
+          const payments = (previous?.payments ?? []).map((item) => plan.kind === "once" ? { ...item, period: plan.date, dueDate: plan.date } : item);
+          writeSimulationPlans(shiftedPlans([{ ...plan, planId, payments }, ...kept], budgetShifts(previous, plan)));
           setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
           return;
         }
@@ -254,7 +276,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           setAuthError(null);
           try {
             const previous = snapshot.plans.find((item) => item.id === plan.id) ?? null;
-            await writePlan(session.accessToken, sheet.id, plan, previous);
+            if (payment) {await writePayment(session.accessToken, sheet.id, plan, payment);}
+            else {await writePlan(session.accessToken, sheet.id, plan, previous);}
             await pullSheet(session.accessToken, sheet);
           } catch (error: unknown) {
             const message = error instanceof Error ? error.message : "Couldn't save the plan. Try again.";
@@ -269,7 +292,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       },
       deletePlan: async (plan: PlanRecord) => {
         if (gate === "simulation") {
-          writeSimulationPlans(shiftedPlans(readSimulationPlans().filter((item) => item.id !== plan.id), budgetShifts(plan, null)));
+          const current = readSimulationPlans();
+          // A stopped budget stays, so past months keep their amount.
+          const left = plan.kind === "budget"
+            ? current.map((item) => item.id === plan.id ? { ...budgetFrom(item, monthKey(new Date(), monthStartDay()), 0), active: false } : item)
+            : current.filter((item) => item.id !== plan.id);
+          writeSimulationPlans(shiftedPlans(left, budgetShifts(plan, null)));
           setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
           return;
         }

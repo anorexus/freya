@@ -2,7 +2,8 @@ import { beneficiariesFromSheet } from './beneficiaries';
 import type { BeneficiaryOption } from './beneficiaries';
 import { CATEGORIES, categoriesFromSheet } from './categories';
 import type { CategoryOption } from './categories';
-import { allowancesFromPeople, budgetsFromCategories, plansFromSheet, recurringFromSheet } from './plans';
+import { allowancesFromPeople, budgetsFromCategories, plansFromSheet, recurringFromSheet, paymentsFromSheet, withPayments, budgetPlans } from './plans';
+import { budgetMonthsFromSheet, budgetsFromSheet, monthKey } from './budgets';
 import type { PlanRecord } from './plans';
 import { walletsFromSheet } from './wallets';
 import type { WalletOption } from './wallets';
@@ -189,11 +190,18 @@ export function snapshotFromGrid(
   planRows: Array<string>[] = [],
   recurringHeaders: Array<string> = [],
   recurringRows: Array<string>[] = [],
+  paymentHeaders: Array<string> = [],
+  paymentRows: Array<string>[] = [],
+  budgetHeaders: Array<string> = [],
+  budgetRows: Array<string>[] = [],
+  budgetMonthHeaders: Array<string> = [],
+  budgetMonthRows: Array<string>[] = [],
 ): LedgerSnapshot {
   const stored = dataRows.map((cells) => rowFromCells(headers, cells));
   const parsed = parseLedger(withRowNumbers(stored, rowNumbers));
   const categories = categoriesFromSheet(categoryHeaders, categoryRows);
   const beneficiaries = beneficiariesFromSheet(beneficiaryHeaders, beneficiaryRows);
+  const budgets = budgetsFromSheet(budgetHeaders, budgetRows);
   return {
     rows: parsed.rows,
     issues: parsed.issues,
@@ -202,9 +210,14 @@ export function snapshotFromGrid(
     wallets: walletsFromSheet(walletHeaders, walletRows),
     beneficiaries,
     plans: [
-      ...plansFromSheet(planHeaders, planRows, beneficiaries),
-      ...recurringFromSheet(recurringHeaders, recurringRows, beneficiaries),
-      ...budgetsFromCategories(categories),
+      ...withPayments(
+        [...plansFromSheet(planHeaders, planRows, beneficiaries), ...recurringFromSheet(recurringHeaders, recurringRows, beneficiaries)],
+        paymentsFromSheet(paymentHeaders, paymentRows),
+      ),
+      // A sheet not migrated yet still reads its budgets from the categories tab.
+      ...(budgets.length
+        ? budgetPlans(budgets, budgetMonthsFromSheet(budgetMonthHeaders, budgetMonthRows), monthKey(new Date(), monthStartDay()))
+        : budgetsFromCategories(categories)),
       ...allowancesFromPeople(beneficiaries),
     ],
     syncedAt: new Date(),

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
-import { planWhen } from "../../../src/data/plans.ts";
+import { currentDue, isPlanPaid, linkedReceipts, isPlanSettled, paymentDraft, planWhen } from "../../../src/data/plans.ts";
 
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
@@ -10,11 +10,10 @@ import logomarkNav from "../assets/nav/logomark-nav.svg";
 import wordmarkNav from "../assets/nav/wordmark-nav.svg";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
-import { isSettled, paydayLabel } from "../spendable.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
 import { adoptMonth, chooseMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
-import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
+import { ActionToast, TransactionDetails, draftFromRow, linesFor, turnPage } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
 import { CashflowCard } from "./CashflowCard.jsx";
@@ -22,8 +21,10 @@ import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
+import { monthKey, plansForMonth } from "../../../src/data/budgets.ts";
 import { kindLabel, planAllocation, planLogo, plannerCash } from "./Planner.jsx";
 import { PlanComposer } from "./PlanComposer.jsx";
+import { PlanPayCard, paidWith } from "./PlanPayCard.jsx";
 import { AffordPage } from "./AffordPage.jsx";
 import { SafeToSpendCard } from "./SafeToSpendCard.jsx";
 import { BudgetCard } from "./BudgetCard.jsx";
@@ -87,7 +88,7 @@ function nextDue(plan, from, startDay) {
   const m = from.getMonth();
   if (plan.kind === "once") {
     const date = new Date(`${plan.date}T00:00:00`);
-    return plan.paidMonth || Number.isNaN(date.getTime()) || date < from ? null : date;
+    return isPlanSettled(plan, from, startDay) || Number.isNaN(date.getTime()) || date < from ? null : date;
   }
   const every = String(plan.every || "");
   let due = null;
@@ -105,7 +106,7 @@ function nextDue(plan, from, startDay) {
   }
   if (!due) {return null;}
   // Same rule as the planner page: paid for the current payday period hides it.
-  return isSettled({ paid_month: plan.paidMonth }, from, startDay) ? null : due;
+  return isPlanSettled(plan, due, startDay) ? null : due;
 }
 
 // Next 3 unpaid one-time and recurring plans, shaped as transaction rows.
@@ -188,6 +189,7 @@ export function Dashboard({
   const [editDraft, setEditDraft] = useState(null);
   const [detail, setDetail] = useState(null);
   const [planDetail, setPlanDetail] = useState(null);
+  const [paying, setPaying] = useState(null);
   const [toast, setToast] = useState(null);
   useEffect(() => {
     function onAdd() {
@@ -345,10 +347,12 @@ export function Dashboard({
               periodStartDay={startDay}
               onAfford={() => setAffording(true)}
             />
-            <BudgetCard budgetFigures={cash.budgetFigures} categories={categories} onSeeMore={onPlanner} />
           </div>
           <CashflowCard transactions={visible} today={today} includeTransfers={walletId !== "all"} startDay={startDay} />
           <ExpenseCard transactions={visible} categories={categories} today={today} startDay={startDay} />
+        </section>
+        <section className="dash-span" aria-label="Budget">
+          <BudgetCard budgetFigures={cash.budgetFigures} categories={categories} onSeeMore={onPlanner} />
         </section>
         <section className="dash-grid is-trends" aria-label="Spending by category">
           <SpendingCard transactions={visible} categories={categories} today={today} startDay={startDay} />
@@ -398,7 +402,25 @@ export function Dashboard({
       />
       {/* Edit and delete live in the planner; both hand off there. */}
       <TransactionDetails
+        subpage={paying ? (
+          <PlanPayCard
+            plan={paying}
+            transactions={transactions}
+            categories={categories}
+            wallets={wallets}
+            startDay={startDay}
+            takenIds={linkedReceipts(plans)}
+            onPick={async (transactionId) => {
+              await onSavePlan(paying, paymentDraft(paying, "paid", new Date(), startDay, transactionId));
+              setPaying(null);
+              setPlanDetail(null);
+              setToast("Marked paid");
+            }}
+            onClose={() => turnPage("back", () => setPaying(null))}
+          />
+        ) : null}
         heading="Plan details"
+        showHeader
         logo={planDetail ? planLogo(planDetail) : undefined}
         hideAccount
         hideTime
@@ -406,6 +428,7 @@ export function Dashboard({
         facts={planDetail ? [
           { label: "Type", value: planDetail.kind === "once" ? "One time" : "Recurring" },
           ...(planDetail.kind === "recurring" && planDetail.frequency ? [{ label: "Frequency", value: planDetail.frequency[0].toUpperCase() + planDetail.frequency.slice(1) }] : []),
+          ...paidWith(planDetail, transactions, startDay),
         ] : []}
         row={planDetail ? {
           transaction_id: planDetail.id,
@@ -420,16 +443,19 @@ export function Dashboard({
           beneficiary: "",
           note: "",
         } : null}
-        allocation={planDetail ? planAllocation(planDetail, plans, cash, beneficiaries, undefined) : undefined}
+        allocation={planDetail ? planAllocation(planDetail, plansForMonth(plans, monthKey(today, startDay), monthKey(new Date(), startDay)), cash, beneficiaries, undefined) : undefined}
         categories={categories}
         wallets={wallets}
-        paid={planDetail ? isSettled({ paid_month: planDetail.paidMonth }, new Date(), startDay, planDetail.kind === "once") : false}
-        onTogglePaid={planDetail && onSavePlan && (planDetail.kind === "once" || planDetail.kind === "recurring") ? async () => {
-          const paid = isSettled({ paid_month: planDetail.paidMonth }, new Date(), startDay, planDetail.kind === "once");
-          const paidMonth = paid ? "" : paydayLabel(new Date(), startDay);
-          await onSavePlan({ ...planDetail, paidMonth, transactionId: "" });
-          setPlanDetail(null);
-          setToast(paidMonth ? "Marked paid" : "Marked unpaid");
+        paid={planDetail ? isPlanPaid(planDetail, currentDue(planDetail, new Date()), startDay) : false}
+        onTogglePaid={planDetail && onSavePlan && (planDetail.kind === "once" || planDetail.kind === "recurring") ? () => {
+          if (!isPlanPaid(planDetail, currentDue(planDetail, new Date()), startDay)) {
+            turnPage("forward", () => setPaying(planDetail));
+            return undefined;
+          }
+          return onSavePlan(planDetail, paymentDraft(planDetail, "pending", new Date(), startDay)).then(() => {
+            setPlanDetail(null);
+            setToast("Marked unpaid");
+          });
         } : undefined}
         onClose={() => setPlanDetail(null)}
         onDelete={onDeletePlan ? async () => {

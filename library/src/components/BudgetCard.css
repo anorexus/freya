@@ -83,10 +83,11 @@
   display: flex;
   justify-content: space-between;
   color: var(--typography-body);
-  font-family: var(--type-body-s-medium-family);
-  font-weight: var(--type-body-s-medium-weight);
-  font-size: var(--type-body-s-medium-size);
-  line-height: var(--type-body-s-medium-line);
+  font-family: var(--type-caption-l-family);
+  font-weight: var(--type-caption-l-weight);
+  font-size: var(--type-caption-l-size);
+  line-height: var(--type-caption-l-line);
+  letter-spacing: var(--type-caption-l-tracking);
 }
 
 .bgt-meta span,
@@ -219,4 +220,96 @@
   .bgt-fold {
     transition: none;
   }
+}
+
+/* Desktop: arc on the left, breakdown list on the right. */
+.bgt.is-wide .bgt-well {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  padding: 24px;
+}
+
+.bgt.is-wide .bgt-amount,
+.bgt.is-wide .bgt-meta,
+.bgt.is-wide .bgt-track {
+  display: none;
+}
+
+.bgt.is-wide .bgt-fold {
+  margin-top: 0;
+}
+
+.bgt-gauge {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 280px);
+  aspect-ratio: 1;
+}
+
+.bgt-dial {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bgt-dial-track,
+.bgt-dial-value {
+  fill: none;
+}
+
+.bgt-dial-track {
+  stroke: var(--background-secondary);
+  stroke-width: 16;
+}
+
+.bgt-dial-value {
+  stroke: var(--ring);
+  stroke-width: 12;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 100px 100px;
+  transition: stroke-dasharray 600ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.bgt-dial.is-positive { --ring: color-mix(in srgb, var(--green-50) 48%, transparent); }
+.bgt-dial.is-warning { --ring: color-mix(in srgb, var(--orange-50) 48%, transparent); }
+.bgt-dial.is-negative { --ring: color-mix(in srgb, var(--pink-50) 64%, transparent); }
+
+.bgt-gauge-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.bgt-gauge-text p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bgt-dial-value {
+    transition: none;
+  }
+}
+
+.bgt-indicators[hidden] {
+  display: none;
+}
+
+.bgt.is-wide .bgt-head {
+  padding-right: 4px;
+}
+
+.bgt.is-wide .bgt-well {
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+}
+
+.bgt-go .fy-glyph {
+  transform: rotate(-90deg);
 }
