@@ -121,7 +121,7 @@ export function planWhen(plan: PlanRecord): string {
     if (plan.every) {return `Day ${plan.every}`;}
     if (plan.kind === "budget") {return "Monthly";}
   }
-  if (!plan.date) {return plan.kind === "budget" ? "Budget" : "";}
+  if (!plan.date) {return "";}
   return dateFromIso(plan.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
