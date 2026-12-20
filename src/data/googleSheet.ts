@@ -4,7 +4,6 @@ import { newPlanId, newTransactionId, parseLedgerStamp, storedAmount } from "../
 import type { NewTransaction, StoredRow } from "../domain/types";
 import { monthStartDay } from "./localLedger";
 import { BUDGET_HEADERS, BUDGET_MONTH_HEADERS, budgetAmountFor, budgetMonthsFromSheet, budgetsFromSheet, monthKey, newBudgetId, planBudgetMigration, upsertBudgetMonth, type BudgetMonthRecord } from "./budgets";
-import { categoriesFromSheet } from "./categories";
 import { PAYMENT_HEADERS, PLAN_HEADERS, RECURRING_HEADERS, budgetShifts, paymentDraft, paymentValues, paymentsFromSheet, planMigration, planValues, upsertPayment, type BudgetShift, type PaymentRecord, type PlanRecord, type PlanTab } from "./plans";
 
 const SHEET_KEY = "freya.sheet.v1";
@@ -280,7 +279,7 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string,
   if (migrate) {
     const pending = [
       needsPaymentMigration(tabs, plans, recurring, payments) ? migratePayments : null,
-      needsBudgetMigration(categories, budgets, budgetMonths) ? migrateBudgets : null,
+      needsBudgetMigration(budgets, budgetMonths) ? migrateBudgets : null,
     ].filter((task) => task !== null);
     let moved = false;
     for (const task of pending) {
@@ -369,16 +368,8 @@ async function migratePayments(accessToken: string, spreadsheetId: string) {
   }
 }
 
-/** Budgets the categories tab still holds, one row each, in Budgets column terms. */
-function categoryBudgets(grid: Array<string>[]) {
-  return categoriesFromSheet(headerCells(grid[0]), bodyRows(grid)).filter((category) => category.type === "EXPENSE").flatMap((category) => [
-    ...(category.monthlyBudget ? [{ name: category.l1, category_l1: category.l1, category_l2: "", amount: category.monthlyBudget, frequency: category.budgetFrequency || "monthly" }] : []),
-    ...(category.l2Budgets ?? []).map((sub) => ({ name: sub.l2, category_l1: category.l1, category_l2: sub.l2, amount: sub.monthlyBudget, frequency: sub.budgetFrequency || "monthly" })),
-  ]);
-}
-
-function needsBudgetMigration(categories: Array<string>[], budgets: Array<string>[], months: Array<string>[]): boolean {
-  if (!bodyRows(budgets).length) {return categoryBudgets(categories).length > 0;}
+function needsBudgetMigration(budgets: Array<string>[], months: Array<string>[]): boolean {
+  if (!bodyRows(budgets).length) {return false;}
   const work = planBudgetMigration(budgets, months, () => "2000-01");
   return !months.length || work.cells.length > 0 || work.months.length > 0;
 }
@@ -387,18 +378,7 @@ async function migrateBudgets(accessToken: string, spreadsheetId: string) {
   await ensureTab(accessToken, spreadsheetId, "Budgets", BUDGET_HEADERS);
   await ensureTab(accessToken, spreadsheetId, "BudgetMonths", BUDGET_MONTH_HEADERS);
   let grid = await readTab(accessToken, spreadsheetId, "Budgets");
-  const headers = await ensureColumns(accessToken, spreadsheetId, "Budgets", grid[0] ?? [], ["budget_id", "name", "category_l1", "category_l2", "active"]);
-  if (!bodyRows(grid).length) {
-    const found = categoryBudgets(await readTab(accessToken, spreadsheetId, "Config_Categories"));
-    const full = await ensureColumns(accessToken, spreadsheetId, "Budgets", headers, [...BUDGET_HEADERS]);
-    const taken = new Set<string>();
-    const rows = found.map((budget) => {
-      const budgetId = newBudgetId(taken);
-      taken.add(budgetId);
-      return { ...budget, budget_id: budgetId, active: "TRUE" };
-    });
-    await appendRecords(accessToken, spreadsheetId, "Budgets", full, rows);
-  }
+  await ensureColumns(accessToken, spreadsheetId, "Budgets", grid[0] ?? [], ["budget_id", "name", "category_l1", "category_l2", "active"]);
   grid = await readTab(accessToken, spreadsheetId, "Budgets");
   const monthGrid = await readTab(accessToken, spreadsheetId, "BudgetMonths");
   const transactions = await readTab(accessToken, spreadsheetId, SHEET_TABS[0]);
@@ -955,8 +935,8 @@ async function transactionsSheetId(accessToken: string, spreadsheetId: string): 
 function categoryRows(): Array<string>[] {
   const rows: Array<string>[] = [];
   for (const category of CATEGORIES) {
-    rows.push([category.type, category.l1, "", category.icon, category.color, "", "", ""]);
-    for (const sub of category.l2) {rows.push([category.type, category.l1, sub, "", "", "", "", ""]);}
+    rows.push([category.type, category.l1, "", category.icon, category.color]);
+    for (const sub of category.l2) {rows.push([category.type, category.l1, sub, "", ""]);}
   }
   return rows;
 }

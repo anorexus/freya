@@ -10,7 +10,12 @@
 }
 
 .step-track.is-interactive {
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+}
+
+.step-track.is-interactive:active {
+  cursor: grabbing;
 }
 
 .step-track.is-hidden {

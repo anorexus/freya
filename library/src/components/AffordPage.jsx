@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { availableLiquidity, countsTowardLiquidity, formatRupiah } from "../money.js";
+import { availableLiquidity, countsTowardLiquidity, creditCardDebt, formatRupiah } from "../money.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
@@ -28,12 +28,14 @@ export function AffordPage({ cash, wallets = [], onBack, onAddToPlan }) {
   const amount = Number(amountText) || 0;
   const wallet = wallets.find((item) => item.id === walletId) ?? wallets[0];
   const onCard = wallet ? !countsTowardLiquidity(wallet) : false;
-  const cashNow = availableLiquidity(wallets.filter(countsTowardLiquidity));
-  const free = cashNow - cash.reserved;
-  // A card purchase leaves cash alone today; it lands on the next statement.
-  const after = onCard ? free : free - amount;
+  const cashNow = availableLiquidity(wallets);
+  const debt = creditCardDebt(wallets);
+  const free = cashNow - debt - cash.reserved;
+  // A card purchase adds to the debt, so it lowers safe to spend like a cash one.
+  const after = free - amount;
   const result = verdict(after, free);
-  const planned = cash.reserved > 0 ? Math.min(100, (cash.reserved / (Math.max(0, free) + cash.reserved)) * 100) : 0;
+  const held = debt + cash.reserved;
+  const planned = held > 0 ? Math.min(100, (held / (Math.max(0, free) + held)) * 100) : 0;
   const buy = free > 0 ? Math.min(100, (amount / free) * 100) : 0;
 
   return (
@@ -85,7 +87,7 @@ export function AffordPage({ cash, wallets = [], onBack, onAddToPlan }) {
           </p>
           <div className="af-track" role="img" aria-label={`Planned ${planned.toFixed(0)} percent, this purchase ${buy.toFixed(0)} percent`}>
             <i className="af-planned" style={{ width: `${planned}%` }} />
-            <i className="af-buy" style={{ width: `${onCard ? 0 : Math.min(buy, 100 - planned)}%` }} />
+            <i className="af-buy" style={{ width: `${Math.min(buy, 100 - planned)}%` }} />
           </div>
           <p className="af-legend"><span className="is-planned">Planned</span><span className="is-buy">This purchase</span></p>
         </section>
@@ -93,12 +95,13 @@ export function AffordPage({ cash, wallets = [], onBack, onAddToPlan }) {
         <ul className="af-card af-rows">
           <Row name="Budgets and allowances" status="still reserved" amount={cash.categoryOpen + cash.allowanceOpen} />
           <Row name="Bills and plans" status="still covered" amount={cash.recurringUnpaid + cash.plansUnpaid} />
+          {debt > 0 ? <Row name="Credit card debt" amount={debt} /> : null}
           <Row name="Cash across accounts" amount={cashNow} />
         </ul>
 
         {onCard ? (
           <p className="af-note">
-            On {wallet.name}: safe to spend today stays {formatRupiah(free)}, but {formatRupiah(amount)} lands on the next statement.
+            On {wallet.name}: your cash stays the same today, but {formatRupiah(amount)} lands on the next statement.
           </p>
         ) : null}
 

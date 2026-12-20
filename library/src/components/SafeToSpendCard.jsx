@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { afford, arrowDown, insight } from "../assets/iconography/index.js";
-import { availableLiquidity, countsTowardLiquidity, formatRupiah } from "../money.js";
+import { availableLiquidity, creditCardDebt, formatRupiah } from "../money.js";
 import { PERIOD_START_DAY, liquidityPeriod } from "../period.js";
 import { Button } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
@@ -47,13 +47,15 @@ export function SafeToSpendCard({
   const { reserved, categoryOpen, allowanceOpen, recurringUnpaid, plansUnpaid } = cash;
   // With wallets the base is available liquidity, which already has spending taken out. Without, it is income.
   const byLiquidity = Array.isArray(wallets);
-  const base = byLiquidity ? availableLiquidity(wallets.filter(countsTowardLiquidity)) : cash.income;
-  const spendable = byLiquidity ? base - reserved : cash.spendable;
+  const base = byLiquidity ? availableLiquidity(wallets) : cash.income;
+  const debt = byLiquidity ? creditCardDebt(wallets) : 0;
+  const spendable = byLiquidity ? base - debt - reserved : cash.spendable;
   const spent = cash.spent;
   const free = Math.max(0, spendable);
-  const split = free + reserved > 0 ? Math.min(100, (free / (free + reserved)) * 100) : 0;
-  // Planner labels, remaining amounts only.
+  const split = free + debt + reserved > 0 ? Math.min(100, (free / (free + debt + reserved)) * 100) : 0;
+  // Card debt, then planner labels with remaining amounts only.
   const rows = [
+    ["Credit card debt", debt],
     ["Budget", categoryOpen],
     ["Allowance", allowanceOpen],
     ["Recurring", recurringUnpaid],

@@ -33,11 +33,7 @@ Weekday and day of month stay on the sheet so the card can show them again. They
 
 Do not rename existing headers. Add a column only when it is missing, in the order below.
 
-`Config_Categories`, parent row only (`category_l2` blank), `EXPENSE` only:
-
-- `monthly_budget` — amount for one period
-- `budget_frequency`
-- `budget_every`
+Category budgets live on `Budgets` and `BudgetMonths`: see `docs/gemini-budget-months.md`. `Config_Categories` holds no budget.
 
 `Beneficiaries` (the existing tab whose name contains `beneficiar`). Do not add an Allowances tab. Leave `Self` blank.
 

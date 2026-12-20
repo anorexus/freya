@@ -8,11 +8,15 @@ import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { labeledPeriod, periodForMonth, useHolidayYears } from "../period.js";
 import { monthShare } from "../spendable.js";
 import { stepMonth, useViewMonth } from "../viewMonth.js";
+import { BudgetCard } from "./BudgetCard.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
-import { ChartTip } from "./ChartTip.jsx";
+import { Column, compactCash } from "./CashflowCardV2.jsx";
+import { CopyAmount } from "./CopyAmount.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { Pill } from "./Pill.jsx";
 import { PlanComposer } from "./PlanComposer.jsx";
+import { StepTrack } from "./StepTrack.jsx";
+import { categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import "./Dashboard.css";
 import "./BudgetReport.css";
 
@@ -24,6 +28,7 @@ const SAMPLE_BUDGETS = [
 
 const percentOf = (spent, budget) => (budget ? Math.round((spent / budget) * 100) : 0);
 const toneFor = (used) => (used <= 50 ? "positive" : used <= 80 ? "warning" : "negative");
+const money = (value) => (value < 0 ? formatSignedRupiah(value) : formatRupiah(value));
 
 function monthDate(key) {
   const [year, month] = key.split("-").map(Number);
@@ -37,57 +42,68 @@ function envelope(plan, key, startDay) {
   return monthShare(plan.amount, plan.frequency, Math.round((end - start) / 86_400_000) + 1);
 }
 
-/** Parent and sub-budgets overlap, so a category counts the larger of the two. */
-export function reportTotal(rows) {
-  const groups = new Map();
-  for (const row of rows) {
-    const group = groups.get(row.plan.category) ?? { parent: null, budget: 0, spent: 0 };
-    if (row.plan.categoryL2) {
-      group.budget += row.budget;
-      group.spent += row.spent;
-    } else {
-      group.parent = row;
-    }
-    groups.set(row.plan.category, group);
+/** The cashflow trend card, with the budget as each month's track and spending as its bar. */
+function BudgetTrend({ name, mark, month, history, pointFor, action }) {
+  const [picked, setPicked] = useState(null);
+  const [page, setPage] = useState(0);
+  const [moved, setMoved] = useState(false);
+  const current = pointFor(month);
+  const points = Array.from({ length: 6 }, (_, index) => pointFor(shiftMonth(month, index - 5 - page)));
+
+  function goTo(next) {
+    if (next === page) {return;}
+    setMoved(true);
+    setPage(next);
   }
-  return [...groups.values()].reduce((total, { parent, budget, spent }) => ({
-    budget: total.budget + Math.max(parent?.budget ?? 0, budget),
-    spent: total.spent + (parent ? parent.spent : spent),
-  }), { budget: 0, spent: 0 });
-}
 
-const totalled = reportTotal([
-  { plan: { category: "Food", categoryL2: "" }, budget: 100, spent: 60 },
-  { plan: { category: "Food", categoryL2: "Coffee" }, budget: 40, spent: 30 },
-]);
-if (totalled.budget !== 100 || totalled.spent !== 60) {throw new Error("a sub-budget is not counted twice");}
-
-function Trend({ points, name }) {
-  const [active, setActive] = useState(null);
+  const selected = points.find((point) => point.key === picked) ?? points.at(-1);
   const max = Math.max(1, ...points.map((point) => Math.max(point.spent, point.budget)));
+  const used = (point) => (point.budget ? <Pill tone={toneFor(percentOf(point.spent, point.budget))}>{`${percentOf(point.spent, point.budget)}% used`}</Pill> : <Pill>—</Pill>);
   return (
-    <div className="br-trend" role="group" aria-label={`${name}, last 6 months`}>
-      {points.map((point) => (
-        <button
-          key={point.key}
-          type="button"
-          className={point.spent > point.budget && point.budget ? "br-col is-over" : "br-col"}
-          aria-label={`${point.label}: spent ${formatRupiah(point.spent)}, budget ${point.budget ? formatRupiah(point.budget) : "none"}`}
-          onMouseEnter={() => setActive(point.key)}
-          onMouseLeave={() => setActive(null)}
-          onFocus={() => setActive(point.key)}
-          onBlur={() => setActive(null)}
-          onClick={() => setActive(point.key)}
-        >
-          <span className="br-plot">
-            {active === point.key ? <ChartTip>{formatRupiah(point.spent)}</ChartTip> : null}
-            <span className="br-bar" style={{ height: `${(point.spent / max) * 100}%` }} />
-            {point.budget ? <span className="br-mark" style={{ bottom: `${(point.budget / max) * 100}%` }} /> : null}
-          </span>
-          <span className="br-month">{point.label}</span>
-        </button>
-      ))}
-    </div>
+    <article className="cf2 br-cf2" aria-label={name}>
+      <header className="cf2-head">
+        <span className="tx-mark br-mark" aria-hidden="true" style={{ "--tx": mark.color }} dangerouslySetInnerHTML={{ __html: mark.html }} />
+        <h2>{name}</h2>
+        {action}
+      </header>
+      <div className="cf2-shell">
+        <div className="cf2-panel">
+          <div className="cf2-summary">
+            <p>{current.budget ? `Remaining of ${formatRupiah(current.budget)}` : "No budget"}</p>
+            <div className="cf2-amount">
+              <p className="cf2-value"><CopyAmount odometer>{money(current.budget - current.spent)}</CopyAmount></p>
+              {used(current)}
+            </div>
+          </div>
+          <div className={`cf2-chart${moved ? "" : " is-draw"}`} role="listbox" aria-label={`${name}, 6 months`}>
+            {points.map((point, index) => (
+              <Column
+                key={point.key}
+                point={{ weekday: point.month, day: point.year, amount: point.budget ? point.budget - point.spent : 0 }}
+                label={`${point.month} ${point.year}: spent ${formatRupiah(point.spent)}, budget ${point.budget ? formatRupiah(point.budget) : "none"}`}
+                active={point === selected}
+                delay={index * 60}
+                incomeRatio={point.budget / max}
+                expenseRatio={point.spent / max}
+                onSelect={() => setPicked(point.key)}
+              />
+            ))}
+          </div>
+          <div className="cf2-page">
+            <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Earlier month" disabled={page >= history} onClick={() => goTo(page + 1)} />
+            <StepTrack steps={history + 1} index={history - page} label={`${name} month`} onChange={(index) => goTo(history - index)} />
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Later month" disabled={page <= 0} onClick={() => goTo(page - 1)} />
+          </div>
+        </div>
+        <footer className="cf2-foot">
+          {used(selected)}
+          <p className="cf2-note">
+            {`Spent in ${selected.month}`}
+            <span><CopyAmount>{compactCash(selected.spent)}</CopyAmount></span>
+          </p>
+        </footer>
+      </div>
+    </article>
   );
 }
 
@@ -117,37 +133,33 @@ export function BudgetReport({
   const current = monthKey(now, startDay);
   const month = shiftMonth(current, offset);
 
-  const trendKeys = Array.from({ length: 6 }, (_, index) => shiftMonth(month, index - 5));
-  const budgetsIn = new Map(trendKeys.map((key) => [key, plansForMonth(plans, key, current).filter((plan) => plan.kind === "budget")]));
-  const rows = budgetsIn.get(month).map((plan) => {
+  const rows = plansForMonth(plans, month, current).filter((plan) => plan.kind === "budget").map((plan) => {
     const budget = envelope(plan, month, startDay);
     const spent = spentFor(plan, month, transactions, startDay);
-    const points = trendKeys.map((key) => {
-      const then = budgetsIn.get(key).find((item) => item.id === plan.id);
+    // Months before the first recorded amount are measured against that amount.
+    const first = [...(plan.history ?? [])].filter((row) => row.budgetId === plan.id).sort((a, b) => a.month.localeCompare(b.month))[0];
+    const original = plans.find((item) => item.id === plan.id);
+    const pointFor = (key) => {
+      const then = plansForMonth([original], key, current)[0]
+        ?? (first && key < first.month ? { ...plan, amount: first.amount } : undefined);
       return {
         key,
-        label: monthDate(key).toLocaleDateString("en-GB", { month: "short" }),
+        month: monthDate(key).toLocaleDateString("en-GB", { month: "short" }),
+        year: monthDate(key).getFullYear(),
         spent: spentFor(plan, key, transactions, startDay),
         budget: then ? envelope(then, key, startDay) : 0,
       };
-    });
-    return { plan, budget, spent, points };
+    };
+    return { plan, budget, spent, pointFor };
   });
-  const total = reportTotal(rows);
+  const figures = new Map(rows.map(({ plan, budget, spent }) => [
+    plan.categoryL2 ? `${plan.category}\0${plan.categoryL2}` : plan.category,
+    { limit: budget, spent },
+  ]));
 
-  function figures({ budget, spent }) {
-    const remaining = budget - spent;
-    const used = percentOf(spent, budget);
-    return (
-      <>
-        <dl className="br-figures">
-          <div><dt>Budget</dt><dd>{formatRupiah(budget)}</dd></div>
-          <div><dt>Spent</dt><dd>{formatRupiah(spent)}</dd></div>
-          <div className={remaining < 0 ? "is-over" : undefined}><dt>Remaining</dt><dd>{remaining < 0 ? formatSignedRupiah(remaining) : formatRupiah(remaining)}</dd></div>
-        </dl>
-        <Pill tone={toneFor(used)}>{`${used}% used`}</Pill>
-      </>
-    );
+  function markFor(plan) {
+    const { icon, color } = categoryPaint(plan.category, categories, "EXPENSE");
+    return { color, html: categoryMark(icon, plan.category, color, `${iconUid}-${plan.id}`) };
   }
 
   return (
@@ -184,30 +196,28 @@ export function BudgetReport({
         </div>
         {rows.length ? (
           <>
-            <section className="br-card is-total" aria-label="Total">
-              <h2 className="br-name">Total</h2>
-              {figures(total)}
-            </section>
+            <BudgetCard budgetFigures={figures} categories={categories} showOver />
             {rows.map((row) => (
-              <section key={row.plan.id} className="br-card" aria-label={row.plan.name}>
-                <div className="br-head">
-                  <h2 className="br-name">{row.plan.name}</h2>
-                  {onSave ? (
-                    <Button
-                      variant="secondary"
-                      aria-label={`Edit ${row.plan.name}`}
-                      onClick={() => {
-                        setEditing(row.plan);
-                        setComposer((state) => ({ open: true, key: state.key + 1 }));
-                      }}
-                    >
-                      Edit
-                    </Button>
-                  ) : null}
-                </div>
-                {figures(row)}
-                <Trend points={row.points} name={row.plan.name} />
-              </section>
+              <BudgetTrend
+                key={`${row.plan.id}:${month}`}
+                name={row.plan.name}
+                mark={markFor(row.plan)}
+                month={month}
+                history={Math.max(0, offset - months.min - 5)}
+                pointFor={row.pointFor}
+                action={onSave ? (
+                  <Button
+                    variant="secondary"
+                    aria-label={`Edit ${row.plan.name}`}
+                    onClick={() => {
+                      setEditing(row.plan);
+                      setComposer((state) => ({ open: true, key: state.key + 1 }));
+                    }}
+                  >
+                    Edit
+                  </Button>
+                ) : null}
+              />
             ))}
           </>
         ) : (

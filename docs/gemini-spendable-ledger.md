@@ -4,26 +4,19 @@ Prepare the active **Freya Ledger** sheet so spendable cash can reserve this mon
 
 Spendable cash is income already received this payday month, minus remaining category budgets, remaining dependent allowances, unpaid recurring payments, unpaid one-time plans, and expenses already logged this month.
 
-Frequency and the schedule cell are `docs/gemini-plan-frequency.md`. Follow that file when writing `budget_frequency`, `budget_every`, `allowance_frequency`, `allowance_every`, or a recurring `every`.
+Frequency and the schedule cell are `docs/gemini-plan-frequency.md`. Follow that file when writing `allowance_frequency`, `allowance_every`, or a recurring `every`.
 
 ## Do not change
 
 - Do not rename headers, or add or delete columns, on `Transactions` or `Assets_Wallets`.
-- On `Config_Categories`, keep the existing headers. You may add `budget_frequency` and `budget_every` after `monthly_budget` when those columns are missing. Do not add any other column.
+- On `Config_Categories`, do not add columns. It holds no budget.
 - Do not edit existing `transaction_id` values. Follow `docs/gemini-transaction-id.md` only when adding a new receipt.
 - Do not invent amounts. Use figures already on the sheet, or figures the user gives you. Leave a cell blank when the amount is unknown.
 - Do not put the same obligation in two places. Rent as a recurring payment stays off the Housing budget. A dependent’s spending stays on that person’s allowance, not on a second personal budget.
 
 ## Already on the sheet
 
-`Config_Categories`: `type`, `category_l1`, `category_l2`, `icon`, `color`, `monthly_budget`, then `budget_frequency` and `budget_every` when present.
-
-- Write the budget and frequency only on the parent row, where `category_l2` is blank.
-- `EXPENSE` parents only. Leave income and transfer budgets blank.
-- `monthly_budget` is the amount for one frequency period. A daily food budget of `50000` stays `50000`, with `budget_frequency` `daily` and `budget_every` blank. A weekly budget on Thursday stores `thursday` in `budget_every`.
-- Amount is a plain number. No `Rp`, no thousand separators.
-- A blank or `0` budget means that category is unreserved. Spending there lowers spendable cash.
-- Leave the budget blank for a category whose costs are fully covered by recurring payments or one-time plans.
+Category budgets live on `Budgets` and `BudgetMonths`. Follow `docs/gemini-budget-months.md`.
 
 `Transactions` `beneficiary`: comma-separated names. `Self` is the user. Any other name is a dependent. Names must match the beneficiaries tab.
 
@@ -68,4 +61,4 @@ A recurring payment or plan stays reserved until `paid_month` is the open payday
 
 ## Report
 
-List each tab you created or edited, the parent categories that now have a budget and frequency, each dependent who now has an allowance and frequency, and any amount you left blank.
+List each tab you created or edited, the categories that now have a budget, each dependent who now has an allowance and frequency, and any amount you left blank.

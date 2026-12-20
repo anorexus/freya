@@ -13,6 +13,23 @@ export function StepTrack({ steps, index, label, onChange }) {
     onChange(Math.round(Math.min(1, Math.max(0, ratio)) * (count - 1)));
   }
 
+  // Capturing the pointer keeps the thumb following a drag that leaves the track.
+  function grab(event) {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    seek(event);
+  }
+
+  function drag(event) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {seek(event);}
+  }
+
+  function key(event) {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!by) {return;}
+    event.preventDefault();
+    onChange(Math.min(count - 1, Math.max(0, current + by)));
+  }
+
   return (
     <div
       className={["step-track", interactive ? "is-interactive" : "", visible ? "" : "is-hidden"].filter(Boolean).join(" ")}
@@ -22,7 +39,10 @@ export function StepTrack({ steps, index, label, onChange }) {
       aria-valuemin={interactive ? 0 : undefined}
       aria-valuemax={interactive ? count - 1 : undefined}
       aria-valuenow={interactive ? current : undefined}
-      onPointerDown={interactive ? seek : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onPointerDown={interactive ? grab : undefined}
+      onPointerMove={interactive ? drag : undefined}
+      onKeyDown={interactive ? key : undefined}
     >
       {count > 0 ? (
         <span

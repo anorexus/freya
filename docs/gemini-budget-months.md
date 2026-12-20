@@ -46,3 +46,7 @@ For each row on `Budgets` with an `amount`:
    - `month`: the month of the earliest transaction in its categories, or the current month if there are none
    - `amount`: the row's `amount`
 3. Leave the old `amount` cell in place.
+
+## Retired columns
+
+`monthly_budget`, `budget_frequency` and `budget_every` on `Config_Categories` are no longer read. They may be deleted once `Budgets` holds every budget.
