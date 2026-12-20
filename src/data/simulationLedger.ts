@@ -8,24 +8,24 @@ import type { StoredRow } from "../domain/types";
 import { RECURRING_HEADERS, recurringFromSheet } from "./plans";
 import type { PlanRecord } from "./plans";
 
-const SIM_PLANS_KEY = "freya.simulation.plans.v5";
+const SIM_PLANS_KEY = "freya.simulation.plans.v7";
 /** Same rows as the real Recurring tab, parsed by the same function. The real Plans tab is empty. Sample categories use the app's own list ("Home Living" and "Bills" do not exist in it). */
 const SAMPLE_PLANS: Array<PlanRecord> = [
   ...recurringFromSheet(
     [...RECURRING_HEADERS],
     [
-      ["School fee", "2150000", "monthly", "25", "Bills & Utilities", "", "", "", "", ""],
-      ["PLN", "1000000", "monthly", "25", "Bills & Utilities", "", "", "", "", "PLN"],
-      ["MyRepublic", "312579", "monthly", "14", "Bills & Utilities", "", "", "", "", "MyRepublic"],
-      ["Netflix", "186000", "monthly", "20", "Bills & Utilities", "", "", "", "", "Netflix"],
-      ["YouTube", "89000", "monthly", "11", "Bills & Utilities", "", "", "", "", "YouTube"],
-      ["Google AI Plus / Google One", "83250", "monthly", "14", "Bills & Utilities", "", "", "", "", "Google"],
-      ["iCloud+ 200 GB", "59000", "monthly", "30", "Bills & Utilities", "", "", "", "", "Apple"],
+      ["rp-scho", "School fee", "2150000", "monthly", "25", "Bills & Utilities", "", "", ""],
+      ["rp-epeb", "PLN", "1000000", "monthly", "25", "Bills & Utilities", "", "", "PLN"],
+      ["rp-myre", "MyRepublic", "312579", "monthly", "14", "Bills & Utilities", "", "", "MyRepublic"],
+      ["rp-netf", "Netflix", "186000", "monthly", "20", "Bills & Utilities", "", "", "Netflix"],
+      ["rp-yutu", "YouTube", "89000", "monthly", "11", "Bills & Utilities", "", "", "YouTube"],
+      ["rp-gggg", "Google AI Plus / Google One", "83250", "monthly", "14", "Bills & Utilities", "", "", "Google"],
+      ["rp-cccc", "iCloud+ 200 GB", "59000", "monthly", "30", "Bills & Utilities", "", "", "Apple"],
     ],
   ),
   // Budget is the sum of the recurring rows above, the way saving a plan builds it.
-  { id: "budget-Bills & Utilities", kind: "budget", name: "Bills & Utilities", amount: 3_879_829, category: "Bills & Utilities", categoryL2: "", personId: "", frequency: "monthly", every: "", date: "2026-11-01", paidMonth: "", transactionId: "", rowNumber: 0 },
-  { id: "groceries", kind: "budget", name: "Groceries", amount: 50_000, category: "Shopping", categoryL2: "", personId: "", frequency: "monthly", every: "", date: "2026-11-01", paidMonth: "", transactionId: "", rowNumber: 0 },
+  { id: "bg-bbbb", history: [{ budgetId: "bg-bbbb", month: "2026-01", amount: 3_879_829, note: "" }], active: true, kind: "budget", name: "Bills & Utilities", amount: 3_879_829, category: "Bills & Utilities", categoryL2: "", personId: "", frequency: "monthly", every: "", date: "2026-11-01", paidMonth: "", transactionId: "", rowNumber: 0 },
+  { id: "bg-gggg", history: [{ budgetId: "bg-gggg", month: "2026-01", amount: 50_000, note: "" }], active: true, kind: "budget", name: "Groceries", amount: 50_000, category: "Shopping", categoryL2: "", personId: "", frequency: "monthly", every: "", date: "2026-11-01", paidMonth: "", transactionId: "", rowNumber: 0 },
 ];
 
 const rows = file.rows as Array<StoredRow>;

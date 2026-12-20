@@ -4,6 +4,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Accounts } from "../library/src/components/Accounts.jsx";
 import { Planner } from "../library/src/components/Planner.jsx";
+import { BudgetReport } from "../library/src/components/BudgetReport.jsx";
 import { Analytics } from "../library/src/components/Analytics.jsx";
 import { formatSynced } from "./domain/money";
 import { saveOrPreview, toLibraryRow } from './pages/Dashboard';
@@ -59,7 +60,7 @@ function Frame() {
   }, []);
 
   useEffect(() => {
-    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "system");
+    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system");
     document.documentElement.classList.toggle("is-library", library);
     return () => document.documentElement.classList.remove("is-library");
   }, [inside, ledger.view]);
@@ -170,7 +171,7 @@ function Frame() {
         onClose={() => setMenuOpen(false)}
         onNavigate={(target: string) => {
           const id = target === "dashboard" && ledger.view !== "planner" && plannerKept.current ? "planner" : target;
-          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner") {
+          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets") {
             slideTabs(ledger.view, id, () => {
               if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}
               ledger.setView(id);
@@ -220,6 +221,7 @@ function Frame() {
           wallets={ledger.wallets}
           onSave={ledger.savePlan}
           onDelete={ledger.deletePlan}
+          onReport={() => ledger.setView("budgets")}
           onShowAll={(filter: { category: string; person: string }) => {
             slideTabs(ledger.view, "transactions", () => {
               setTxWallet("all");
@@ -227,6 +229,19 @@ function Frame() {
               ledger.setView("transactions");
             });
           }}
+        />
+      ) : ledger.view === "budgets" ? (
+        <BudgetReport
+          onMenu={() => setMenuOpen(true)}
+          onBack={() => ledger.setView("planner")}
+          syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
+          onSync={ledger.sync}
+          syncDisabled={ledger.busy}
+          plans={ledger.plans}
+          transactions={ledger.rows.map(toLibraryRow)}
+          categories={ledger.categories}
+          beneficiaries={ledger.beneficiaries}
+          onSave={ledger.savePlan}
         />
       ) : ledger.view === "accounts" ? (
         <Accounts

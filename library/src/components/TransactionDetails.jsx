@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import "./CopyAmount.css";
 import { scopeSvg } from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
@@ -200,7 +200,17 @@ export function linesFor(row, transactions) {
   return lines.length ? lines : [row];
 }
 
-export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo, breakdown, allocation }) {
+/** Slides the card's content like the add card's pickers. */
+export function turnPage(direction, update) {
+  document.documentElement.dataset.at2Dir = direction;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !document.startViewTransition) {
+    update();
+    return;
+  }
+  document.startViewTransition(() => flushSync(update));
+}
+
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo, breakdown, allocation, subpage = null, showHeader = false }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   const trackRef = useRef(null);
@@ -216,6 +226,21 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   onCloseRef.current = onClose;
   const held = useRef(row);
   if (row) {held.current = row;}
+  // Held like the row, so the leave animation keeps the page it closed from.
+  const heldPage = useRef(null);
+  if (row) {heldPage.current = subpage;}
+  const page = row ? subpage : heldPage.current;
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  // Nothing dismisses the card while a paid mark is saving.
+  const markingRef = useRef(false);
+  markingRef.current = marking;
+  // A subpage keeps the height the details card had.
+  const cardRef = useRef(null);
+  const height = useRef(0);
+  useLayoutEffect(() => {
+    if (!page && cardRef.current) {height.current = cardRef.current.offsetHeight;}
+  });
   if (!row || (deleting && deletingId.current !== row.transaction_id)) {
     if (deletingRef.current || deleting) {
       deletingRef.current = false;
@@ -263,7 +288,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   useEffect(() => {
     if (!present || preview) {return undefined;}
     function onKey(event) {
-      if (event.key === "Escape" && !deletingRef.current) {onCloseRef.current?.();}
+      if (event.key === "Escape" && !deletingRef.current && !markingRef.current && !pageRef.current) {onCloseRef.current?.();}
     }
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -326,19 +351,24 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
 
   const section = (
       <section
-        className="at2 is-detail"
+        ref={cardRef}
+        style={page && height.current ? { height: height.current } : undefined}
+        className={page ? "at2 is-pay" : "at2 is-detail"}
         role={preview ? undefined : "dialog"}
         aria-modal={preview ? undefined : "true"}
         aria-labelledby={titleId}
         onMouseDown={(event) => event.stopPropagation()}
-        onPointerDown={preview ? undefined : (event) => { if (!deletingRef.current) {startSheetDrag(event, () => onCloseRef.current?.());} }}
+        onPointerDown={preview || page ? undefined : (event) => { if (!deletingRef.current && !markingRef.current) {startSheetDrag(event, () => onCloseRef.current?.());} }}
       >
-        <header className="at2-nav at2-detail-nav">
+        {page || <>
+        {/* Phones hide the details header unless asked; with it, the handle sits inside. */}
+        <header className={showHeader ? "at2-nav" : "at2-nav at2-detail-nav"}>
+          {showHeader ? <div className="at2-handle" aria-hidden="true" /> : null}
           <h2 id={titleId}>{heading}</h2>
-          <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" onClick={() => onClose?.()} />
+          <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" disabled={marking} onClick={() => onClose?.()} />
         </header>
-        <div className="at2-shell">
-          <div className="at2-handle" aria-hidden="true" />
+        <div className="at2-shell" inert={marking}>
+          {showHeader ? null : <div className="at2-handle" aria-hidden="true" />}
           <div className="at2-amount is-details">
             <span
               className="at2-swatch at2-cat is-lg"
@@ -453,6 +483,19 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               </span>
             </div>
             )}
+            {type === "EXPENSE" && people.length ? (
+              <div className="at2-row">
+                <span>Beneficiary</span>
+                <span className="at2-value">
+                  <span className="at2-people">
+                    {people.slice(0, 2).map((name) => (
+                      <PersonMark key={name} />
+                    ))}
+                  </span>
+                  {people.length === 1 ? people[0] : `${people.length} people`}
+                </span>
+              </div>
+            ) : null}
             {allocation ? (
               <>
                 <div className="at2-row at2-section-label">
@@ -474,19 +517,6 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 />
                 </div>
               </>
-            ) : null}
-            {type === "EXPENSE" && people.length ? (
-              <div className="at2-row">
-                <span>Beneficiary</span>
-                <span className="at2-value">
-                  <span className="at2-people">
-                    {people.slice(0, 2).map((name) => (
-                      <PersonMark key={name} />
-                    ))}
-                  </span>
-                  {people.length === 1 ? people[0] : `${people.length} people`}
-                </span>
-              </div>
             ) : null}
             {type === "EXPENSE" && skus.length ? (
               <>
@@ -631,8 +661,11 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 {onTogglePaid && !marking ? (
                   <Button variant="secondary" className={paid ? "at2-detail-edit at2-detail-paid" : "at2-detail-edit"} icon={buttonIcons.check} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={async () => {
                     if (marking) {return;}
+                    // Opening the payment picker returns nothing, so no "Marking" state for it.
+                    const saved = onTogglePaid();
+                    if (!saved?.then) {return;}
                     setMarking(true);
-                    try {await onTogglePaid();} finally {setMarking(false);}
+                    try {await saved;} finally {setMarking(false);}
                   }}>{paid ? "Mark as unpaid" : "Mark as paid"}</Button>
                 ) : null}
               </div>
@@ -641,13 +674,14 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
           )}
           </div>
         </div>
+        </>}
       </section>
   );
 
   if (preview || embedded) {return section;}
 
   return createPortal(
-    <div className={row ? "at2-overlay" : "at2-overlay is-out"} onMouseDown={() => { if (row && !deletingRef.current) {onClose?.();} }}>
+    <div className={row ? "at2-overlay" : "at2-overlay is-out"} onMouseDown={() => { if (row && !page && !deletingRef.current && !marking) {onClose?.();} }}>
       {section}
     </div>,
     document.body,

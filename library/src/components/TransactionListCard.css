@@ -347,6 +347,10 @@
   white-space: nowrap;
 }
 
+.tx-used.is-positive {
+  color: var(--typography-positive);
+}
+
 .tx-used.is-negative {
   color: var(--typography-negative);
 }

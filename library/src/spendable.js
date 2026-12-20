@@ -28,7 +28,7 @@ function frequencyOf(value) {
 }
 
 /** Budget and allowance rates become this payday month’s envelope. */
-function monthShare(amount, frequency, days) {
+export function monthShare(amount, frequency, days) {
   const value = money(amount);
   const freq = frequencyOf(frequency);
   if (freq === "daily") {return value * days;}

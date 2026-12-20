@@ -51,7 +51,7 @@ function formatRange(start, end) {
   return sameYear ? `${startLabel} – ${endLabel}` : `${startLabel} ${start.getFullYear()} – ${endLabel}`;
 }
 
-function matches(row, query) {
+export function matches(row, query) {
   const haystack = [row.name, row.category_l1, row.beneficiary, row.type, row.note, formatRupiah(row.amount)].filter(Boolean).join(" ").toLowerCase();
   return haystack.includes(query);
 }
@@ -174,7 +174,7 @@ function CategoryMark({ name, categories, parent, all = false }) {
   );
 }
 
-function CategoryDropdown({ categories, value, parent = null, subs = [], onChange }) {
+export function CategoryDropdown({ categories, value, parent = null, subs = [], onChange }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const names = parent

@@ -163,7 +163,7 @@ function AccountMark({ id, icon }) {
   );
 }
 
-export function TransactionRow({ row, iconId, categories, wallets, onOpen, showBeneficiary = true, title, stamp, progress, logo, level = "positive", spentOf }) {
+export function TransactionRow({ row, iconId, categories, wallets, onOpen, showBeneficiary = true, title, stamp, progress, logo, level = "positive", spentOf, disabled, selected, still = false }) {
   const kind = row.shownType ?? row.type;
   const paint = categoryPaint(row.category_l1, categories, kind);
   const color = paint.color;
@@ -221,7 +221,8 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
               : credit ? formatSignedRupiah(row.spent ?? row.amount) : formatRupiah(row.spent ?? row.amount)}
           </span>
           {spentOf ? (
-            <span className={spentOf.spent >= spentOf.limit ? "tx-used is-negative" : "tx-used"}>Used • {formatRupiah(spentOf.spent)}</span>
+            /* A payment within its plan is good; a budget is only neutral until used up. */
+            <span className={spentOf.label ? (spentOf.spent > spentOf.limit ? "tx-used is-negative" : "tx-used is-positive") : (spentOf.spent >= spentOf.limit ? "tx-used is-negative" : "tx-used")}>{spentOf.label || "Used"} • {formatRupiah(spentOf.spent)}</span>
           ) : row.wallet_id ? (
             <span className="tx-account">
               <span className="tx-account-name">{accountName}</span>
@@ -232,8 +233,10 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
       </span>
     </>
   );
+  // A row that only shows something is not a control.
+  if (still) {return <div className="tx-row">{body}</div>;}
   return (
-    <button type="button" className={showBar ? "tx-row is-progress" : "tx-row"} onClick={() => onOpen?.(row)}>
+    <button type="button" className={showBar ? "tx-row is-progress" : "tx-row"} onClick={() => onOpen?.(row)} disabled={disabled} aria-pressed={selected}>
       {showBar ? <span className="tx-head">{body}</span> : body}
       {showBar ? (
         <span className="tx-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.max(0, used))} aria-label={`${heading} used`}>

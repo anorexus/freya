@@ -6,6 +6,8 @@ import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple
 import { Button, buttonIcons } from "./Button.jsx";
 import { startSheetDrag } from "./TransactionDetails.jsx";
 import { formatRupiah } from "../money.js";
+import { monthStartDay } from "../../../src/data/localLedger.ts";
+import { isPlanSettled } from "../../../src/data/plans.ts";
 import "./AddTransactionCardV2.css";
 import "./CalendarCard.css";
 
@@ -28,10 +30,10 @@ const logoFor = (name) => BILLER_LOGOS[name.toLowerCase().replaceAll(/[^a-z]/g, 
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-// Does this once/recurring plan fall due on `date`? Paid months are excluded only for the month paid.
+// Does this once/recurring plan fall due on `date`? Paid and skipped periods are excluded.
 function dueOn(plan, date) {
   const stamp = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-  if (plan.paidMonth === stamp) {return false;}
+  if (isPlanSettled(plan, date, monthStartDay())) {return false;}
   const every = String(plan.every || "");
   if (plan.kind === "once") {return plan.date === `${stamp}-${String(date.getDate()).padStart(2, "0")}`;}
   if (plan.kind !== "recurring") {return false;}

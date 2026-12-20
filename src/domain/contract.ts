@@ -2,7 +2,7 @@ import type { StoredRow } from "./types";
 
 /**
  * Day-1 sheet contract from the product plan.
- * Users may edit cells and add other tabs. Freya ignores tabs besides these three. They may not rename these headers. `budget_frequency` and `budget_every` may follow `monthly_budget`.
+ * Users may edit cells and add other tabs. Freya requires these three; it also keeps Plans, Recurring, Payments, Budgets and BudgetMonths. They may not rename these headers. `budget_frequency` and `budget_every` may follow `monthly_budget`.
  * wallet_id and beneficiary are reserved now and used in later milestones.
  */
 export const TRANSACTION_HEADERS = [

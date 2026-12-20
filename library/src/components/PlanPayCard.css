@@ -1,0 +1,138 @@
+.at2.is-pay {
+  height: min(760px, calc(100dvh - 96px));
+}
+
+.at2.is-pay .at2-shell {
+  gap: 8px;
+}
+
+.pay-month p,
+.pay-error {
+  margin: 0;
+  text-align: center;
+  font-family: var(--type-body-m-family);
+  font-size: var(--type-body-m-size);
+  line-height: var(--type-body-m-line);
+}
+
+/* Same row as the planner list, but it only shows what is being paid. */
+.pay-plan > .tx-row {
+  align-items: center;
+  padding: 12px 16px;
+  pointer-events: none;
+}
+
+.pay-plan .tx-main {
+  align-items: center;
+  gap: 12px;
+}
+
+.pay-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pay-month .pay-month-range {
+  color: var(--typography-tertiary);
+}
+
+.pay-filters,
+.pay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pay-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.pay-list > .tx-row {
+  flex-shrink: 0;
+}
+
+.pay-list > .tx-row[aria-pressed="true"] {
+  outline: 2px solid var(--typography-title);
+  outline-offset: -2px;
+  border-radius: 16px;
+}
+
+.pay-list > .tx-row:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.pay-error {
+  color: var(--typography-title);
+}
+
+/* Same inset and button height as the plan details footer. */
+.pay-actions {
+  padding: 4px;
+}
+
+.pay-actions > * {
+  flex: 1;
+}
+
+.pay-actions .fy-btn {
+  height: 48px;
+}
+
+/* The add card hides its search on phones; this list is long enough to need it. */
+.at2.is-pay .at2-search {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.pay-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Phones: the filters share the row under the search. */
+.pay-filters > *,
+.pay-filters > * > .fy-btn {
+  flex: 1;
+  width: 100%;
+}
+
+@media (width >= 1024px) {
+  .pay-tools {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .at2.is-pay .pay-tools .at2-search {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pay-filters > *,
+  .pay-filters > * > .fy-btn {
+    flex: none;
+    width: auto;
+  }
+}
+
+/* Buttons sit as high as the plan details footer on phones: 38px from the card's edge. */
+@media (width < 1024px) {
+  .at2.is-pay .pay-actions {
+    padding-bottom: 30px;
+  }
+}
+
+/* In the header the handle sits like the other sheets, so both card pages share one header height. */
+.at2.is-detail .at2-nav .at2-handle {
+  margin: 0;
+}
+
+/* A closing sheet must not share the transition name with the one opening over it. */
+.at2-overlay.is-out .at2-shell {
+  view-transition-name: none;
+}

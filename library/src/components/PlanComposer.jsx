@@ -2,16 +2,17 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import { draftFromPlan, planIssue, recordFromDraft } from "../../../src/data/plans.ts";
+import { monthKey, shiftMonth } from "../../../src/data/budgets.ts";
+import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { scopeSvg, billerNetflix, billerGrokBuild, billerMyRepublic, billerApple, billerYoutube, billerClaude, billerPln, billerGoogle, billerGrab } from "../assets/iconography/index.js";
 import { DistortionWave } from "distortion-waves";
-import { Button, buttonIcons } from "./Button.jsx";
+import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
+import { turnPage } from "./TransactionDetails.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import { categoryMark } from "./TransactionListCard.jsx";
 import "./Odometer.css";
 import "./AddTransactionCardV2.css";
 import "./PlanComposer.css";
-
-const SAVING_ICON = `<svg class="at2-spin" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 
 const KINDS = [
   { id: "once", label: "One time" },
@@ -51,7 +52,8 @@ export function planFields(kind, frequency, owner = "budget") {
   return {
     name: loose,
     owner: loose,
-    category: !allowance,
+    // An allowance-paid plan keeps a category for reference only; no budget counts it.
+    category: kind !== "allowance",
     beneficiary: allowance,
     frequency: timed,
     weekday: kind === "recurring" && frequency === "weekly",
@@ -72,8 +74,8 @@ if (!dailyBudget.category || dailyBudget.name || dailyBudget.date || dailyBudget
   throw new Error("daily budgets keep a category and hide the date");
 }
 const allowanceOnce = planFields("once", "daily", "allowance");
-if (!allowanceOnce.owner || !allowanceOnce.beneficiary || allowanceOnce.category) {
-  throw new Error("one-time plans paid from an allowance swap the category for a beneficiary");
+if (!allowanceOnce.owner || !allowanceOnce.beneficiary || !allowanceOnce.category || planFields("allowance", "monthly").category) {
+  throw new Error("one-time plans paid from an allowance keep the category and add a beneficiary");
 }
 
 function todayIso() {
@@ -130,6 +132,11 @@ if (freshDraft(CATEGORIES).categoryL1 !== "Bills & Utilities") {
   throw new Error("a new plan starts on the first expense category");
 }
 
+function monthName(key) {
+  const [year, month] = key.split("-").map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+}
+
 function phonePicker() {
   return window.matchMedia("(width < 1024px)").matches;
 }
@@ -152,7 +159,7 @@ function CategorySwatch({ category, large = false, ghost = false }) {
 }
 
 function billerMark(biller, large = false) {
-  return biller?.svg ? <Glyph svg={biller.svg} className="plan-biller" /> : <PersonMark empty large={large} />;
+  return biller?.svg ? <Glyph svg={biller.svg} className={large ? "plan-biller is-lg" : "plan-biller"} /> : <PersonMark empty large={large} />;
 }
 
 function PersonMark({ empty = false, large = false }) {
@@ -220,7 +227,14 @@ export function PlanComposer({
   initial = null,
   categories = CATEGORIES,
   beneficiaries = PEOPLE,
+  month,
 }) {
+  const fromDefault = month || monthKey(new Date(), monthStartDay());
+  // A year back and one month ahead of the month being viewed.
+  const fromOptions = Array.from({ length: 14 }, (_, index) => {
+    const id = shiftMonth(fromDefault, 1 - index);
+    return { id, name: monthName(id) };
+  });
   const titleId = useId();
   const dialog = typeof open === "boolean";
   const [present, setPresent] = useState(() => Boolean(open));
@@ -279,7 +293,7 @@ export function PlanComposer({
     function onKey(event) {
       if (event.key !== "Escape") {return;}
       if (dateOpen) {setDateOpen(false); return;}
-      if (page !== "form") {setPage("form"); setQuery(""); return;}
+      if (page !== "form") {turnPage("back", () => { setPage("form"); setQuery(""); }); return;}
       onCloseRef.current?.();
     }
     document.addEventListener("keydown", onKey);
@@ -337,20 +351,19 @@ export function PlanComposer({
     patch({ kind: id });
   }
 
-  function openPage(next) {
+  function openPage(next, asPage = phonePicker()) {
     setQuery("");
     setComboId(null);
     setDateOpen(false);
-    if (phonePicker()) {
-      setPage(next);
+    if (asPage) {
+      turnPage("forward", () => setPage(next));
       return;
     }
     setComboId(next);
   }
 
   function leavePicker() {
-    setQuery("");
-    setPage("form");
+    turnPage("back", () => { setQuery(""); setPage("form"); });
   }
 
   async function submit(event) {
@@ -364,11 +377,13 @@ export function PlanComposer({
     setSaving(true);
     setError("");
     try {
-      const next = recordFromDraft(draft, beneficiaries);
+      const next = recordFromDraft({ ...draft, fromMonth: draft.fromMonth || fromDefault }, beneficiaries);
       if (initial) {
         next.paidMonth = initial.paidMonth;
         next.transactionId = initial.transactionId;
         next.rowNumber = initial.rowNumber;
+        next.planId = initial.planId;
+        next.payments = initial.payments;
       }
       await onSave?.(next);
       onClose?.();
@@ -387,6 +402,7 @@ export function PlanComposer({
     beneficiary: "Choose beneficiary",
     frequency: "Choose frequency",
     weekday: "Choose day",
+    from: "Choose month",
   };
 
   const filteredCategories = expenseCategories.filter((item) => {
@@ -406,11 +422,13 @@ export function PlanComposer({
       setComboText("");
       setComboIndex(0);
     };
+    // On desktop, typing keeps the dropdown; the arrow slides to the full list.
+    const slides = ["biller", "owner", "category", "beneficiary"].includes(id);
     const toggle = () => {
-      if (open) {closeCombo(); return;}
+      if (open && !slides) {closeCombo(); return;}
       setComboText("");
       setComboIndex(Math.max(0, (options || []).findIndex((item) => selected?.(item))));
-      openPage(id);
+      openPage(id, slides || phonePicker());
     };
     return (
       <div className="at2-row at2-combo">
@@ -497,9 +515,9 @@ export function PlanComposer({
 
   const cta = (
     <div className="at2-footer" ref={saveRef}>
-      <Button variant="primary" icon={saving ? SAVING_ICON : buttonIcons.addOutline} className="at2-save" type="submit" disabled={saving} aria-busy={saving || undefined}>
-        {saving ? "Saving…" : initial ? "Save" : "Add plan"}
-      </Button>
+      {saving ? <ProcessingButton className="at2-save">{initial ? "Saving plan" : "Adding plan"}</ProcessingButton> : (
+        <Button variant="primary" icon={buttonIcons.addOutline} className="at2-save" type="submit">{initial ? "Save" : "Add plan"}</Button>
+      )}
     </div>
   );
 
@@ -645,6 +663,15 @@ export function PlanComposer({
                   options: FREQUENCIES,
                   selected: (item) => item.id === draft.frequency,
                   onPick: (item) => patch({ frequency: item.id }),
+                }) : null}
+
+                {draft.kind === "budget" ? selectRow({
+                  id: "from",
+                  label: "From month",
+                  value: monthName(draft.fromMonth || fromDefault),
+                  options: fromOptions,
+                  selected: (item) => item.id === (draft.fromMonth || fromDefault),
+                  onPick: (item) => patch({ fromMonth: item.id }),
                 }) : null}
 
                 {fields.weekday ? selectRow({
@@ -833,7 +860,7 @@ export function PlanComposer({
                     leavePicker();
                   }}
                 >
-                  {billerMark(item)}
+                  {billerMark(item, true)}
                   <span className="at2-pick-name">{item.name}</span>
                   <Radio state={(BILLERS.find((b) => b.name === draft.biller)?.id || "") === item.id ? "selected" : "unselected"} />
                 </button>
@@ -874,6 +901,25 @@ export function PlanComposer({
                 >
                   <span className="at2-pick-name">{item.name}</span>
                   <Radio state={(draft.owner || "budget") === item.id ? "selected" : "unselected"} />
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {page === "from" ? (
+            <div className="at2-list">
+              {fromOptions.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="at2-pick"
+                  onClick={() => {
+                    patch({ fromMonth: item.id });
+                    leavePicker();
+                  }}
+                >
+                  <span className="at2-pick-name">{item.name}</span>
+                  <Radio state={(draft.fromMonth || fromDefault) === item.id ? "selected" : "unselected"} />
                 </button>
               ))}
             </div>

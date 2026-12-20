@@ -102,6 +102,15 @@ export function parseLedgerStamp(raw: string): { date: string; time: string } {
 const ID_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 
 /** `fy-2026-12-09-nxq4`. The date is the transaction date. Existing ids stay unchanged. */
+/** Plan ids are never reused, so pass every id already on the sheet, including deleted plans' payments. */
+export function newPlanId(taken: ReadonlySet<string>): string {
+  let id = "";
+  do {
+    id = `rp-${Array.from({ length: 4 }, () => ID_ALPHABET[Math.floor(Math.random() * ID_ALPHABET.length)]).join("")}`;
+  } while (taken.has(id));
+  return id;
+}
+
 export function newTransactionId(rawDate: string): string {
   const { date } = parseLedgerStamp(rawDate);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : new Date().toISOString().slice(0, 10);
