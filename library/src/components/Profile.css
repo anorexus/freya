@@ -293,7 +293,36 @@
   .dash-stage[data-dir="back"] > .profile {
     animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both freya-profile-out-right;
   }
+
+  /* Sub-pages reuse the Profile slide, with a soft blur only while moving. */
+  .dash-stage[data-sub] {
+    overflow: hidden;
+  }
+
+  .dash-stage[data-sub] > .af {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+  }
+
+  .dash-stage[data-sub="forward"] > .is-dashboard {
+    animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both freya-profile-out-left, 0.45s freya-sub-blur;
+  }
+
+  .dash-stage[data-sub="forward"] > .af {
+    animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both freya-profile-in-right, 0.45s freya-sub-blur;
+  }
+
+  .dash-stage[data-sub="back"] > .is-dashboard {
+    animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both freya-profile-in-left, 0.45s freya-sub-blur;
+  }
+
+  .dash-stage[data-sub="back"] > .af {
+    animation: 0.45s cubic-bezier(0.22, 1, 0.36, 1) both freya-profile-out-right, 0.45s freya-sub-blur;
+  }
 }
+
+@keyframes freya-sub-blur { 50% { filter: blur(var(--transition-blur-center)); } }
 
 @media (width >= 1024px) {
   .profile {

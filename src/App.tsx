@@ -46,7 +46,7 @@ function Frame() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [txWallet, setTxWallet] = useState("all");
   const [txFilter, setTxFilter] = useState<{ category: string; person: string } | null>(null);
-  // Planner is a Dashboard sub-page: the Dashboard tab reopens it from other tabs.
+  // Planner is a Dashboard sub-page: on phones the Dashboard tab reopens it from other tabs.
   const plannerKept = useRef(false);
   const inside = ledger.gate === "simulation" || ledger.gate === "app";
 
@@ -170,7 +170,9 @@ function Frame() {
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
         onNavigate={(target: string) => {
-          const id = target === "dashboard" && ledger.view !== "planner" && plannerKept.current ? "planner" : target;
+          // Desktop opens the Dashboard itself; only the phone layout returns to Planner.
+          const reopen = plannerKept.current && ledger.view !== "planner" && window.matchMedia("(width < 1024px)").matches;
+          const id = target === "dashboard" && reopen ? "planner" : target;
           if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets") {
             slideTabs(ledger.view, id, () => {
               if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}
@@ -246,6 +248,7 @@ function Frame() {
       ) : ledger.view === "accounts" ? (
         <Accounts
           onMenu={() => setMenuOpen(true)}
+          plans={ledger.plans}
           onOpenWallet={(id: string) => {
             slideTabs(ledger.view, "transactions", () => {
               setTxWallet(id);

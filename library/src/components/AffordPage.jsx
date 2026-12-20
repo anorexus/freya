@@ -1,9 +1,26 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import { arrowLeft, scopeSvg } from "../assets/iconography/index.js";
 import { availableLiquidity, countsTowardLiquidity, creditCardDebt, formatRupiah } from "../money.js";
-import { Button, buttonIcons } from "./Button.jsx";
+import { Button } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
+import "./Planner.css";
 import "./AffordPage.css";
+
+/** Sub-page bar with the planner's bare back arrow. */
+export function SubpageBar({ title, onBack }) {
+  const uid = useId().replaceAll(":", "");
+  return (
+    <header className="dash-bar">
+      <h1 className="dash-title af-title">
+        <button type="button" className="plan-back" aria-label="Back" onClick={onBack}>
+          <span dangerouslySetInnerHTML={{ __html: scopeSvg(arrowLeft, uid) }} />
+        </button>
+        {title}
+      </h1>
+    </header>
+  );
+}
 
 function verdict(after, free) {
   if (after < 0) {return { tone: "negative", pill: "No", title: "Not without cutting into your plans" };}
@@ -40,12 +57,7 @@ export function AffordPage({ cash, wallets = [], onBack, onAddToPlan }) {
 
   return (
     <main className="dash af">
-      <header className="dash-bar">
-        <h1 className="dash-title af-title">
-          <Button variant="secondary" iconOnly icon={buttonIcons.arrowLeft} aria-label="Back" onClick={onBack} />
-          Can I afford it?
-        </h1>
-      </header>
+      <SubpageBar title="Can I afford it?" onBack={onBack} />
       <div className="dash-content af-content">
         <section className="af-card">
           <label className="af-field">

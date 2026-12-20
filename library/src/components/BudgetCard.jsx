@@ -75,7 +75,7 @@ function BudgetDial({ share, tone, rows, active, onHover }) {
         )))}
       </defs>
       {arcs.map((arc, index) => (
-        <path key={rows[index].name} d={wedge(arc.start, arc.end, split)} fill={`url(#${uid}-fill-${index})`} stroke={`url(#${uid}-stroke-${index})`} opacity={active === rows[index].name ? 1 : 0.35} onPointerEnter={() => onHover(rows[index].name)} />
+        <path key={rows[index].name} d={wedge(arc.start, arc.end, split)} fill={`url(#${uid}-fill-${index})`} stroke={`url(#${uid}-stroke-${index})`} opacity={active && active !== rows[index].name ? 0.35 : 1} onPointerEnter={() => onHover(rows[index].name)} />
       ))}
       <circle className="spend-expense-track" cx={full.cx} cy={full.cy} r={full.outer - band / 2} strokeWidth={band} />
       <path d={whole ? annulus(outer) : wedge(Math.PI / 2, Math.PI / 2 - turn, outer, (32 * 416) / 400)} fill={`url(#${uid}-fill-left)`} stroke={`url(#${uid}-stroke-left)`} fillRule={whole ? "evenodd" : undefined} />
@@ -92,7 +92,6 @@ export function BudgetCard({ budgetFigures, categories = [], onSeeMore, showOver
   const rows = budgetRows(budgetFigures, categories, showOver);
   const limit = rows.reduce((sum, row) => sum + row.limit, 0);
   const left = rows.reduce((sum, row) => sum + row.left, 0);
-  const spent = rows.reduce((sum, row) => sum + row.spent, 0);
   const share = limit > 0 ? (left / limit) * 100 : 0;
   const picked = rows.find((row) => row.name === hover);
   const dialLeft = picked ? picked.left : left;
@@ -117,12 +116,12 @@ export function BudgetCard({ budgetFigures, categories = [], onSeeMore, showOver
           </div>
         ) : null}
         <div className="bgt-amount">
-          <p className="bgt-label">Overall budget</p>
-          <p className="bgt-value"><CopyAmount odometer>{formatRupiah(limit)}</CopyAmount></p>
+          <p className="bgt-label">Remaining budget</p>
+          <p className="bgt-value"><CopyAmount odometer>{left < 0 ? formatSignedRupiah(left) : formatRupiah(left)}</CopyAmount></p>
         </div>
         <div className="bgt-meta">
           <span>Remaining <b>{share.toFixed(1)}%</b></span>
-          <span><b>{formatRupiah(spent)}</b> / <b>{formatRupiah(limit)}</b></span>
+          <span><b>{formatRupiah(limit)}</b></span>
         </div>
         <div className="bgt-track" role="img" aria-label={`${share.toFixed(0)} percent of budget left`}>
           <ProgressBar level={level(share)} value={share} />
@@ -132,7 +131,7 @@ export function BudgetCard({ budgetFigures, categories = [], onSeeMore, showOver
             {rows.map((row) => (
               <li key={row.name}>
                 <span className="bgt-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: categoryMark(row.icon, row.name, row.color, `${uid}-${row.name.replaceAll(/\W/g, "")}`) }} />
-                <span className="bgt-name">{row.name}<i aria-hidden="true" />{row.share < 0 ? "Over budget" : `${row.share.toFixed(1)}% left`}</span>
+                <span className="bgt-name">{row.name}<i aria-hidden="true" /><span className="bgt-share">{row.share < 0 ? "Over budget" : `${row.share.toFixed(1)}% left`}</span></span>
                 <b>{formatCompactRupiah(row.left)}</b>
                 <div className="bgt-row-track"><ProgressBar level={level(row.share)} value={row.share} /></div>
               </li>

@@ -6,6 +6,8 @@ import { countsTowardLiquidity, formatRupiah, formatSignedRupiah } from "../mone
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { activeMonth, periodForMonth } from "../period.js";
 import { earliestTrendDate, expenseTrend, monthsBefore } from "../trend.js";
+import { wealthOutlook } from "../outlook.js";
+import "./SpendingCard.css";
 import "./TrendCardV4.css";
 
 const RANGES = [
@@ -22,6 +24,7 @@ const GRAIN = [
   ["month", "Monthly", "1Y"],
 ];
 const PLOT = 220;
+const WEALTH_VIEWS = [["actual", "Net worth"], ["outlook", "Outlook"]];
 
 function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -229,7 +232,7 @@ const monthAxis = axisLabels(Array.from({ length: 30 }, (_, index) => ({ label: 
 const monthGaps = monthAxis.slice(1).map((item, index) => item.index - monthAxis[index].index);
 if (monthGaps.length === 0 || monthGaps.some((gap) => gap !== monthGaps[0])) {throw new Error("month axis gaps are uneven");}
 
-export function TrendCardV4({ transactions, wallets = [], today = new Date(), focus = today, kind = "expense", detail = "", netWorth }) {
+export function TrendCardV4({ transactions, wallets = [], today = new Date(), focus = today, kind = "expense", detail = "", netWorth, plans }) {
   const [range, setRange] = useState("1Y");
   const [customStart, setCustomStart] = useState(() => startOfDay(new Date(focus.getFullYear(), focus.getMonth(), focus.getDate() - 29)));
   const [customEnd, setCustomEnd] = useState(() => startOfDay(focus));
@@ -272,14 +275,30 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
 
   const wealth = kind === "wealth";
   const metric = wealth ? "cashflow" : "expense";
-  const series = seriesFor(transactions, range, focus, customStart, customEnd, metric);
+  const [view, setView] = useState("actual");
+  const tabsRef = useRef(null);
+  const [tabPill, setTabPill] = useState(null);
+  useLayoutEffect(() => {
+    const on = tabsRef.current?.querySelector(".spend-tab.is-on");
+    if (!on) {return;}
+    const next = { x: on.offsetLeft, width: on.offsetWidth };
+    setTabPill((current) => (current && current.x === next.x && current.width === next.width ? current : next));
+  });
+  const tabbed = wealth && Boolean(plans);
+  const ahead = tabbed && view === "outlook";
+  const window_ = ahead ? "6M" : range;
+  const series = seriesFor(transactions, window_, focus, customStart, customEnd, metric);
   const worth = wealth ? wealthAt(transactions, wallets, focus) : netWorth;
-  const points = wealth
-    ? series.map((point) => ({ ...point, value: wealthAt(transactions, wallets, asOf(point, range, focus)) }))
+  const past = wealth
+    ? series.map((point) => ({ ...point, value: wealthAt(transactions, wallets, asOf(point, window_, focus)) }))
     : series.map((point) => ({ ...point, value: point.amount }));
+  const outlook = ahead ? wealthOutlook({ transactions, plans, netWorth: worth, today: focus, startDay: monthStartDay() }) : null;
+  const points = outlook
+    ? [...past, ...outlook.months.map((month) => ({ ...month, label: month.date.toLocaleDateString("en-GB", { month: "short" }), projected: true }))]
+    : past;
   const spent = points.reduce((sum, point) => sum + point.value, 0);
-  const latest = wealth ? worth : spent;
-  const baseline = points[0]?.value ?? 0;
+  const latest = outlook ? points.at(-1).value : wealth ? worth : spent;
+  const baseline = outlook ? worth : points[0]?.value ?? 0;
   const delta = (points.at(-1)?.value ?? 0) - baseline;
   const rangeChange = delta;
   const percent = Math.abs(baseline) < 1 ? null : (delta / Math.abs(baseline)) * 100;
@@ -300,7 +319,10 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   });
   const { area, stroke } = columns(coords, slot, plotH);
   const labels = axisLabels(points);
-  const caption = RANGES.find(([id]) => id === range)?.[1] ?? "All history";
+  // Where the solid line ends: the middle of the current month.
+  const todayX = outlook ? coords[past.length - 1].x : width;
+  const byLabel = outlook ? points.at(-1).date.toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "";
+  const caption = outlook ? `by ${byLabel}` : RANGES.find(([id]) => id === range)?.[1] ?? "All history";
   const rose = wealth ? delta < 0 : delta > 0;
   const active = hover == null ? null : points[hover];
   const activeCoord = hover == null ? null : coords[hover];
@@ -337,7 +359,38 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   }
 
   return (
-    <article className={wealth ? "st4" : "st4 is-spend"}>
+    <article className={wealth ? (tabbed ? "st4 is-tabbed" : "st4") : "st4 is-spend"}>
+      {tabbed ? (
+        <header className="spend-head st4-tabhead">
+          <div className="spend-tabs" role="tablist" aria-label="Net worth view" ref={tabsRef}>
+            {tabPill ? <span className="spend-tab-pill" style={{ width: tabPill.width, transform: `translateX(${tabPill.x}px)` }} /> : null}
+            {WEALTH_VIEWS.map(([id, label], index) => (
+              <Button
+                key={id}
+                variant="secondary"
+                role="tab"
+                tabIndex={view === id ? 0 : -1}
+                aria-selected={view === id}
+                className={view === id ? "spend-tab is-on" : "spend-tab"}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {return;}
+                  event.preventDefault();
+                  const next = 1 - index;
+                  setView(WEALTH_VIEWS[next][0]);
+                  setHover(null);
+                  event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
+                }}
+                onClick={() => {
+                  setView(id);
+                  setHover(null);
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </header>
+      ) : (
       <header className="st4-head">
         <h2>{wealth ? "Net worth" : "Spending trend"}</h2>
         {detail ? <p className="st4-detail">{detail}</p> : null}
@@ -367,10 +420,11 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
           </div>
         )}
       </header>
+      )}
       <div className="st4-shell">
         <div className="st4-panel">
           <div className="st4-summary">
-            <p>{wealth ? "Total wealth" : "Total spending"} · {caption}</p>
+            <p>{outlook ? "Projected net worth" : wealth ? "Total wealth" : "Total spending"} · {caption}{tabbed && !outlook && detail ? ` · ${detail}` : ""}</p>
             <div className="st4-amount">
               <p className="st4-value">
                 <CopyAmount odometer={wealth} intro={wealth}>{wealth ? (useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)) : formatRupiah(latest)}</CopyAmount>
@@ -402,7 +456,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                 if (!dragRef.current) {setHover(null);}
               }}
             >
-              <svg key={wealth ? range : "spend"} className={wealth && plotWidth > 0 ? "st4-svg is-draw" : "st4-svg"} viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={wealth ? "Wealth over time" : "Spending over time"}>
+              <svg key={ahead ? "outlook" : wealth ? range : "spend"} className={wealth && plotWidth > 0 ? "st4-svg is-draw" : "st4-svg"} viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={outlook ? `Net worth, last 6 months and projected to ${byLabel}` : wealth ? "Wealth over time" : "Spending over time"}>
                 <defs>
                   <pattern id={dotId} patternUnits="userSpaceOnUse" width="5" height="5">
                     <rect width="5" height="5" fill={line} opacity="0.16" />
@@ -419,9 +473,16 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                     <stop offset="0%" stopColor={line} stopOpacity="0.4" />
                     <stop offset="100%" stopColor={line} stopOpacity="1" />
                   </linearGradient>
+                  <clipPath id={`${areaId}-past`}><rect x="-4" y="-8" width={todayX + 4} height={plotH + 16} /></clipPath>
+                  <clipPath id={`${areaId}-next`}><rect x={todayX} y="-8" width={Math.max(0, width - todayX) + 4} height={plotH + 16} /></clipPath>
                 </defs>
-                <path className="st4-area" d={area} fill={`url(#${dotId})`} mask={`url(#${maskId})`} />
-                <path className="st4-stroke" d={stroke} stroke={`url(#${strokeId})`} />
+                <g clipPath={outlook ? `url(#${areaId}-past)` : undefined}>
+                  <path className="st4-area" d={area} fill={`url(#${dotId})`} mask={`url(#${maskId})`} />
+                  <path className="st4-stroke" d={stroke} stroke={`url(#${strokeId})`} />
+                </g>
+                {outlook ? (
+                  <path className="st4-stroke is-projected" d={stroke} stroke={line} clipPath={`url(#${areaId}-next)`} />
+                ) : null}
               </svg>
               {active && activeCoord ? (
                 <>
@@ -432,7 +493,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                   >
                     <span className="st4-dot" style={{ background: line }} />
                     <span className="st4-pop">
-                      <span className="st4-when">{tipDate(active, range)}</span>
+                      <span className="st4-when">{tipDate(active, ahead ? "1Y" : range)}{active.projected ? " · projected" : ""}</span>
                       <span className="st4-pop-row">
                         <span className="st4-swatch" style={{ background: line }} />
                         <span>{wealth ? "Wealth" : "Spending"}</span>
@@ -445,6 +506,15 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                             <span>{`${nodeStep.delta > 0 ? "+" : ""}${nodeStep.percent.toFixed(2)}%`}</span>
                           )}
                         </span>
+                      ) : null}
+                      {active.projected ? (
+                        <>
+                          <span className="st4-pop-row"><span>Salary</span><CopyAmount>{formatRupiah(active.salary)}</CopyAmount></span>
+                          <span className="st4-pop-row"><span>Spending</span><CopyAmount>{formatRupiah(active.spend)}</CopyAmount></span>
+                          {active.oneOffs.map((item, index) => (
+                            <span className="st4-pop-row" key={index}><span>{item.name}</span><CopyAmount>{formatRupiah(item.amount)}</CopyAmount></span>
+                          ))}
+                        </>
                       ) : null}
                     </span>
                   </span>
@@ -475,7 +545,15 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
               </label>
             </div>
           ) : null}
-          {wealth ? (
+          {outlook ? (
+            <dl className="st4-outlook">
+              <div><dt>Salary a month</dt><dd><CopyAmount>{formatRupiah(outlook.salary)}</CopyAmount></dd></div>
+              <div><dt>Plans and budgets</dt><dd><CopyAmount>{formatRupiah(outlook.planned)}</CopyAmount></dd></div>
+              <div><dt>Other spending</dt><dd><CopyAmount>{formatRupiah(outlook.other)}</CopyAmount></dd></div>
+              <div><dt>Saved a month</dt><dd><CopyAmount>{formatSignedRupiah(outlook.salary - outlook.planned - outlook.other)}</CopyAmount></dd></div>
+              <div className="st4-outlook-note">{outlook.history ? `Salary and other spending are medians of your last ${outlook.history} ${outlook.history === 1 ? "month" : "months"}.` : "No full month of history yet, so salary and other spending count as zero."}</div>
+            </dl>
+          ) : wealth ? (
             <div className="st4-ranges" role="group" aria-label="Range" ref={rangesRef}>
               {rangePill ? <span className="st4-range-pill" style={{ width: rangePill.width, transform: `translateX(${rangePill.x}px)` }} /> : null}
               {RANGES.filter(([id]) => id !== "Custom" && id !== "MAX").map(([id]) => (

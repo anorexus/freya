@@ -347,7 +347,7 @@ export function Planner({
         </div>
       </header>
       <div className="dash-content">
-        <MonthlyPlanCard spendable={Math.max(0, cash.income - planTotal)} planned={Math.min(planTotal, cash.income)} total={planTotal} />
+        <MonthlyPlanCard income={cash.income} total={planTotal} />
         <CalendarCard planner title="Calendar" categories={categories} wallets={accounts} planLogo={planLogo} transactions={txs} plans={rows} onSeeMore={() => document.querySelector(".plan-card")?.scrollIntoView({ behavior: "smooth" })} />
         <section className="plan-card" aria-label="Plans">
           <div className="plan-filters">

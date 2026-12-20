@@ -103,3 +103,7 @@
 .mpc-legend span:first-child {
   color: var(--typography-positive);
 }
+
+.mpc-legend span.is-short:first-child {
+  color: var(--typography-negative);
+}

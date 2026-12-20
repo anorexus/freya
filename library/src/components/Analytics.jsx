@@ -10,6 +10,8 @@ import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
+import { CashflowCard } from "./CashflowCard.jsx";
+import { ExpenseCard } from "./ExpenseCard.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
 
@@ -112,6 +114,11 @@ export function Analytics({
           </div>
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>
+        {/* Phone only: these two leave the Dashboard below 1024px. */}
+        <section className="dash-grid dash-phone" aria-label="Cashflow and spending">
+          <CashflowCard transactions={inWallet} today={today} includeTransfers={walletId !== "all"} startDay={startDay} />
+          <ExpenseCard transactions={inWallet} categories={categories} today={today} startDay={startDay} />
+        </section>
         <SpendingCard
           tabs
           transactions={inWallet}

@@ -7,7 +7,10 @@
 
 .af-title {
   pointer-events: auto;
-  gap: 12px;
+}
+
+.af-title .plan-back {
+  display: flex;
 }
 
 .af-content {

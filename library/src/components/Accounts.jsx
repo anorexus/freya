@@ -3,6 +3,9 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
+
+/** @type {import("../../../src/data/plans.ts").PlanRecord[]} */
+const NO_PLANS = [];
 import { wallet as walletIcon, scopeSvg } from "../assets/iconography/index.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { accountMarkUrl } from "./accountMark.js";
@@ -97,6 +100,7 @@ export function Accounts({
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
   onOpenWallet,
+  plans = NO_PLANS,
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -168,7 +172,7 @@ export function Accounts({
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
         </div>
-        <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} detail={`From ${accounts.length} accounts`} />
+        <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} plans={plans} detail={`From ${accounts.length} accounts`} />
         <WealthDistribution accounts={distribution} cards={distribution} transactions={transactions} categories={categories} through={asOf} onOpenWallet={onOpenWallet} />
         <article className="acct-card">
           <header className="acct-head">
