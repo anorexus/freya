@@ -2,7 +2,7 @@
 
 Freya is Armas's personal financial ledger and month view: React 19 + Vite 6 + TypeScript, deployed to GitHub Pages. The month is the unit of reading. Full product scope in `PRODUCT.md`; design spec in `DESIGN.md`; data model in `project_specification.md` and `product_development_plan.md`. Do not treat Freya as a product for other people.
 
-The Google Sheet schema is a contract: never rename headers, add/delete columns, or add custom tabs.
+The Google Sheet schema is a contract: never rename headers or delete columns. Add tabs or columns only when a brief in `docs/` specifies them and Armas asked for that change. Current plan and budget formats: `docs/gemini-recurring-payments.md` and `docs/gemini-budget-months.md`.
 
 ## Environment
 

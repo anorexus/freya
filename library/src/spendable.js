@@ -142,8 +142,8 @@ export function spendableCash({
   for (const category of categories) {
     if (category.type !== "EXPENSE") {continue;}
     const budget = monthShare(
-      category.monthlyBudget ?? category.monthly_budget,
-      category.budgetFrequency ?? category.budget_frequency,
+      category.monthlyBudget,
+      category.budgetFrequency,
       days,
     );
     let subRemaining = 0;

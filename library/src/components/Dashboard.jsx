@@ -114,6 +114,8 @@ export function upcomingPlans(plans, now, startDay = monthStartDay()) {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return plans
     .filter((plan) => plan.kind === "once" || plan.kind === "recurring")
+    // Paid on the planner means gone here, even when the next charge falls in the next payday period.
+    .filter((plan) => !isPlanSettled(plan, currentDue(plan, from), startDay))
     .map((plan) => ({ plan, due: nextDue(plan, from, startDay) }))
     .filter((entry) => entry.due)
     .sort((a, b) => a.due - b.due)

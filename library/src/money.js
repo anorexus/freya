@@ -10,6 +10,11 @@ export function availableLiquidity(wallets) {
   return wallets.reduce((sum, wallet) => (countsTowardLiquidity(wallet) ? sum + wallet.balance : sum), 0);
 }
 
+/** What is owed on credit cards, as a positive number. An overpaid card does not offset another. */
+export function creditCardDebt(wallets) {
+  return wallets.reduce((sum, wallet) => (countsTowardLiquidity(wallet) ? sum : sum + Math.max(0, -wallet.balance)), 0);
+}
+
 export function formatRupiah(amount) {
   const rounded = Math.round(amount);
   const body = Math.abs(rounded).toString().replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");

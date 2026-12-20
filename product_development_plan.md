@@ -18,7 +18,7 @@ To prevent schema breakage across milestones, initialize the Google Sheet with f
 | J | `beneficiary` | String | Yes (Default: `Self`) | M4 | Who the expense was for (`Self`, `Spouse`, `Child`, etc.). |
 
 ### Tab 2: `Config_Categories`
-* Columns: `type` (`INCOME`/`EXPENSE`), `category_l1`, `category_l2`, `color` (hex for that category in charts), `monthly_budget` (used in M3).
+* Columns: `type` (`INCOME`/`EXPENSE`), `category_l1`, `category_l2`, `color` (hex for that category in charts). Budgets live on `Budgets` and `BudgetMonths`.
 
 ### Tab 3: `Assets_Wallets` *(Introduced in M2)*
 * Columns: `asset_id`, `name`, `asset_class` (`CASH`, `STOCK`, `CRYPTO`, `PROPERTY`, `VEHICLE`), `current_value`, `last_updated`, `notes`.

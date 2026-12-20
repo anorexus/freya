@@ -28,7 +28,7 @@ function rangeLabel(points) {
   return `${first.weekday} ${first.day} - ${last.weekday} ${last.day}`;
 }
 
-function compactCash(amount) {
+export function compactCash(amount) {
   const sign = amount < 0 ? "-" : "";
   const value = Math.abs(amount);
   if (value >= 1_000_000) {
@@ -74,11 +74,11 @@ function plotSize(ratio, extra = 0) {
   return `calc(max(${MIN_BAR}px, ${ratio} * var(--cf2-plot, ${PLOT}px)) + ${extra}px)`;
 }
 
-function Column({ point, active, incomeRatio, expenseRatio, delay, onSelect }) {
+export function Column({ point, active, incomeRatio, expenseRatio, delay, label, onSelect }) {
   const stack = plotSize(Math.max(incomeRatio, expenseRatio), expenseRatio > incomeRatio ? 2 : 0);
   const motion = { animationDelay: `${delay}ms` };
   return (
-    <button type="button" role="option" aria-selected={active} className={active ? "cf2-col is-on" : "cf2-col"} onClick={onSelect}>
+    <button type="button" role="option" aria-selected={active} aria-label={label} className={active ? "cf2-col is-on" : "cf2-col"} onClick={onSelect}>
       <span className="cf2-overlay">
         <span aria-hidden={active ? undefined : true}>
           <ChartTip amount={point.amount} tone="signed">

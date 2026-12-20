@@ -244,7 +244,7 @@
 .bgt-gauge {
   position: relative;
   justify-self: center;
-  width: min(100%, 280px);
+  width: min(100%, 400px);
   aspect-ratio: 1;
 }
 
@@ -254,32 +254,21 @@
   height: 100%;
 }
 
-.bgt-dial-track,
-.bgt-dial-value {
-  fill: none;
-}
+.bgt-dial { overflow: visible; }
+.bgt-dial.is-positive { --ring: var(--green-50); }
+.bgt-dial.is-warning { --ring: var(--orange-50); }
+.bgt-dial.is-negative { --ring: var(--pink-50); }
 
-.bgt-dial-track {
-  stroke: var(--background-secondary);
-  stroke-width: 16;
-}
-
-.bgt-dial-value {
-  stroke: var(--ring);
-  stroke-width: 12;
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 100px 100px;
-  transition: stroke-dasharray 600ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.bgt-dial.is-positive { --ring: color-mix(in srgb, var(--green-50) 48%, transparent); }
-.bgt-dial.is-warning { --ring: color-mix(in srgb, var(--orange-50) 48%, transparent); }
-.bgt-dial.is-negative { --ring: color-mix(in srgb, var(--pink-50) 64%, transparent); }
+.bgt-dial stop { stop-color: var(--ring); }
+.bgt-dial-fill stop:first-child { stop-opacity: 0.48; }
+.bgt-dial-fill stop:last-child { stop-opacity: 0.08; }
+.bgt-dial-stroke stop:first-child { stop-opacity: 0.04; }
+.bgt-dial-stroke stop:last-child { stop-opacity: 0.72; }
 
 .bgt-gauge-text {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -289,12 +278,6 @@
 
 .bgt-gauge-text p {
   margin: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bgt-dial-value {
-    transition: none;
-  }
 }
 
 .bgt-indicators[hidden] {

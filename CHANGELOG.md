@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — Card debt in safe to spend (0.1.37)
+
+- Subtract credit card debt from safe to spend, on the card and the afford page.
+- Read budgets only from the Budgets and BudgetMonths tabs; the old Config_Categories budget columns are ignored.
+- Redesign the budget report and budget gauge.
+- Update the schema rule and the sheet briefs to match.
+
 ## 2026-12-20 — Budget months and plan payments (0.1.36)
 
 - Keep each budget amount per month on a BudgetMonths tab, and add a monthly budget report.

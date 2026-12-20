@@ -126,8 +126,6 @@ export function planAllocation(plan, plans, cash, people, onOpen) {
 }
 
 export function plannerCash(plans, categories, beneficiaries, transactions, startDay, today = new Date()) {
-  // A tracked budget that stopped must not fall back to the category's old cell.
-  const tracked = plans.some((plan) => plan.kind === "budget");
   plans = plansForMonth(plans, monthKey(today, startDay), monthKey(new Date(), startDay));
   const budgetPlans = plans.filter((plan) => plan.kind === "budget");
   const budgets = new Map(budgetPlans.filter((plan) => !plan.categoryL2).map((plan) => [plan.category, plan]));
@@ -137,7 +135,7 @@ export function plannerCash(plans, categories, beneficiaries, transactions, star
       .filter((plan) => plan.category === category.l1 && plan.categoryL2)
       .map((plan) => ({ l2: plan.categoryL2, monthlyBudget: plan.amount, budgetFrequency: plan.frequency }));
     if (budget) {return { ...category, monthlyBudget: budget.amount, budgetFrequency: budget.frequency, l2Budgets };}
-    return tracked ? { ...category, monthlyBudget: 0, l2Budgets } : category;
+    return { ...category, l2Budgets };
   });
   const allowances = beneficiaries.map((person) => {
     const plan = plans.find((item) => item.kind === "allowance" && item.personId === person.id);
@@ -207,9 +205,12 @@ export function Planner({
   const [sort, setSort] = useState("");
   const [kind, setKind] = useState("");
   const shown = useMemo(() => {
-    const list = kind ? rows.filter((plan) => plan.kind === kind) : rows;
-    return sort ? [...list].sort(PLAN_SORTS[sort][1]) : list;
-  }, [rows, sort, kind]);
+    const list = kind ? rows.filter((plan) => plan.kind === kind) : [...rows];
+    if (sort) {list.sort(PLAN_SORTS[sort][1]);}
+    // Paid plans sink to the bottom; the chosen order holds within each group.
+    const done = (plan) => Number(isPlanPaid(plan, currentDue(plan, new Date()), startDay));
+    return list.sort((a, b) => done(a) - done(b));
+  }, [rows, sort, kind, startDay]);
   const detail = detailId ? rows.find((plan) => plan.id === detailId) ?? null : null;
   const cash = useMemo(
     () => plannerCash(rows, categories, people, txs, startDay),

@@ -2,7 +2,7 @@ import type { StoredRow } from "./types";
 
 /**
  * Day-1 sheet contract from the product plan.
- * Users may edit cells and add other tabs. Freya requires these three; it also keeps Plans, Recurring, Payments, Budgets and BudgetMonths. They may not rename these headers. `budget_frequency` and `budget_every` may follow `monthly_budget`.
+ * Users may edit cells and add other tabs. Freya requires these three; it also keeps Plans, Recurring, Payments, Budgets and BudgetMonths. They may not rename these headers.
  * wallet_id and beneficiary are reserved now and used in later milestones.
  */
 export const TRANSACTION_HEADERS = [
@@ -18,7 +18,10 @@ export const TRANSACTION_HEADERS = [
   "beneficiary",
 ] as const satisfies ReadonlyArray<keyof StoredRow>;
 
-export const CATEGORY_HEADERS = ["type", "category_l1", "category_l2", "icon", "color", "monthly_budget", "budget_frequency", "budget_every"] as const;
+export const CATEGORY_HEADERS = ["type", "category_l1", "category_l2", "icon", "color"] as const;
+
+/** Budgets moved to the Budgets tab. Older sheets may still carry these; Freya ignores them. */
+const LEGACY_CATEGORY_HEADERS: ReadonlyArray<string> = ["monthly_budget", "budget_frequency", "budget_every"];
 
 export const WALLET_HEADERS = [
   "asset_id",
@@ -50,18 +53,16 @@ export function validateSheet(input: { tabs: Array<string>; headers: Array<strin
   const transactions = headerCheck(input.headers, TRANSACTION_HEADERS, "Transactions");
   if (transactions) {return transactions;}
 
-  const categories = headerCheck(input.categoryHeaders, categoryHeadersExpected(input.categoryHeaders), "Config_Categories");
+  const categoryHeaders = input.categoryHeaders.filter((header) => !LEGACY_CATEGORY_HEADERS.includes(header));
+  const categories = headerCheck(categoryHeaders, categoryHeadersExpected(categoryHeaders), "Config_Categories");
   if (categories) {return categories;}
 
   return { ok: true, message: null };
 }
 
-/** Older sheets omit `icon`, `budget_frequency`, or `budget_every`. Those rows still pass. */
+/** Older sheets omit `icon`. Those rows still pass. */
 function categoryHeadersExpected(actual: Array<string>): ReadonlyArray<string> {
-  const optional: ReadonlyArray<string> = ["icon", "budget_frequency", "budget_every"];
-  const required = CATEGORY_HEADERS.filter((header) => !optional.includes(header) || actual.includes(header));
-  const ordered = CATEGORY_HEADERS.filter((header) => required.includes(header));
-  return ordered;
+  return CATEGORY_HEADERS.filter((header) => header !== "icon" || actual.includes(header));
 }
 
 function headerCheck(actual: Array<string>, expected: ReadonlyArray<string>, tab: string): SchemaCheck | null {

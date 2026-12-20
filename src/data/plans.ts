@@ -218,35 +218,6 @@ export function recurringFromSheet(headers: Array<string>, rows: Array<string>[]
   });
 }
 
-export function budgetsFromCategories(categories: Array<{ type: string; l1: string; monthlyBudget?: number; budgetFrequency?: string; budgetEvery?: string; l2Budgets?: Array<{ l2: string; monthlyBudget: number; budgetFrequency: string; budgetEvery: string }> }>): Array<PlanRecord> {
-  const budget = (l1: string, l2: string, amount: number, rawFrequency: string | undefined): PlanRecord => {
-    const frequency = (rawFrequency || "monthly").toLowerCase();
-    return {
-      id: l2 ? `budget-${l1}-${l2}` : `budget-${l1}`,
-      kind: "budget",
-      name: l2 || l1,
-      amount,
-      category: l1,
-      categoryL2: l2,
-      personId: "",
-      frequency,
-      every: "",
-      date: dateFromEvery(frequency, ""),
-      paidMonth: "",
-      transactionId: "",
-      rowNumber: 0,
-    };
-  };
-  return categories.flatMap((category) => {
-    if (category.type !== "EXPENSE") {return [];}
-    const own = category.monthlyBudget && category.monthlyBudget > 0
-      ? [budget(category.l1, "", category.monthlyBudget, category.budgetFrequency)]
-      : [];
-    const subs = (category.l2Budgets ?? []).map((sub) => budget(category.l1, sub.l2, sub.monthlyBudget, sub.budgetFrequency));
-    return [...own, ...subs];
-  });
-}
-
 /** Sheet budgets as plan records. `amount` is the given month's, 0 when it has none. */
 export function budgetPlans(budgets: Array<BudgetRecord>, months: Array<BudgetMonthRecord>, month: string): Array<PlanRecord> {
   return budgets.map((budget) => ({

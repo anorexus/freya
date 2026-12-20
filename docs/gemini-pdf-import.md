@@ -5,7 +5,7 @@ Turn one bank or wallet PDF into `Transactions` rows on the active **Freya Ledge
 Read before writing:
 
 - `Transactions` `A:J`: `transaction_id`, `date`, `type`, `amount`, `category_l1`, `category_l2`, `item_name`, `notes`, `wallet_id`, `beneficiary`
-- `Config_Categories` `A:H`: `type`, `category_l1`, `category_l2`, `icon`, `color`, `monthly_budget`, `budget_frequency`, `budget_every`
+- `Config_Categories` `A:H`: `type`, `category_l1`, `category_l2`, `icon`, `color`
 - `Assets_Wallets` `A:G`: `asset_id`, `name`, `asset_class`, `current_value`, `last_updated`, `notes`, `color`
 
 ## Date and time

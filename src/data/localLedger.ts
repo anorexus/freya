@@ -2,7 +2,7 @@ import { beneficiariesFromSheet } from './beneficiaries';
 import type { BeneficiaryOption } from './beneficiaries';
 import { CATEGORIES, categoriesFromSheet } from './categories';
 import type { CategoryOption } from './categories';
-import { allowancesFromPeople, budgetsFromCategories, plansFromSheet, recurringFromSheet, paymentsFromSheet, withPayments, budgetPlans } from './plans';
+import { allowancesFromPeople, plansFromSheet, recurringFromSheet, paymentsFromSheet, withPayments, budgetPlans } from './plans';
 import { budgetMonthsFromSheet, budgetsFromSheet, monthKey } from './budgets';
 import type { PlanRecord } from './plans';
 import { walletsFromSheet } from './wallets';
@@ -153,15 +153,7 @@ export function snapshotFrom(rows: Array<StoredRow>, sample: boolean): LedgerSna
     cached.headers.length ? cached.headers : [...CATEGORY_HEADERS],
     cached.rows,
   );
-  if (cached.rows.length) {return snapshot;}
-  return {
-    ...snapshot,
-    categories: CATEGORIES,
-    plans: [
-      ...snapshot.plans.filter((plan) => plan.kind !== "budget"),
-      ...budgetsFromCategories(CATEGORIES),
-    ],
-  };
+  return cached.rows.length ? snapshot : { ...snapshot, categories: CATEGORIES };
 }
 
 function readCategoryCache(): { headers: Array<string>; rows: Array<string>[] } {
@@ -214,10 +206,7 @@ export function snapshotFromGrid(
         [...plansFromSheet(planHeaders, planRows, beneficiaries), ...recurringFromSheet(recurringHeaders, recurringRows, beneficiaries)],
         paymentsFromSheet(paymentHeaders, paymentRows),
       ),
-      // A sheet not migrated yet still reads its budgets from the categories tab.
-      ...(budgets.length
-        ? budgetPlans(budgets, budgetMonthsFromSheet(budgetMonthHeaders, budgetMonthRows), monthKey(new Date(), monthStartDay()))
-        : budgetsFromCategories(categories)),
+      ...budgetPlans(budgets, budgetMonthsFromSheet(budgetMonthHeaders, budgetMonthRows), monthKey(new Date(), monthStartDay())),
       ...allowancesFromPeople(beneficiaries),
     ],
     syncedAt: new Date(),
