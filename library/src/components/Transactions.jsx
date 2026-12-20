@@ -300,7 +300,8 @@ export function Transactions({
   const inWallet = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
   const inCategory = rowsInCategory(inWallet, categoryId, subId);
   const monthPeople = [...new Set(monthRows.flatMap(rowPeople))].sort();
-  const inPerson = person === "all" ? inCategory : inCategory.filter((row) => rowPeople(row).includes(person));
+  const byPerson = (rows) => (person === "all" ? rows : rows.filter((row) => rowPeople(row).includes(person)));
+  const inPerson = byPerson(inCategory);
   const matched = needle ? inPerson.filter((row) => matches(row, needle)) : inPerson;
   const visible = listedRows(matched, walletId);
 
@@ -394,8 +395,8 @@ export function Transactions({
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>
         <SpendingCardLandscape
-          transactions={inWallet}
-          incomeBase={walletId === "all" ? null : transactions}
+          transactions={byPerson(inWallet)}
+          incomeBase={walletId === "all" ? null : byPerson(transactions)}
           shareLimit={cardLimitOf(wallets.find((wallet) => wallet.id === walletId))}
           categories={categories}
           wallets={wallets}

@@ -64,7 +64,7 @@ export const SIMULATION_REVISION = hashRows(rows);
 export function readSimulationPlans(): Array<PlanRecord> {
   try {
     const parsed = JSON.parse(localStorage.getItem(SIM_PLANS_KEY) || "") as Array<PlanRecord>;
-    if (Array.isArray(parsed) && parsed.length) {return parsed;}
+    if (Array.isArray(parsed)) {return parsed;}
   } catch {
     /* Seed the sample plans below. */
   }
@@ -74,6 +74,10 @@ export function readSimulationPlans(): Array<PlanRecord> {
 
 export function writeSimulationPlans(plans: Array<PlanRecord>) {
   localStorage.setItem(SIM_PLANS_KEY, JSON.stringify(plans));
+}
+
+export function resetSimulationPlans() {
+  writeSimulationPlans(SAMPLE_PLANS);
 }
 
 export function simulationSnapshot(rows: Array<StoredRow>): LedgerSnapshot {

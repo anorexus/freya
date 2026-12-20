@@ -270,8 +270,8 @@ export function Planner({
         </div>
       </header>
       <div className="dash-content">
-        <MonthlyPlanCard spendable={Math.max(0, cash.spendable)} planned={cash.reserved} total={planTotal} />
-        <CalendarCard planner title="Calendar" transactions={txs} plans={rows} onSeeMore={() => document.querySelector(".plan-card")?.scrollIntoView({ behavior: "smooth" })} />
+        <MonthlyPlanCard spendable={Math.max(0, cash.income - planTotal)} planned={Math.min(planTotal, cash.income)} total={planTotal} />
+        <CalendarCard planner title="Calendar" categories={categories} wallets={accounts} planLogo={planLogo} transactions={txs} plans={rows} onSeeMore={() => document.querySelector(".plan-card")?.scrollIntoView({ behavior: "smooth" })} />
         <section className="plan-card" aria-label="Plans">
           <div className="plan-filters">
             <PlanFilter label="Sort by" options={Object.entries(PLAN_SORTS).map(([id, [name]]) => [id, name])} value={sort} onChange={setSort} />

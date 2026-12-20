@@ -28,7 +28,10 @@ const LibraryDashboard = RawDashboard as (props: {
   plans?: unknown;
   onSignOut?: (() => void) | null;
   onCategory?: (() => void) | null;
+  onResetLedger?: (() => void) | null;
   onPlanner?: () => void;
+  onSavePlan?: (plan: never) => Promise<void>;
+  onDeletePlan?: (plan: never) => Promise<void>;
 }) => ReturnType<typeof RawDashboard>;
 
 export type LibraryDraft = {
@@ -82,7 +85,10 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
       categories={ledger.categories}
       beneficiaries={ledger.beneficiaries}
       plans={ledger.plans}
+      onSavePlan={ledger.savePlan as (plan: never) => Promise<void>}
+      onDeletePlan={ledger.deletePlan as (plan: never) => Promise<void>}
       onSignOut={ledger.session ? ledger.signOut : null}
+      onResetLedger={ledger.gate === "simulation" ? ledger.resetSimulation : null}
       onCategory={() => ledger.setView("categories")}
       onPlanner={() => slideTabs("dashboard", "planner", () => ledger.setView("planner"))}
     />
