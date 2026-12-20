@@ -5,19 +5,29 @@ import type { LedgerSnapshot } from './localLedger';
 import type { BeneficiaryOption } from './beneficiaries';
 import type { WalletOption } from './wallets';
 import type { StoredRow } from "../domain/types";
+import { RECURRING_HEADERS, recurringFromSheet } from "./plans";
 import type { PlanRecord } from "./plans";
 
-const SIM_PLANS_KEY = "freya.simulation.plans.v1";
+const SIM_PLANS_KEY = "freya.simulation.plans.v2";
+/** Same rows as the real Recurring tab, parsed by the same function. The real Plans tab is empty. Sample categories use the app's own list ("Home Living" and "Bills" do not exist in it). */
 const SAMPLE_PLANS: Array<PlanRecord> = [
-  { id: "netflix", kind: "recurring", name: "Netflix", amount: 50_000, category: "Entertainment", categoryL2: "", personId: "", frequency: "monthly", every: "22", date: "2026-11-22", paidMonth: "", transactionId: "", rowNumber: 0 },
-  { id: "grok", kind: "recurring", name: "Grok Build", amount: 50_000, category: "Productivity", categoryL2: "", personId: "", frequency: "monthly", every: "22", date: "2026-11-22", paidMonth: "", transactionId: "", rowNumber: 0 },
-  { id: "republic", kind: "recurring", name: "MyRepublic", amount: 50_000, category: "Bills & Utilities", categoryL2: "", personId: "", frequency: "monthly", every: "22", date: "2026-11-22", paidMonth: "", transactionId: "", rowNumber: 0 },
-  { id: "hero", kind: "once", name: "Hero supermarket", amount: 50_000, category: "Shopping", categoryL2: "", personId: "", frequency: "", every: "", date: "2026-11-22", paidMonth: "", transactionId: "", rowNumber: 0 },
+  ...recurringFromSheet(
+    [...RECURRING_HEADERS],
+    [
+      ["School fee", "2150000", "monthly", "25", "Family", "", "", ""],
+      ["PLN", "1000000", "monthly", "25", "Bills & Utilities", "", "", "PLN"],
+      ["MyRepublic", "312579", "monthly", "14", "Bills & Utilities", "", "", "MyRepublic"],
+      ["Netflix", "186000", "monthly", "20", "Entertainment", "", "", "Netflix"],
+      ["YouTube", "89000", "monthly", "11", "Entertainment", "", "", "YouTube"],
+      ["Google AI Plus / Google One", "83250", "monthly", "14", "Productivity", "", "", "Google"],
+      ["iCloud+ 200 GB", "59000", "monthly", "30", "Productivity", "", "", "Apple"],
+    ],
+  ),
   { id: "groceries", kind: "budget", name: "Groceries", amount: 50_000, category: "Shopping", categoryL2: "", personId: "", frequency: "monthly", every: "", date: "2026-11-01", paidMonth: "", transactionId: "", rowNumber: 0 },
 ];
 
 const rows = file.rows as Array<StoredRow>;
-const SIM_ACCOUNTS = new Set(["cash", "bca", "gopay", "card"]);
+const SIM_ACCOUNTS = new Set(["Main Cash", "BCA", "GoPay", "Jenius 4607"]);
 if (rows.some((row) => {
   const category = CATEGORIES.find((option) => option.l1 === row.category_l1 && option.type === row.type);
   const l2 = row.category_l2.trim();
@@ -30,11 +40,22 @@ function randomBalance(min: number, max: number): number {
   return Math.round((min + Math.random() * (max - min)) / 1000) * 1000;
 }
 
+/** Same ids, names and classes as the real Assets_Wallets tab; balances are fake. */
+function wallet(id: string, assetClass: string, currentValue: number, icon: string, color: string): WalletOption {
+  return { id, name: id, assetClass, currentValue, lastUpdated: "", notes: "", logo: "", icon: `variant=${icon}.svg`, color };
+}
 const SIMULATION_WALLETS: Array<WalletOption> = [
-  { id: "bca", name: "BCA", assetClass: "Bank", currentValue: randomBalance(1_500_000, 25_000_000), lastUpdated: "", notes: "", logo: "", icon: "variant=bca.svg", color: "#3D54EA" },
-  { id: "cash", name: "Main Cash", assetClass: "Cash", currentValue: randomBalance(50_000, 2_500_000), lastUpdated: "", notes: "", logo: "", icon: "variant=cash.svg", color: "#388E3C" },
-  { id: "card", name: "Credit card", assetClass: "Credit", currentValue: -randomBalance(200_000, 2_500_000), lastUpdated: "", notes: "", logo: "", icon: "variant=cc_1.svg", color: "#C2185B" },
-  { id: "gopay", name: "GoPay", assetClass: "E-wallet", currentValue: randomBalance(20_000, 1_800_000), lastUpdated: "", notes: "", logo: "", icon: "variant=gopay.svg", color: "#00AED6" },
+  wallet("Main Cash", "Cash", randomBalance(50_000, 2_500_000), "cash", "#388E3C"),
+  wallet("Jenius", "Cash", randomBalance(50_000, 2_000_000), "jenius", "#00A9E0"),
+  wallet("BCA", "Cash", randomBalance(500_000, 25_000_000), "bca", "#3D54EA"),
+  wallet("Jago", "Cash", randomBalance(1_000, 500_000), "jago", "#F7A600"),
+  wallet("BSI", "Cash", randomBalance(100_000, 2_000_000), "bsi", "#00A19B"),
+  wallet("Flexi Saver", "Saving", randomBalance(5_000_000, 50_000_000), "deposito", "#6D4C41"),
+  wallet("BSI 4407", "Credit Card", -randomBalance(200_000, 6_000_000), "cc_2", "#00A19B"),
+  wallet("Jenius 4607", "Credit Card", -randomBalance(200_000, 12_000_000), "cc_1", "#C2185B"),
+  wallet("GoPay", "Cash", randomBalance(20_000, 1_800_000), "gopay", "#00AED6"),
+  wallet("Simpanan", "Saving", randomBalance(500_000, 3_000_000), "deposito", "#5E35B1"),
+  wallet("Deposito", "Savings", randomBalance(500_000, 3_000_000), "deposito", "#455A64"),
 ];
 
 export const SIMULATION_ROWS = rows;

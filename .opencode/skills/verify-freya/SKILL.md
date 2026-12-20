@@ -37,7 +37,7 @@ Use the in-app browser tools: navigate, snapshot (accessibility), click, fill, s
 
 Stable handles:
 
-- Login gate: button name `Try simulation`. Do not click `Login with Google`.
+- Login gate: button name `Try simulation`. Do not click `Sign in with Google`.
 - At desktop width the sidebar nav `Primary` has buttons `Dashboard`, `Transactions`, `Accounts`. Below 1024px the same names sit on the bottom tab bar. The browser often opens narrow, so use whichever of those two is in the snapshot. Library is `aria-label` `Library` and is the design-system page, not the ledger.
 - Dashboard: button `Dashboard` in the top bar, headings `Overall balance` and `Net cashflow`, button `Previous month` / `Next month`. The `Summary` section exists in the DOM but the accessibility tree exposes those headings, not the section name.
 - Transactions: button `Transactions` in the top bar, search field `aria-label` `Search`.

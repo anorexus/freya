@@ -86,11 +86,11 @@ export function AddTransactionCard({ open, wallets, onClose }) {
       return;
     }
     if (!Number.isFinite(amount) || amount <= 0) {
-      setError("Amount has to be greater than zero.");
+      setError("Enter an amount above 0.");
       return;
     }
     if (!draft.name.trim()) {
-      setError("Name the transaction.");
+      setError("Add a name.");
       return;
     }
     if (!draft.fromWallet) {
@@ -98,7 +98,7 @@ export function AddTransactionCard({ open, wallets, onClose }) {
       return;
     }
     if (isTransfer && (!draft.toWallet || draft.toWallet === draft.fromWallet)) {
-      setError("Choose a different account to transfer into.");
+      setError("Choose a different account to move money to.");
       return;
     }
     if (!isTransfer && !draft.category) {

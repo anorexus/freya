@@ -1,8 +1,12 @@
+import { createPortal } from "react-dom";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { TransactionRow } from "./TransactionListCard.jsx";
 import { netting } from "../expense.js";
-import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple, billerYoutube, billerGrokBuild, billerMyRepublic, billerPln } from "../assets/iconography/index.js";
+import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple, billerYoutube, billerGrokBuild, billerMyRepublic, billerPln, billerGoogle, billerGrab } from "../assets/iconography/index.js";
 import { Button, buttonIcons } from "./Button.jsx";
+import { startSheetDrag } from "./TransactionDetails.jsx";
+import { formatRupiah } from "../money.js";
+import "./AddTransactionCardV2.css";
 import "./CalendarCard.css";
 
 const svgUrl = (svg) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -17,17 +21,26 @@ const BILLER_LOGOS = {
   grok: svgUrl(billerGrokBuild),
   myrepublic: svgUrl(billerMyRepublic),
   pln: svgUrl(billerPln),
+  google: svgUrl(billerGoogle),
+  grab: svgUrl(billerGrab),
 };
 const logoFor = (name) => BILLER_LOGOS[name.toLowerCase().replaceAll(/[^a-z]/g, "")];
 
-const MOCK_BILLS = [
-  { offset: -2, name: "Netflix" },
-  { offset: 1, name: "Claude" },
-  { offset: 2, name: "YouTube" },
-  { offset: 2, name: "iCloud" },
-];
-
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// Does this once/recurring plan fall due on `date`? Paid months are excluded only for the month paid.
+function dueOn(plan, date) {
+  const stamp = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  if (plan.paidMonth === stamp) {return false;}
+  const every = String(plan.every || "");
+  if (plan.kind === "once") {return plan.date === `${stamp}-${String(date.getDate()).padStart(2, "0")}`;}
+  if (plan.kind !== "recurring") {return false;}
+  if (plan.frequency === "daily") {return true;}
+  if (plan.frequency === "weekly") {return WEEKDAYS[date.getDay()].toLowerCase() === every.slice(0, 3).toLowerCase();}
+  if (plan.frequency === "monthly") {return Number(every) === date.getDate();}
+  if (plan.frequency === "annually") {return every === `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;}
+  return false;
+}
 
 function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -50,15 +63,20 @@ function formatCompact(amount, short = false) {
   return `Rp${body}`;
 }
 
-function dayFacts(transactions, anchor, date) {
+function dayFacts(transactions, plans, date) {
   const key = startOfDay(date).getTime();
-  const offset = Math.round((key - startOfDay(anchor).getTime()) / 86_400_000);
-  const bills = MOCK_BILLS.filter((bill) => bill.offset === offset).map((bill) => ({ ...bill }));
+  const bills = plans.filter((plan) => dueOn(plan, date)).map((plan) => ({ name: plan.name }));
+  // Rows for the day sheet: bills still due, then what was spent or received.
+  const items = plans.filter((plan) => dueOn(plan, date)).map((plan) => ({ id: `plan-${plan.name}`, amount: plan.amount, due: true, row: { name: "", category_l1: plan.category || plan.name, beneficiary: "", wallet_id: plan.walletId || "", type: "EXPENSE", amount: plan.amount, spent: plan.amount, date, time: "" }, title: plan.name }));
   let income = 0;
   let expense = 0;
   const settled = netting(transactions);
   transactions.forEach((transaction, index) => {
     if (startOfDay(transaction.date).getTime() !== key) {return;}
+    const spend = settled.spend[index];
+    if (spend && (settled.type[index] === "INCOME" || settled.type[index] === "EXPENSE")) {
+      items.push({ id: `tx-${index}`, amount: spend, income: settled.type[index] === "INCOME", row: { ...transaction, spent: spend, shownType: settled.type[index] } });
+    }
     if (settled.type[index] === "INCOME") {income += settled.spend[index];}
     if (settled.type[index] === "EXPENSE") {expense += settled.spend[index];}
     // Beneficiary counts as a bill only when it is a known biller; most are people.
@@ -66,7 +84,7 @@ function dayFacts(transactions, anchor, date) {
     const name = transaction.bill || transaction.subscription || biller;
     if (name && !bills.some((bill) => bill.name === name)) {bills.push({ name });}
   });
-  return { income, expense, bills: bills.map((bill) => ({ ...bill, logo: logoFor(bill.name) })) };
+  return { income, expense, items, bills: bills.map((bill) => ({ ...bill, logo: logoFor(bill.name) })) };
 }
 
 // Overlapping 16px marks, never more than 3 slots; overflow becomes "+N" in the last slot.
@@ -86,7 +104,7 @@ function BillStack({ bills }) {
   );
 }
 
-export function CalendarCard({ transactions = [], today = new Date(), focus = today, onToday = () => {}, onSeeMore = () => {}, onOpenUpcoming, upcoming = [], categories = [], wallets = [], title, planner = false }) {
+export function CalendarCard({ transactions = [], plans = [], today = new Date(), focus = today, onToday = () => {}, onSeeMore = () => {}, onOpenUpcoming, upcoming = [], categories = [], wallets = [], title, planner = false }) {
   const upId = useId().replaceAll(":", "");
   const cardRef = useRef(null);
   const [visibleCount, setVisibleCount] = useState(7);
@@ -101,6 +119,27 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
   const wellHeight = useRef(0);
   const wasCompact = useRef(null);
   const [selected, setSelected] = useState(focusTime);
+  // Day sheet: `sheet` is the open day; `shown` outlives it so the exit animation can play.
+  const [sheet, setSheet] = useState(null);
+  const [shown, setShown] = useState(null);
+  const closeSheet = () => setSheet(null);
+
+  useEffect(() => {
+    if (sheet !== null) {
+      setShown(sheet);
+      const onKey = (event) => { if (event.key === "Escape") {setSheet(null);} };
+      document.addEventListener("keydown", onKey);
+      const previous = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.removeEventListener("keydown", onKey);
+        document.body.style.overflow = previous;
+      };
+    }
+    // Matches the details card: 0.2s card leave plus the overlay fade.
+    const timer = window.setTimeout(() => setShown(null), 300);
+    return () => window.clearTimeout(timer);
+  }, [sheet]);
 
   useEffect(() => {
     setShift(0);
@@ -113,7 +152,8 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
     if (!node) {return undefined;}
     const apply = () => {
       const width = node.clientWidth;
-      setVisibleCount(width < 560 ? 3 : width < 860 ? 5 : 7);
+      const narrowView = !planner && window.innerWidth < 1024;
+      setVisibleCount(narrowView || width < 560 ? 3 : width < 860 ? 5 : 7);
     };
     apply();
     const observer = new ResizeObserver(apply);
@@ -200,7 +240,7 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
         <div className="cal-row">
           {days.map((day) => {
             const time = day.getTime();
-            const facts = dayFacts(transactions, anchor, day);
+            const facts = dayFacts(transactions, plans, day);
             const isToday = time === realToday.getTime();
             const isSelected = time === selected;
             const upcoming = time > realToday.getTime();
@@ -213,7 +253,10 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
                 key={time}
                 type="button"
                 className={`cal-day ${tone}`}
-                onClick={() => setSelected(time)}
+                onClick={() => {
+                  setSelected(time);
+                  setSheet(time);
+                }}
               >
                 <div className="cal-date">
                   <span className="cal-num">{day.getDate()}</span>
@@ -254,10 +297,43 @@ export function CalendarCard({ transactions = [], today = new Date(), focus = to
           <span className="cal-more-glyph" aria-hidden="true" dangerouslySetInnerHTML={{ __html: monthOpen ? arrowUp : arrowDown }} />
         </Button>
       ) : null}
+      {shown === null ? null : (() => {
+        const day = new Date(shown);
+        const facts = dayFacts(transactions, plans, day);
+        const diff = Math.round((shown - realToday.getTime()) / 86_400_000);
+        const label = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : "";
+        const date = day.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+        const heading = label ? `${label}, ${date}` : date;
+        const count = facts.items.length;
+        const total = facts.items.reduce((sum, item) => sum + (item.income ? 0 : item.amount), 0);
+        return createPortal(
+          <div className={sheet === null ? "at2-overlay is-out" : "at2-overlay"} onMouseDown={closeSheet}>
+            <section className="at2 is-detail is-day" role="dialog" aria-modal="true" aria-label={heading} onMouseDown={(event) => event.stopPropagation()} onPointerDown={(event) => startSheetDrag(event, closeSheet)}>
+              <header className="at2-nav at2-detail-nav">
+                <h2>{heading}</h2>
+                <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" onClick={closeSheet} />
+              </header>
+              <div className="at2-shell">
+                <div className="at2-handle" aria-hidden="true" />
+                <div className="at2-amount is-details">
+                  <label className="is-filled">{formatRupiah(total)}</label>
+                  <span className="at2-amount-name">{heading} · {count === 0 ? "No payments" : `${count} ${count === 1 ? "payment" : "payments"}`}</span>
+                </div>
+                <div className="cal-upcoming cal-day-list">
+                  {facts.items.map((item, index) => (
+                    <TransactionRow key={item.id} row={item.row} title={item.title} stamp={item.due ? (diff === 0 ? "Due today" : diff < 0 ? "Overdue" : `Due in ${diff}d`) : undefined} showBeneficiary={false} iconId={`${upId}-day-${index}`} categories={categories} wallets={wallets} />
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>,
+          document.body,
+        );
+      })()}
       {compact && upcoming.length ? (
         <div className="cal-upcoming">
           {upcoming.map((row, index) => (
-            <TransactionRow key={row.id} row={row} iconId={`${upId}-${index}`} categories={categories} wallets={wallets} onOpen={onOpenUpcoming} />
+            <TransactionRow key={row.id} row={row} title={row.title} logo={row.logo} stamp={row.stamp} showBeneficiary={false} iconId={`${upId}-${index}`} categories={categories} wallets={wallets} onOpen={onOpenUpcoming} />
           ))}
         </div>
       ) : null}

@@ -12,7 +12,7 @@ import "./TransactionListCard.css";
 
 const VIEWS = [
   { id: "accounts", label: "Liquidity" },
-  { id: "networth", label: "Net worth" },
+  { id: "networth", label: "Debt" },
 ];
 const DEBT_ARC = "var(--fill-positive)";
 
@@ -412,7 +412,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
                   </span>
                 </button>
               ) : (
-                <p className="spend-biggest-empty">{net ? "No debt" : "No wallets yet"}</p>
+                <p className="spend-biggest-empty">{net ? "No debt" : "No accounts yet"}</p>
               )}
             </div>
             <div className="spend-pages">

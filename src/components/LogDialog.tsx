@@ -72,7 +72,7 @@ export function LogDialog() {
     for (const line of activeLines) {
       const amount = parseAmountInput(line.amount);
       if (amount === null) {
-        setError("Amount has to be a number greater than zero.");
+        setError("Enter an amount above 0.");
         return;
       }
       if (!line.categoryL1.trim()) {
@@ -162,7 +162,7 @@ export function LogDialog() {
                   </select>
                 </label>
                 <label className="fy-field">
-                  <span className="fy-field-label">Sub-category</span>
+                  <span className="fy-field-label">Subcategory</span>
                   <select
                     className="fy-select"
                     value={line.categoryL2}

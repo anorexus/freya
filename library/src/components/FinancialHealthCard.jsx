@@ -9,9 +9,9 @@ import "./FinancialHealthCard.css";
 
 const STATUS = { positive: "Healthy", warning: "Poor", negative: "Critical" };
 const LEAD = {
-  positive: "Your financial foundations are holding.",
-  warning: "Several financial foundations need strengthening.",
-  negative: "Your financial foundations need attention.",
+  positive: "You're on solid ground.",
+  warning: "A few areas need work.",
+  negative: "Some areas need attention now.",
 };
 
 function figure(indicator) {

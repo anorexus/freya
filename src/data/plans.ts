@@ -34,6 +34,7 @@ export type PlanDraft = {
   weekday: string;
   date: string;
   walletId?: string;
+  biller?: string;
 };
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -91,15 +92,34 @@ export function draftFromPlan(plan: PlanRecord): PlanDraft {
     weekday,
     date,
     walletId: plan.walletId || "",
+    biller: plan.biller || "",
   };
+}
+
+function ordinal(day: number): string {
+  const tens = day % 100;
+  if (tens >= 11 && tens <= 13) {return `${day}th`;}
+  return `${day}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ?? "th"}`;
+}
+
+if (ordinal(1) !== "1st" || ordinal(22) !== "22nd" || ordinal(11) !== "11th" || ordinal(25) !== "25th" || ordinal(31) !== "31st") {
+  throw new Error("ordinal suffixes");
 }
 
 export function planWhen(plan: PlanRecord): string {
   if (plan.kind === "budget" || plan.kind === "allowance" || plan.kind === "recurring") {
-    if (plan.frequency === "daily") {return "Daily";}
+    if (plan.frequency === "daily") {return "Every day";}
     if (plan.frequency === "weekly") {return `Every ${titleCase(plan.every || "day")}`;}
-    if (plan.frequency === "annually") {return plan.every || "Annually";}
+    if (plan.frequency === "annually") {
+      const [month, day] = (plan.every || "").split("-").map(Number);
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        return `Every ${day} ${new Date(2000, month - 1, 1).toLocaleDateString("en-GB", { month: "short" })}`;
+      }
+      return plan.every || "Annually";
+    }
+    if (/^\d{1,2}$/.test(plan.every)) {return `Every ${ordinal(Number(plan.every))}`;}
     if (plan.every) {return `Day ${plan.every}`;}
+    if (plan.kind === "budget") {return "Monthly";}
   }
   if (!plan.date) {return plan.kind === "budget" ? "Budget" : "";}
   return dateFromIso(plan.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -153,25 +173,32 @@ export function recurringFromSheet(headers: Array<string>, rows: Array<string>[]
   });
 }
 
-export function budgetsFromCategories(categories: Array<{ type: string; l1: string; monthlyBudget?: number; budgetFrequency?: string; budgetEvery?: string }>): Array<PlanRecord> {
-  return categories.flatMap((category) => {
-    if (category.type !== "EXPENSE" || !(category.monthlyBudget && category.monthlyBudget > 0)) {return [];}
-    const frequency = (category.budgetFrequency || "monthly").toLowerCase();
-    return [{
-      id: `budget-${category.l1}`,
-      kind: "budget" as const,
-      name: category.l1,
-      amount: category.monthlyBudget,
-      category: category.l1,
-      categoryL2: "",
+export function budgetsFromCategories(categories: Array<{ type: string; l1: string; monthlyBudget?: number; budgetFrequency?: string; budgetEvery?: string; l2Budgets?: Array<{ l2: string; monthlyBudget: number; budgetFrequency: string; budgetEvery: string }> }>): Array<PlanRecord> {
+  const budget = (l1: string, l2: string, amount: number, rawFrequency: string | undefined): PlanRecord => {
+    const frequency = (rawFrequency || "monthly").toLowerCase();
+    return {
+      id: l2 ? `budget-${l1}-${l2}` : `budget-${l1}`,
+      kind: "budget",
+      name: l2 || l1,
+      amount,
+      category: l1,
+      categoryL2: l2,
       personId: "",
       frequency,
-      every: category.budgetEvery || "",
-      date: dateFromEvery(frequency, category.budgetEvery || ""),
+      every: "",
+      date: dateFromEvery(frequency, ""),
       paidMonth: "",
       transactionId: "",
       rowNumber: 0,
-    }];
+    };
+  };
+  return categories.flatMap((category) => {
+    if (category.type !== "EXPENSE") {return [];}
+    const own = category.monthlyBudget && category.monthlyBudget > 0
+      ? [budget(category.l1, "", category.monthlyBudget, category.budgetFrequency)]
+      : [];
+    const subs = (category.l2Budgets ?? []).map((sub) => budget(category.l1, sub.l2, sub.monthlyBudget, sub.budgetFrequency));
+    return [...own, ...subs];
   });
 }
 
@@ -207,7 +234,7 @@ export function planCells(plan: PlanRecord): Array<string> {
 export function recordFromDraft(draft: PlanDraft, people: Array<{ id: string; name: string }> = []): PlanRecord {
   const person = people.find((item) => item.id === draft.personId);
   const kind = draft.kind;
-  const name = kind === "budget" ? draft.categoryL1 : kind === "allowance" ? (person?.name || "Allowance") : draft.name.trim();
+  const name = kind === "budget" ? (draft.categoryL2 || draft.categoryL1) : kind === "allowance" ? (person?.name || "Allowance") : draft.name.trim();
   return {
     id: draft.id || `${kind}-${Date.now()}`,
     kind,
@@ -223,6 +250,7 @@ export function recordFromDraft(draft: PlanDraft, people: Array<{ id: string; na
     transactionId: "",
     rowNumber: 0,
     walletId: draft.walletId || "",
+    biller: kind === "recurring" ? draft.biller || "" : "",
   };
 }
 

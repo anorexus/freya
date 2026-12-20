@@ -43,7 +43,7 @@ export function validateSheet(input: { tabs: Array<string>; headers: Array<strin
   if (missingTabs.length > 0) {
     return {
       ok: false,
-      message: `The sheet is missing the ${missingTabs[0]} tab. Restore the Freya template to log new rows.`,
+      message: `Your Google Sheet is missing the ${missingTabs[0]} tab. Add it back to add new rows.`,
     };
   }
 
@@ -70,6 +70,6 @@ function headerCheck(actual: Array<string>, expected: ReadonlyArray<string>, tab
   const detail = missing.length > 0 ? `${tab} is missing ${missing[0]}.` : `${tab} headers are out of order or renamed.`;
   return {
     ok: false,
-    message: `Sheet headers no longer match Freya. ${detail} Restore the template headers to log new rows. Reading still works.`,
+    message: `Some column headers in your Google Sheet changed. ${detail} Change them back to add new rows. You can still view your data.`,
   };
 }

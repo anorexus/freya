@@ -37,7 +37,7 @@ export function Profile({ user = null, onBack = () => {}, onCategory = null, onS
       <div className="profile-rule" />
       <div className="profile-body">
         <section className="profile-card">
-          <h2>More option</h2>
+          <h2>More options</h2>
           <div className="profile-sheet">
             <div className="profile-user">
               <span className="profile-avatar">
@@ -72,7 +72,7 @@ export function Profile({ user = null, onBack = () => {}, onCategory = null, onS
               </button>
             ) : (
               <button type="button" className="profile-login" onClick={onLogIn ?? undefined} disabled={loginDisabled || !onLogIn}>
-                <span>Login with Google</span>
+                <span>Sign in with Google</span>
                 <span className="profile-google"><img src={googleMark} alt="" width="17" height="18" /></span>
               </button>
             )}

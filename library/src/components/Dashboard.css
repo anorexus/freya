@@ -179,8 +179,11 @@
 .dash:not(.docs) .spend-card {
   width: 100%;
   max-width: none;
-  height: 100%;
   max-height: none;
+}
+
+.dash:not(.docs) .spend-card {
+  height: 100%;
 }
 
 .dash.is-analytics .spend-card {
@@ -427,8 +430,12 @@
     height: 11px;
   }
 
+  .dash-content,
+  .dash-grid {
+    gap: 8px;
+  }
+
   .dash-content {
-    gap: 20px;
     padding: 24px 8px var(--scroll-pad-end);
   }
 

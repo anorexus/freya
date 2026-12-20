@@ -44,6 +44,7 @@ function Frame() {
   const ledger = useLedger();
   const [menuOpen, setMenuOpen] = useState(false);
   const [txWallet, setTxWallet] = useState("all");
+  const [txFilter, setTxFilter] = useState<{ category: string; person: string } | null>(null);
   const inside = ledger.gate === "simulation" || ledger.gate === "app";
 
   useEffect(() => {
@@ -96,7 +97,7 @@ function Frame() {
         title="Your money. Your control."
         copy="Freya logs your income and expenses, then shows the month as cashflow. The records stay yours, in the browser or in a Google Sheet you can edit."
         error={ledger.authError}
-        primary={ledger.gate === "opening" && !ledger.authError ? "Opening your ledger…" : "Login with Google"}
+        primary={ledger.gate === "opening" && !ledger.authError ? "Opening your ledger…" : "Sign in with Google"}
         onPrimary={ledger.signIn}
         primaryDisabled={ledger.busy || (ledger.gate === "opening" && !ledger.authError)}
         secondary={ledger.gate === "login" ? "Try simulation" : undefined}
@@ -163,7 +164,7 @@ function Frame() {
         onNavigate={(id: string) => {
           if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner") {
             slideTabs(ledger.view, id, () => {
-              if (id === "transactions") {setTxWallet("all");}
+              if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}
               ledger.setView(id);
               const base = import.meta.env.BASE_URL.replace(/\/$/, "");
               const next = id === "system" ? `${base}/library` : `${base}/` || "/";
@@ -182,7 +183,7 @@ function Frame() {
       />
       <div className="lib-page">
       {ledger.view === "transactions" ? (
-        <Transactions onMenu={() => setMenuOpen(true)} initialWallet={txWallet} />
+        <Transactions onMenu={() => setMenuOpen(true)} initialWallet={txWallet} initialFilter={txFilter} />
       ) : ledger.view === "analytics" ? (
         <Analytics
           onMenu={() => setMenuOpen(true)}
@@ -211,6 +212,13 @@ function Frame() {
           wallets={ledger.wallets}
           onSave={ledger.savePlan}
           onDelete={ledger.deletePlan}
+          onShowAll={(filter: { category: string; person: string }) => {
+            slideTabs(ledger.view, "transactions", () => {
+              setTxWallet("all");
+              setTxFilter(filter);
+              ledger.setView("transactions");
+            });
+          }}
         />
       ) : ledger.view === "accounts" ? (
         <Accounts
@@ -218,6 +226,7 @@ function Frame() {
           onOpenWallet={(id: string) => {
             slideTabs(ledger.view, "transactions", () => {
               setTxWallet(id);
+              setTxFilter(null);
               ledger.setView("transactions");
             });
           }}
@@ -241,6 +250,7 @@ function Frame() {
           onSeeMore={() => {
             slideTabs(ledger.view, "transactions", () => {
               setTxWallet("all");
+              setTxFilter(null);
               ledger.setView("transactions");
             });
           }}

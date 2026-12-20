@@ -9,6 +9,8 @@ export type CategoryOption = {
   monthlyBudget?: number;
   budgetFrequency?: string;
   budgetEvery?: string;
+  /** Budgets set on a subcategory row. The parent budget stays on the parent row. */
+  l2Budgets?: Array<{ l2: string; monthlyBudget: number; budgetFrequency: string; budgetEvery: string }>;
 };
 
 export const DEFAULT_ICON = "expense";
@@ -102,6 +104,15 @@ export function categoriesFromSheet(headers: Array<string>, rows: Array<string>[
       continue;
     }
     if (!category.l2.includes(l2)) {category.l2.push(l2);}
+    const subBudget = parseAmount(cell(row, budgetIndex));
+    if (Number.isFinite(subBudget) && subBudget !== 0) {
+      (category.l2Budgets ??= []).push({
+        l2,
+        monthlyBudget: Math.abs(subBudget),
+        budgetFrequency: cell(row, frequencyIndex) || "monthly",
+        budgetEvery: cell(row, everyIndex),
+      });
+    }
   }
 
   return order;

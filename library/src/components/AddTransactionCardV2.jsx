@@ -715,9 +715,9 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   const titles = {
     form: heading,
-    category: "Select category",
-    account: "Select accounts",
-    beneficiary: "Select beneficiaries",
+    category: "Choose category",
+    account: "Choose accounts",
+    beneficiary: "Choose beneficiaries",
     receipt: "Receipt details",
   };
 
@@ -734,11 +734,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       people: picked,
     };
     saved.current = payload;
-    if (initial?.transactionId) {
-      onSave?.(payload);
-      if (dialog) {onClose?.();}
-      return;
-    }
+    const editing = Boolean(initial?.transactionId);
     if (phaseRef.current !== "form") {return;}
     phaseRef.current = "wait";
     setPhase("wait");
@@ -754,6 +750,12 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       }
       const reveal = () => {
         if (phaseRef.current !== "wait") {return;}
+        if (editing) {
+          phaseRef.current = "form";
+          setPhase("form");
+          if (dialog) {onClose?.();}
+          return;
+        }
         phaseRef.current = "done";
         setRevealed(true);
         setPhase("done");
@@ -947,7 +949,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     const label = people.length === 0 ? "None" : people.length === 1 ? people[0].name : `${people.length} people`;
     return nameCombo({
       id: "beneficiary",
-      label: "Beneficiary*",
+      label: "Beneficiary (optional)",
       field: "beneficiary",
       placeholder: label,
       empty: people.length === 0,
@@ -988,8 +990,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const record = (
     <div className="at2-record" role="status" aria-live="polite" aria-busy="true">
       <div className="at2-record-copy">
-        <h2>Recording</h2>
-        <p>Freya is writing this line. It stays here until the ledger shows it.</p>
+        <h2>Saving…</h2>
+        <p>This stays here until it appears in your ledger.</p>
       </div>
     </div>
   );
@@ -1308,11 +1310,11 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               </div>
 
               <label className="at2-notes">
-                <span>Notes*</span>
+                <span>Notes (optional)</span>
                 <textarea
                   ref={bind("notes")}
                   rows={1}
-                  placeholder="Put note here"
+                  placeholder="Add a note"
                   value={draft.notes}
                   onChange={(event) => patch({ notes: event.target.value })}
                 />
@@ -1468,7 +1470,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
         {page === "receipt" ? (
           <div className="at2-list">
-            <p className="at2-soon">Receipt details come in the next pass.</p>
+            <p className="at2-soon">Receipt details coming soon.</p>
           </div>
         ) : null}
       </div>

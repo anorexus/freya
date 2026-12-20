@@ -116,7 +116,7 @@ export function TrendCardV3({ transactions, today = new Date(), focus = today })
   return (
     <article className="st3">
       <header className="st3-head">
-        <h2>Expense trend</h2>
+        <h2>Spending trend</h2>
         <div className="fy-drop" ref={dropRef}>
           <Button variant="dropdown" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
             {RANGES.find(([id]) => id === range)[1]}

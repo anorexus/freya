@@ -446,7 +446,7 @@ export function DesignSystem({ onMenu = () => {} }) {
               <p>The same step line as spending, drawn from wallet balances through each period. 7D, 1M, 3M, 6M, 1Y, and MAX set the window. The headline is total wealth. A fall uses the negative pill. Hovering a block shows that period’s date and balance.</p>
             </div>
             <div className="st4-preview">
-              <TrendCardV4 transactions={netWorthPreview()} wallets={WALLETS} kind="wealth" detail="From 3 wallets" />
+              <TrendCardV4 transactions={netWorthPreview()} wallets={WALLETS} kind="wealth" detail="From 3 accounts" />
             </div>
           </div>
           <div className="docs-group">

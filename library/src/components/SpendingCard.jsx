@@ -576,6 +576,17 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     if (drill && (!parentNames.split("\0").includes(drill) || selected === "all" || (drilled?.slices.length ?? 0) < 2)) {setDrill(null);}
   }, [drill, parentNames, selected]);
 
+  // A category chosen outside the chart (filter dropdown) opens the same sub-breakdown a slice click does.
+  useEffect(() => {
+    if (!landscape || !selected || selected === "all" || selected === drill || showFlow || incomeOpen) {return;}
+    if (!parentNames.split("\0").includes(selected)) {return;}
+    if (subcategoryBreakdown(transactions, categories, selected, today, startDay).slices.length < 2) {return;}
+    setDrill(selected);
+    setPinned(null);
+    setHover(null);
+    setPage(0);
+  }, [selected]);
+
   const categoryPick = selected && selected !== "all" ? selected : null;
   const chartPicked = Boolean(pinned || drill || incomeOpen || expenseOn || categoryPick || selectedSub);
   const resetState = useResetPresence(chartPicked);
@@ -857,7 +868,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                       {saved < 0 ? "Deficit" : "Surplus"}
                     </span>
                   </>
-                ) : showGap && !compact ? shareCaption : (cashflow || incomeOpen ? "Total income" : "Total expense")}
+                ) : showGap && !compact ? shareCaption : (cashflow || incomeOpen ? "Total income" : "Total spending")}
               </span>
             </p>
             </div>
@@ -881,7 +892,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                       <span className="tx-mark" style={{ "--tx": "#FFFFFF" }} dangerouslySetInnerHTML={{ __html: categoryMark("unknown", "Unknown", "#FFFFFF", `${uid}-empty`) }} />
                       <span className="tx-copy">
                         <span className="tx-title">
-                          <span className="tx-name">There's no transaction yet</span>
+                          <span className="tx-name">No transactions this month</span>
                         </span>
                       </span>
                     </div>
@@ -994,7 +1005,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
               </p>
             </>
           ) : (
-            <p>No expenses yet</p>
+            <p>No spending this month</p>
           )}
         </footer>}
       </div>

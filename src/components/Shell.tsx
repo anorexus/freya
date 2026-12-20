@@ -15,6 +15,9 @@ const Button = LibraryButton as (props: {
 }) => ReturnType<typeof LibraryButton>;
 import { IconClock, IconDashboard, IconList, IconSearch, IconTrend } from "./Icons";
 
+// Global "/" hotkey is off. Set true to restore (also in library/src/components/Sidebar.jsx).
+const SHORTCUTS_ENABLED = false;
+
 const NAV: Array<{ id: AppView; label: string; icon: ReactNode }> = [
   { id: "dashboard", label: "Dashboard", icon: <IconDashboard /> },
   { id: "transactions", label: "Transactions", icon: <IconList /> },
@@ -26,7 +29,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {return;}
+      if (!SHORTCUTS_ENABLED || event.key !== "/" ||event.metaKey || event.ctrlKey || event.altKey) {return;}
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {return;}
       event.preventDefault();
@@ -89,7 +92,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </Button>
           ) : (
             <Button variant="primary" className="fy-sidebar-action" onClick={ledger.signIn} disabled={ledger.busy}>
-              Login with Google
+              Sign in with Google
             </Button>
           )}
           {ledger.session && !ledger.sheet ? (

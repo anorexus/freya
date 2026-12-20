@@ -22,8 +22,9 @@ import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
-import { plannerCash } from "./Planner.jsx";
+import { kindLabel, planLogo, plannerCash } from "./Planner.jsx";
 import { SafeToSpendCard } from "./SafeToSpendCard.jsx";
+import { BudgetCard } from "./BudgetCard.jsx";
 import { Notification } from "./Notification.jsx";
 import { Profile, guestUserMark } from "./Profile.jsx";
 import { TransactionListCard } from "./TransactionListCard.jsx";
@@ -69,7 +70,7 @@ function formatRange(start, end) {
 }
 
 const SAMPLE_NOTICE = {
-  title: "Row 14 excluded.",
+  title: "Row 14 skipped.",
   detail: "Invalid amount. Fix it in the sheet, then sync. Logging stays available.",
 };
 
@@ -113,8 +114,11 @@ export function upcomingPlans(plans, now) {
     .slice(0, 3)
     .map(({ plan, due }) => ({
       id: plan.id,
-      name: plan.name,
-      category_l1: plan.category,
+      name: kindLabel(plan),
+      title: plan.name,
+      logo: planLogo(plan),
+      stamp: planWhen(plan),
+      category_l1: plan.category || plan.name,
       beneficiary: "",
       wallet_id: plan.walletId || "",
       type: "EXPENSE",
@@ -136,6 +140,7 @@ export function Dashboard({
   onSeeMore,
   onSave,
   onDelete,
+  onInstallment,
   addDisabled = false,
   loggedIn = false,
   onLogIn,
@@ -237,6 +242,7 @@ export function Dashboard({
     return () => window.removeEventListener("freya-tab-root", onRoot);
   }, []);
   const profileShown = profileOpen || profileDir === "back";
+  const cash = plannerCash(plans, categories, beneficiaries, visible, startDay, today);
   return (
     <div className="dash-stage" data-dir={profileDir || undefined}>
     <main className="dash is-dashboard">
@@ -276,7 +282,7 @@ export function Dashboard({
           {loggedIn ? (
             <Button className="dash-add" variant="primary" icon={buttonIcons.addOutline} disabled={addDisabled} onClick={() => { setEditDraft(null); setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
           ) : (
-            <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
+            <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Sign in with Google</Button>
           )}
           <WalletDropdown className="dash-wallets-bar" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>
@@ -305,11 +311,12 @@ export function Dashboard({
             <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} monthEnd={monthEnd} />
             <SafeToSpendCard
               wallets={visibleWallets}
-              cash={plannerCash(plans, categories, beneficiaries, visible, startDay, today)}
+              cash={cash}
               today={today}
               periodStartDay={startDay}
               monthEnd={monthEnd}
             />
+            <BudgetCard budgetFigures={cash.budgetFigures} categories={categories} onSeeMore={onPlanner} />
           </div>
           <CashflowCard transactions={visible} today={today} includeTransfers={walletId !== "all"} startDay={startDay} />
           <ExpenseCard transactions={visible} categories={categories} today={today} startDay={startDay} />
@@ -319,7 +326,7 @@ export function Dashboard({
           <TrendCardV4 transactions={visible} today={now} focus={today} />
         </section>
         <section className="dash-span" aria-label="Calendar">
-          <CalendarCard upcoming={upcomingPlans(plans, now)} categories={categories} wallets={wallets} transactions={visible} today={now} focus={today} onToday={() => chooseMonth(Math.min(0, months.max))} onSeeMore={onPlanner} onOpenUpcoming={(row) => setPlanDetail(plans.find((plan) => plan.id === row.id) ?? null)} />
+          <CalendarCard plans={plans} upcoming={upcomingPlans(plans, now)} categories={categories} wallets={wallets} transactions={visible} today={now} focus={today} onToday={() => chooseMonth(Math.min(0, months.max))} onSeeMore={onPlanner} onOpenUpcoming={(row) => setPlanDetail(plans.find((plan) => plan.id === row.id) ?? null)} />
         </section>
         <section className="dash-grid is-trends" aria-label="Trends">
           <CashflowCardV2 transactions={visible} today={now} focus={today} />
@@ -355,6 +362,10 @@ export function Dashboard({
           setDetail(null);
           setLogOpen(true);
         }}
+        onInstallment={onInstallment ? async (row, months) => {
+          await onInstallment(row, months);
+          setToast("Converted !");
+        } : undefined}
       />
       {/* Edit and delete live in the planner; both hand off there. */}
       <TransactionDetails
@@ -428,7 +439,8 @@ export function transactionMonthSpan(transactions, now, startDay = 25) {
 }
 
 export function monthOffsetFor(transactions, now, startDay = 25) {
-  return transactionMonthSpan(transactions, now, startDay).max;
+  // Future-dated rows (installments) must not move the opening view past the current month.
+  return Math.min(transactionMonthSpan(transactions, now, startDay).max, 0);
 }
 
 const spanCheck = transactionMonthSpan(

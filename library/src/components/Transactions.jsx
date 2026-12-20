@@ -94,6 +94,39 @@ function SortDropdown({ value, onChange }) {
   );
 }
 
+function rowPeople(row) {
+  return String(row.beneficiary || "").split(",").map((name) => name.trim()).filter(Boolean);
+}
+
+function BeneficiaryDropdown({ names, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  useDismiss(open, rootRef, () => setOpen(false));
+
+  function choose(next) {
+    onChange(next);
+    setOpen(false);
+  }
+
+  return (
+    <div className="fy-drop tx-filter" ref={rootRef}>
+      <Button variant="dropdown" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen((current) => !current)}>
+        {value === "all" ? "Beneficiary" : value}
+      </Button>
+      <DropMenu open={open} className="tx-filter-menu">
+        <li>
+          <button type="button" role="option" aria-selected={value === "all"} onClick={() => choose("all")}>All beneficiaries</button>
+        </li>
+        {names.map((name) => (
+          <li key={name}>
+            <button type="button" role="option" aria-selected={name === value} onClick={() => choose(name)}>{name}</button>
+          </li>
+        ))}
+      </DropMenu>
+    </div>
+  );
+}
+
 function listedRows(rows, walletId) {
   return walletId === "all" ? rows.filter((row) => row.type !== "TRANSFER") : rows;
 }
@@ -189,12 +222,14 @@ export function Transactions({
   syncDisabled = false,
   onSave,
   onDelete,
+  onInstallment,
   addDisabled = false,
   loggedIn = false,
   onLogIn,
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
   initialWallet = "all",
+  initialFilter = /** @type {{ category: string, person: string } | null} */ (null),
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -229,9 +264,10 @@ export function Transactions({
   useEffect(() => {
     setWalletId(initialWallet);
   }, [initialWallet]);
-  const [categoryId, setCategoryId] = useState("all");
+  const [categoryId, setCategoryId] = useState(initialFilter?.category || "all");
   const [subId, setSubId] = useState(null);
-  const [sort, setSort] = useState("newest");
+  const [sort, setSort] = useState(initialFilter ? "highest" : "newest");
+  const [person, setPerson] = useState(initialFilter?.person || "all");
   const now = new Date();
   const startDay = monthStartDay();
   const transactions = useMemo(
@@ -263,7 +299,9 @@ export function Transactions({
   const canFilter = transactions.some((row) => row.wallet_id);
   const inWallet = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
   const inCategory = rowsInCategory(inWallet, categoryId, subId);
-  const matched = needle ? inCategory.filter((row) => matches(row, needle)) : inCategory;
+  const monthPeople = [...new Set(monthRows.flatMap(rowPeople))].sort();
+  const inPerson = person === "all" ? inCategory : inCategory.filter((row) => rowPeople(row).includes(person));
+  const matched = needle ? inPerson.filter((row) => matches(row, needle)) : inPerson;
   const visible = listedRows(matched, walletId);
 
   return (
@@ -285,7 +323,7 @@ export function Transactions({
           {loggedIn ? (
             <Button className="dash-add" variant="primary" icon={buttonIcons.addOutline} disabled={addDisabled} onClick={() => { setEditDraft(null); setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
           ) : (
-            <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
+            <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Sign in with Google</Button>
           )}
         </div>
       </header>
@@ -296,7 +334,7 @@ export function Transactions({
             <input
               type="search"
               value={query}
-              placeholder="Search transaction"
+              placeholder="Search transactions"
               aria-label="Search transactions"
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -336,6 +374,9 @@ export function Transactions({
               }}
             />
             <WalletDropdown className="tx-filter" wallets={filterWallets} value={walletId} onChange={setWalletId} emptyLabel="Accounts" />
+            {monthPeople.length || person !== "all" ? (
+              <BeneficiaryDropdown names={person === "all" || monthPeople.includes(person) ? monthPeople : [person, ...monthPeople]} value={person} onChange={setPerson} />
+            ) : null}
           </div>
         </div>
         <div className="tx-mainscroll">
@@ -397,6 +438,10 @@ export function Transactions({
           setDetail(null);
           setLogOpen(true);
         }}
+        onInstallment={onInstallment ? async (row, months) => {
+          await onInstallment(row, months);
+          setToast("Converted !");
+        } : undefined}
       />
       {toast ? <ActionToast onDone={() => setToast(null)}>{toast}</ActionToast> : null}
     </main>

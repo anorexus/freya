@@ -11,14 +11,15 @@ if (spendShare(5_000_000, 13_500_000) !== 5_000_000 / 18_500_000 || spendShare(0
   throw new Error("monthly plan split uses spendable over the two amounts");
 }
 
-export function MonthlyPlanCard({ spendable = 0, planned = 0 }) {
+/** `total` is the sum of every plan; the bar still splits spendable from what is reserved. */
+export function MonthlyPlanCard({ spendable = 0, planned = 0, total }) {
   const share = spendShare(spendable, planned);
   return (
     <section className="mpc" aria-label="Monthly plan">
       <div className="mpc-amount">
         <div className="mpc-balance">
           <p className="mpc-label">Monthly plan</p>
-          <p className="mpc-total">{formatRupiah(spendable + planned)}</p>
+          <p className="mpc-total">{formatRupiah(total ?? spendable + planned)}</p>
         </div>
         <div className="mpc-timeline">
           <div className="mpc-track" aria-hidden="true">
@@ -28,7 +29,7 @@ export function MonthlyPlanCard({ spendable = 0, planned = 0 }) {
           </div>
           <div className="mpc-legend">
             <span>Income</span>
-            <span>Planned payment</span>
+            <span>Planned</span>
           </div>
         </div>
       </div>

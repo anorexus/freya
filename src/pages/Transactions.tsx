@@ -1,10 +1,10 @@
 import { formatSynced } from "../domain/money";
 import { useLedger } from "../state/LedgerContext";
 import { Transactions as LibraryTransactions } from "../../library/src/components/Transactions.jsx";
-import { saveOrPreview, toLibraryRow, walletsFrom } from './Dashboard';
-import type { LibraryDraft } from './Dashboard';
+import { installmentInputs, saveOrPreview, toLibraryRow, walletsFrom } from './Dashboard';
+import type { InstallmentMonth, LibraryDraft, LibraryRow, TxFilter } from './Dashboard';
 
-export function Transactions({ onMenu = () => {}, initialWallet = "all" }: { onMenu?: () => void; initialWallet?: string }) {
+export function Transactions({ onMenu = () => {}, initialWallet = "all", initialFilter = null }: { onMenu?: () => void; initialWallet?: string; initialFilter?: TxFilter | null }) {
   const ledger = useLedger();
 
   return (
@@ -17,12 +17,14 @@ export function Transactions({ onMenu = () => {}, initialWallet = "all" }: { onM
       syncDisabled={ledger.busy}
       onSave={(draft: LibraryDraft) => saveOrPreview(ledger.gate, ledger.addTransaction, draft, ledger.updateTransaction)}
       onDelete={ledger.deleteTransaction}
+      onInstallment={(row: LibraryRow, months: Array<InstallmentMonth>) => ledger.convertTransaction(row.transaction_id, installmentInputs(row, months))}
       addDisabled={!ledger.schema.ok || ledger.busy}
       loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
       onLogIn={ledger.signIn}
       categories={ledger.categories}
       beneficiaries={ledger.beneficiaries}
       initialWallet={initialWallet}
+      initialFilter={initialFilter}
     />
   );
 }

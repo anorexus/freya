@@ -38,13 +38,18 @@
   gap: 4px;
 }
 
-.plan-filters .fy-btn {
+.plan-filters .fy-drop {
   flex: 1;
+  min-width: 0;
 }
 
-/* The planner stays still: cards, rows, bars, and buttons do not animate here. */
+.plan-filters .fy-btn {
+  width: 100%;
+}
+
+/* The planner stays still: cards, rows, bars, and buttons do not animate here. The calendar well eases open. */
 .is-planner,
-.is-planner * {
+.is-planner *:not(.cal-well, .fy-wallet-menu) {
   transition: none !important;
   animation: none !important;
 }

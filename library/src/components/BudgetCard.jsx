@@ -1,0 +1,87 @@
+import { useId, useState } from "react";
+import { arrowRight } from "../assets/iconography/index.js";
+import { formatCompactRupiah } from "../trend.js";
+import { formatRupiah } from "../money.js";
+import { Button, buttonIcons } from "./Button.jsx";
+import { CopyAmount } from "./CopyAmount.jsx";
+import { ProgressBar } from "./ProgressBar.jsx";
+import { categoryMark, categoryPaint } from "./TransactionListCard.jsx";
+import "./BudgetCard.css";
+
+/** One row per category. A parent budget wins; a category with only subcategory budgets sums them (keys hold a NUL). */
+export function budgetRows(figures, categories) {
+  const parents = new Map();
+  const subs = new Map();
+  for (const [key, figure] of figures ?? []) {
+    if (!(figure.limit > 0)) {continue;}
+    const [name] = key.split("\0");
+    if (key.includes("\0")) {
+      const sum = subs.get(name) ?? { spent: 0, limit: 0 };
+      subs.set(name, { spent: sum.spent + figure.spent, limit: sum.limit + figure.limit });
+    } else {parents.set(name, figure);}
+  }
+  const rows = [];
+  for (const [name, { spent, limit }] of new Map([...subs, ...parents])) {
+    const left = Math.max(0, limit - spent);
+    rows.push({ name, limit, left, share: (left / limit) * 100, ...categoryPaint(name, categories, "EXPENSE") });
+  }
+  return rows.sort((a, b) => a.share - b.share);
+}
+
+const sample = budgetRows(new Map([["Food", { spent: 25, limit: 100 }], ["Food\0Tea", { spent: 1, limit: 2 }], ["Gas\0Toll", { spent: 5, limit: 10 }]]), []);
+if (sample.length !== 2 || sample.find((row) => row.name === "Food").left !== 75 || sample.find((row) => row.name === "Gas").limit !== 10) {
+  throw new Error("budget rows: parent wins, subcategory-only budgets sum");
+}
+
+function level(share) {
+  if (share >= 50) {return "positive";}
+  return share >= 20 ? "warning" : "negative";
+}
+
+/** What is left of this month's category budgets. */
+export function BudgetCard({ budgetFigures, categories = [], onSeeMore }) {
+  const [open, setOpen] = useState(false);
+  const uid = useId().replaceAll(":", "");
+  const rows = budgetRows(budgetFigures, categories);
+  const limit = rows.reduce((sum, row) => sum + row.limit, 0);
+  const left = rows.reduce((sum, row) => sum + row.left, 0);
+  const share = limit > 0 ? (left / limit) * 100 : 0;
+
+  return (
+    <article className="bgt">
+      <header className="bgt-head">
+        <h2>Budget</h2>
+        {onSeeMore ? <Button variant="nude" rightIcon={arrowRight} onClick={onSeeMore}>See more</Button> : null}
+      </header>
+      <div className="bgt-well">
+        <div className="bgt-amount">
+          <p className="bgt-label">Overall budget</p>
+          <p className="bgt-value"><CopyAmount odometer>{formatRupiah(limit)}</CopyAmount></p>
+        </div>
+        <div className="bgt-meta">
+          <span>Remaining <b>{formatRupiah(left)}</b><i aria-hidden="true" /><b>{share.toFixed(1)}%</b></span>
+        </div>
+        <div className="bgt-track" role="img" aria-label={`${share.toFixed(0)} percent of budget left`}>
+          <ProgressBar level={level(share)} value={share} />
+        </div>
+        <div className={`bgt-fold${open ? " is-open" : ""}`} inert={!open}>
+          <ul className="bgt-rows">
+            {rows.map((row) => (
+              <li key={row.name}>
+                <span className="bgt-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: categoryMark(row.icon, row.name, row.color, `${uid}-${row.name.replaceAll(/\W/g, "")}`) }} />
+                <span className="bgt-name">{row.name}<i aria-hidden="true" />{row.share.toFixed(1)}% left</span>
+                <b>{formatCompactRupiah(row.left)}</b>
+                <div className="bgt-row-track"><ProgressBar level={level(row.share)} value={row.share} /></div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="bgt-indicators">
+        <Button variant="nude" className="bgt-more" rightIcon={open ? buttonIcons.arrowUp : buttonIcons.arrowDown} aria-expanded={open} onClick={() => setOpen((on) => !on)}>
+          {open ? "See less" : "See more"}
+        </Button>
+      </div>
+    </article>
+  );
+}

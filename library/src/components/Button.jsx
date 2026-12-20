@@ -13,6 +13,7 @@ import {
   all as allIcon,
   close as closeBasicIcon,
   deleteBasic as deleteIcon,
+  check as checkIcon,
   edit as editIcon,
   menu as menuIcon,
   expenseBasic as expenseIcon,
@@ -78,10 +79,10 @@ export function ProcessingButton({ className, children = "Processing your transa
   );
 }
 
-export const Button = forwardRef(function Button({ variant = "secondary", icon, iconOnly = false, className, children, ...props }, ref) {
+export const Button = forwardRef(function Button({ variant = "secondary", icon, rightIcon, iconOnly = false, className, children, ...props }, ref) {
   const iconRight = variant === "dropdown";
   const iconLeft = Boolean(icon) && !iconOnly && !iconRight;
-  const textOnly = !iconLeft && !iconRight && !iconOnly;
+  const textOnly = !iconLeft && !iconRight && !iconOnly && !rightIcon;
   const classes = [
     "fy-btn",
     `is-${variant}`,
@@ -96,6 +97,7 @@ export const Button = forwardRef(function Button({ variant = "secondary", icon, 
       {(iconLeft || iconOnly) && icon ? <Glyph svg={icon} /> : null}
       {variant === "dropdown" ? <span className="fy-btn-label">{children}</span> : children}
       {variant === "dropdown" ? <Glyph svg={arrowDown} /> : null}
+      {rightIcon && !iconOnly ? <Glyph svg={rightIcon} /> : null}
     </button>
   );
 });
@@ -244,6 +246,7 @@ export const buttonIcons = {
   close: closeBasicIcon,
   closeBasic: closeBasicIcon,
   delete: deleteIcon,
+  check: checkIcon,
   edit: editIcon,
   expense: expenseIcon,
   income: incomeIcon,
