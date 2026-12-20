@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Safe to spend rows (0.1.34)
+
+- Hide zero-amount rows in the safe-to-spend card, and always show the share next to each name.
+
 ## 2026-12-20 — Simulation reset (0.1.33)
 
 - Add a reset for the simulation ledger and its plans, and keep an empty plan list instead of reseeding it.

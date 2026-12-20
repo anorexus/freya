@@ -26,7 +26,7 @@ function percent(part, whole) {
 function Row({ name, share, amount, free = false, total = false }) {
   return (
     <li className={`${free ? "is-free " : ""}${total ? "is-total" : ""}`}>
-      <span className="sts-name">{name}{share > 0 ? <><i className="sts-dot" aria-hidden="true" /><em>{share}%</em></> : null}</span>
+      <span className="sts-name">{name}<i className="sts-dot" aria-hidden="true" /><em>{share}%</em></span>
       <b>{formatRupiah(amount)}</b>
     </li>
   );
@@ -89,7 +89,7 @@ export function SafeToSpendCard({
             <ul className="sts-rows">
               <Row free name={byLiquidity ? "Cash available" : "Income"} share={percent(base, base)} amount={base} />
               {byLiquidity ? null : <Row name="Expense" share={percent(spent, base)} amount={spent} />}
-              {rows.map(([name, amount]) => (
+              {rows.filter(([, amount]) => amount > 0).map(([name, amount]) => (
                 <Row key={name} name={name} share={percent(amount, base)} amount={amount} />
               ))}
               <Row free total name="Safe to spend" share={percent(free, base)} amount={free} />
