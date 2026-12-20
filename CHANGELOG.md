@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-21 — Insights page and trend outlook (0.1.38)
+
+- Add an Insights page opened from the safe to spend card, and slide the Afford and Insights pages over the dashboard.
+- Extend the trend card with a forward outlook, built from plans and recent spending.
+- On phones, move cashflow and spending to Analytics. Desktop Dashboard tab opens the Dashboard itself.
+- Tidy the budget, plan, account, and profile cards.
+
 ## 2026-12-20 — Card debt in safe to spend (0.1.37)
 
 - Subtract credit card debt from safe to spend, on the card and the afford page.

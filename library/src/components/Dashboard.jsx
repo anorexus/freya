@@ -26,6 +26,7 @@ import { kindLabel, planAllocation, planLogo, plannerCash } from "./Planner.jsx"
 import { PlanComposer } from "./PlanComposer.jsx";
 import { PlanPayCard, paidWith } from "./PlanPayCard.jsx";
 import { AffordPage } from "./AffordPage.jsx";
+import { InsightsPage } from "./InsightsPage.jsx";
 import { SafeToSpendCard } from "./SafeToSpendCard.jsx";
 import { BudgetCard } from "./BudgetCard.jsx";
 import { Notification } from "./Notification.jsx";
@@ -165,7 +166,10 @@ export function Dashboard({
 }) {
   const [planEdit, setPlanEdit] = useState(null);
   const [planNew, setPlanNew] = useState(false);
-  const [affording, setAffording] = useState(false);
+  // "Can I afford?" and Insights slide over the dashboard like Profile does.
+  const [sub, setSub] = useState("");
+  const [subDir, setSubDir] = useState("");
+  const subTimer = useRef(0);
   const [planFormKey, setPlanFormKey] = useState(0);
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -246,6 +250,20 @@ export function Dashboard({
       }, 450);
     }
   }
+  function showSub(next) {
+    window.clearTimeout(subTimer.current);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSub(next);
+      setSubDir("");
+      return;
+    }
+    if (next) {setSub(next);}
+    setSubDir(next ? "forward" : "back");
+    subTimer.current = window.setTimeout(() => {
+      setSub(next);
+      setSubDir("");
+    }, 450);
+  }
   const profileLive = useRef(false);
   profileLive.current = profileOpen || profileDir === "forward" || profileDir === "back";
   const showProfileRef = useRef(showProfile);
@@ -266,19 +284,28 @@ export function Dashboard({
   const liveWallets = liveBalances ? listed.map((wallet) => ({ ...wallet, balance: liveBalances.get(wallet.id) ?? 0 })) : listed;
   const liveCash = monthOffset === 0 ? cash : plannerCash(plans, categories, beneficiaries, visible, startDay, liveToday);
   return (
-    <div className="dash-stage" data-dir={profileDir || undefined}>
-    {affording ? (
+    <div className="dash-stage" data-dir={profileDir || undefined} data-sub={subDir || undefined}>
+    {sub === "afford" ? (
       <AffordPage
         cash={liveCash}
         wallets={liveWallets}
-        onBack={() => setAffording(false)}
+        onBack={() => showSub("")}
         onAddToPlan={onSavePlan ? ({ name, amount, walletId }) => {
           setPlanEdit({ id: "", kind: "once", name, amount, category: "", categoryL2: "", personId: "", frequency: "", every: "", date: new Date().toISOString().slice(0, 10), walletId, paidMonth: "", transactionId: "", rowNumber: 0 });
           setPlanFormKey((key) => key + 1);
         } : undefined}
       />
     ) : null}
-    <main className="dash is-dashboard" style={affording ? { display: "none" } : undefined}>
+    {sub === "insights" ? (
+      // Health reads all time and every wallet, so it ignores the wallet filter.
+      <InsightsPage
+        wallets={liveBalances ? wallets.map((wallet) => ({ ...wallet, balance: liveBalances.get(wallet.id) ?? 0 })) : wallets}
+        transactions={transactions}
+        startDay={startDay}
+        onBack={() => showSub("")}
+      />
+    ) : null}
+    <main className="dash is-dashboard" style={sub && !subDir ? { display: "none" } : undefined}>
       <header className="dash-bar">
         <button type="button" className="dash-title" onClick={onMenu}>
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(dashboardIcon, iconUid) }} />
@@ -347,7 +374,8 @@ export function Dashboard({
               cash={liveCash}
               today={liveToday}
               periodStartDay={startDay}
-              onAfford={() => setAffording(true)}
+              onAfford={() => showSub("afford")}
+              onInsight={() => showSub("insights")}
             />
           </div>
           <CashflowCard transactions={visible} today={today} includeTransfers={walletId !== "all"} startDay={startDay} />

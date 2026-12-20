@@ -23,7 +23,7 @@
   display: flex;
   align-items: center;
   height: 48px;
-  padding: 4px 16px;
+  padding: 4px 4px 4px 16px;
 }
 
 @media (width < 1024px) {
@@ -171,19 +171,29 @@
   align-items: center;
   gap: 4px 12px;
   color: var(--typography-title);
-  font-family: var(--type-body-s-family);
-  font-size: var(--type-body-s-size);
-  line-height: var(--type-body-s-medium-line);
+  font-family: var(--type-body-m-family);
+  font-weight: var(--type-body-m-weight);
+  font-size: var(--type-body-m-size);
+  line-height: var(--type-body-m-line);
+  letter-spacing: var(--type-body-m-tracking);
 }
 
 .bgt-name {
   color: var(--typography-tertiary);
 }
 
-.bgt-rows b {
-  font-family: var(--type-numeric-s-family);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+/* Same type as the spending chart's legend rows. */
+.bgt-rows b,
+.bgt-share {
+  font-family: var(--type-numeric-m-family);
+  font-weight: var(--type-numeric-m-weight);
+  font-size: var(--type-numeric-m-size);
+  line-height: var(--type-numeric-m-line);
+  letter-spacing: var(--type-numeric-m-tracking);
+}
+
+.bgt-share {
+  color: var(--typography-body);
 }
 
 .bgt-mark {
@@ -238,6 +248,7 @@
 }
 
 .bgt.is-wide .bgt-fold {
+  align-self: start;
   margin-top: 0;
 }
 
