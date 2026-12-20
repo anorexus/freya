@@ -9,6 +9,7 @@ import { netSpend } from "../expense.js";
 import { formatRupiah } from "../money.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { Button, buttonIcons } from "./Button.jsx";
+import { InstallmentCard } from "./InstallmentCard.jsx";
 import { categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import "./AddTransactionCardV2.css";
 
@@ -64,9 +65,9 @@ function slideCommit(dx, max) {
 }
 
 function slideAgainHint(mobile) {
-  return mobile ? "Tap twice to cancel" : "Click twice to cancel";
+  return mobile ? "Tap twice to keep it" : "Click twice to keep it";
 }
-if (slideAgainHint(true) !== "Tap twice to cancel" || slideAgainHint(false) !== "Click twice to cancel") {
+if (slideAgainHint(true) !== "Tap twice to keep it" || slideAgainHint(false) !== "Click twice to keep it") {
   throw new Error("second hint follows the viewport");
 }
 if (slideCommit(74, 100) || !slideCommit(75, 100) || slideCommit(10, 0)) {
@@ -82,6 +83,63 @@ function peopleNames(value) {
     .split(",")
     .map((name) => name.trim())
     .filter((name) => name && name.toLowerCase() !== "self");
+}
+
+// Swipe-down-to-dismiss for bottom sheets under 1024px; shared by the details card and the calendar day sheet.
+export function startSheetDrag(event, onClose) {
+  if (event.button) {return;}
+  if (!window.matchMedia("(width < 1024px)").matches) {return;}
+  if (event.target.closest("input, textarea, select, button")) {return;}
+  const card = event.currentTarget;
+  const scroller = event.target.closest(".at2-well, .at2-shell");
+  if (scroller && scroller.scrollTop > 0) {return;}
+  const startY = event.clientY;
+  let dragging = false;
+  function finish(dismiss) {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", finishUp);
+    window.removeEventListener("pointercancel", finishUp);
+    if (!dragging) {return;}
+    if (dismiss) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.classList.add("is-drag-out");
+      card.style.animation = "none";
+      const dy = Number(/translateY\(([-\d.]+)px\)/.exec(card.style.transform)?.[1] || 0);
+      card.style.transition = reduce ? "opacity 0.2s ease-out" : "transform 0.2s ease-out, opacity 0.2s ease-out";
+      if (!reduce) {card.style.transform = `translateY(${Math.max(dy + 48, card.offsetHeight)}px)`;}
+      card.style.opacity = "0";
+      card.classList.remove("is-dragging");
+      onClose?.();
+      return;
+    }
+    card.style.animation = "none";
+    card.classList.remove("is-dragging");
+    card.style.transition = "transform 0.15s ease-out";
+    card.style.transform = "";
+  }
+  function finishUp(pointer) {
+    const height = card.getBoundingClientRect().height;
+    const dy = pointer.clientY - startY;
+    finish(dragging && height > 0 && dy >= height * 0.3);
+  }
+  function move(pointer) {
+    const dy = pointer.clientY - startY;
+    if (!dragging) {
+      if (dy < -4 || (scroller && scroller.scrollTop > 0)) {
+        finish(false);
+        return;
+      }
+      if (dy < 8) {return;}
+      dragging = true;
+      card.classList.add("is-dragging");
+      card.style.transition = "none";
+    }
+    pointer.preventDefault();
+    card.style.transform = `translateY(${dy}px)`;
+  }
+  window.addEventListener("pointermove", move, { passive: false });
+  window.addEventListener("pointerup", finishUp);
+  window.addEventListener("pointercancel", finishUp);
 }
 
 export function ActionToast({ children, onDone }) {
@@ -141,7 +199,7 @@ export function linesFor(row, transactions) {
   return lines.length ? lines : [row];
 }
 
-export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, when = "", whenLabel = "Date", facts = [] }) {
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   const trackRef = useRef(null);
@@ -151,6 +209,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const deletingRef = useRef(false);
   const deletingId = useRef("");
   const [deleting, setDeleting] = useState(false);
+  const [converting, setConverting] = useState(false);
   onCloseRef.current = onClose;
   const held = useRef(row);
   if (row) {held.current = row;}
@@ -228,6 +287,8 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const people = peopleNames(view.beneficiary);
   const total = shownTotal(view, receipt);
   const skus = receipt.length > 1 ? receipt : [];
+  // Only a card purchase that is not already an installment can be converted.
+  const canInstall = Boolean(onInstallment) && type === "EXPENSE" && String(account?.assetClass ?? "").toLowerCase().includes("credit") && !String(view.note || "").startsWith("Installment ");
 
   const again = slideAgainHint(window.matchMedia("(width < 1024px)").matches);
   const hint = phase === 0 ? "Slide to delete" : again;
@@ -267,61 +328,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
         aria-modal={preview ? undefined : "true"}
         aria-labelledby={titleId}
         onMouseDown={(event) => event.stopPropagation()}
-        onPointerDown={preview ? undefined : (event) => {
-          if (event.button || deletingRef.current) {return;}
-          if (!window.matchMedia("(width < 1024px)").matches) {return;}
-          if (event.target.closest("input, textarea, select, button")) {return;}
-          const card = event.currentTarget;
-          const scroller = event.target.closest(".at2-well, .at2-shell");
-          if (scroller && scroller.scrollTop > 0) {return;}
-          const startY = event.clientY;
-          let dragging = false;
-          function finish(dismiss) {
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", finishUp);
-            window.removeEventListener("pointercancel", finishUp);
-            if (!dragging) {return;}
-            if (dismiss) {
-              const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-              card.classList.add("is-drag-out");
-              card.style.animation = "none";
-              const dy = Number(/translateY\(([-\d.]+)px\)/.exec(card.style.transform)?.[1] || 0);
-              card.style.transition = reduce ? "opacity 0.2s ease-out" : "transform 0.2s ease-out, opacity 0.2s ease-out";
-              if (!reduce) {card.style.transform = `translateY(${Math.max(dy + 48, card.offsetHeight)}px)`;}
-              card.style.opacity = "0";
-              card.classList.remove("is-dragging");
-              onCloseRef.current?.();
-              return;
-            }
-            card.style.animation = "none";
-            card.classList.remove("is-dragging");
-            card.style.transition = "transform 0.15s ease-out";
-            card.style.transform = "";
-          }
-          function finishUp(pointer) {
-            const height = card.getBoundingClientRect().height;
-            const dy = pointer.clientY - startY;
-            finish(dragging && height > 0 && dy >= height * 0.3);
-          }
-          function move(pointer) {
-            const dy = pointer.clientY - startY;
-            if (!dragging) {
-              if (dy < -4 || (scroller && scroller.scrollTop > 0)) {
-                finish(false);
-                return;
-              }
-              if (dy < 8) {return;}
-              dragging = true;
-              card.classList.add("is-dragging");
-              card.style.transition = "none";
-            }
-            pointer.preventDefault();
-            card.style.transform = `translateY(${dy}px)`;
-          }
-          window.addEventListener("pointermove", move, { passive: false });
-          window.addEventListener("pointerup", finishUp);
-          window.addEventListener("pointercancel", finishUp);
-        }}
+        onPointerDown={preview ? undefined : (event) => { if (!deletingRef.current) {startSheetDrag(event, () => onCloseRef.current?.());} }}
       >
         <header className="at2-nav at2-detail-nav">
           <h2 id={titleId}>{heading}</h2>
@@ -332,8 +339,8 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
           <div className="at2-amount is-details">
             <span
               className="at2-swatch at2-cat is-lg"
-              style={{ "--swatch": paint.color }}
-              dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, categoryName, paint.color, titleId) }}
+              style={{ "--swatch": logo ? "var(--typography-body)" : paint.color }}
+              dangerouslySetInnerHTML={{ __html: logo ? scopeSvg(logo, titleId) : categoryMark(paint.icon, categoryName, paint.color, titleId) }}
             />
             <label className="is-filled">{formatRupiah(total)}</label>
             <span className="at2-amount-name">{categoryLabel}</span>
@@ -387,6 +394,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 <span className="at2-value">{fact.value}</span>
               </div>
             ))}
+            {hideDate ? null : (
             <div className="at2-row">
               <span>{whenLabel}</span>
               <span className="at2-value">
@@ -394,6 +402,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 {when || formatDate(view.date)}
               </span>
             </div>
+            )}
             {hideTime ? null : (
             <div className="at2-row">
               <span>Time</span>
@@ -429,7 +438,22 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 ))}
               </>
             ) : null}
+            {canInstall ? (
+              <Button variant="secondary" onClick={() => setConverting(true)}>Convert to installment</Button>
+            ) : null}
           </div>
+          {converting ? (
+            <InstallmentCard
+              row={view}
+              lines={receipt}
+              onClose={() => setConverting(false)}
+              onConfirm={async ({ months }) => {
+                await onInstallment(view, months);
+                setConverting(false);
+                onClose?.();
+              }}
+            />
+          ) : null}
           <div className="at2-detail-dock">
           {onDone ? (
             <div className="at2-footer">
@@ -528,14 +552,22 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 <span className={lineClass(0)} data-text="Slide to delete">Slide to delete</span>
                 <span className={lineClass(1)} data-text={again}>{again}</span>
               </p>
-              <Button variant="secondary" className="at2-detail-edit" icon={buttonIcons.edit} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={(event) => {
-                if (canceling.current) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  return;
-                }
-                onEdit?.();
-              }}>Edit</Button>
+              <div className="at2-detail-edit at2-detail-btns">
+                <Button variant="secondary" className="at2-detail-edit" icon={buttonIcons.edit} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={(event) => {
+                  if (canceling.current) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                  }
+                  onEdit?.();
+                }}>Edit</Button>
+                {onShowAll && (categoryName || people.length === 1) ? (
+                  <Button variant="secondary" className="at2-detail-edit" rightIcon={buttonIcons.arrowRight} aria-label="Show matching transactions" aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={() => onShowAll({ category: categoryName, person: people.length === 1 ? people[0] : "all" })}>Show all</Button>
+                ) : null}
+                {onTogglePaid ? (
+                  <Button variant="secondary" className={paid ? "at2-detail-edit at2-detail-paid" : "at2-detail-edit"} icon={buttonIcons.check} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={onTogglePaid}>{paid ? "Mark as unpaid" : "Mark as paid"}</Button>
+                ) : null}
+              </div>
             </div>
           </div>
           )}

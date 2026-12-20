@@ -15,8 +15,10 @@ const LibraryDashboard = RawDashboard as (props: {
   syncDisabled?: boolean;
   notice?: { title: string; detail: string } | null;
   onSeeMore?: () => void;
+  onShowAll?: (filter: TxFilter) => void;
   onSave?: (draft: LibraryDraft) => Promise<boolean> | boolean;
   onDelete?: (id: string) => void;
+  onInstallment?: (row: LibraryRow, months: Array<InstallmentMonth>) => Promise<void>;
   addDisabled?: boolean;
   loggedIn?: boolean;
   onLogIn?: () => void;
@@ -47,16 +49,18 @@ export type LibraryDraft = {
   rowNumber?: number;
 };
 
+export type TxFilter = { category: string; person: string };
+
 export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => void; onSeeMore?: () => void }) {
   const ledger = useLedger();
   const summary = issueSummary(ledger.issues);
   const notice = ledger.authError
-    ? { title: "Sync needs attention.", detail: ledger.authError }
+    ? { title: "Couldn't sync your ledger.", detail: ledger.authError }
     : summary
       ? { title: summary.title, detail: summary.detail }
       : ledger.schema.ok
         ? null
-        : { title: "Sheet needs repair.", detail: ledger.schema.message ?? "Headers need repair." };
+        : { title: "Can't add new rows.", detail: ledger.schema.message ?? "Fix the column headers in your Google Sheet." };
 
   return (
     <LibraryDashboard
@@ -70,6 +74,7 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
       onSeeMore={onSeeMore ?? (() => ledger.setView("transactions"))}
       onSave={(draft: LibraryDraft) => saveOrPreview(ledger.gate, ledger.addTransaction, draft, ledger.updateTransaction)}
       onDelete={ledger.deleteTransaction}
+      onInstallment={(row: LibraryRow, months: Array<InstallmentMonth>) => ledger.convertTransaction(row.transaction_id, installmentInputs(row, months))}
       addDisabled={!ledger.schema.ok || ledger.busy}
       loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
       onLogIn={ledger.signIn}
@@ -153,6 +158,21 @@ function walletName(id: string) {
   if (id === "cash") {return "Main Cash";}
   if (id === "card") {return "Credit card";}
   return id;
+}
+
+export type InstallmentMonth = { date: string; lines: Array<{ amount: number; name: string; categoryL1: string; categoryL2: string }> };
+export type LibraryRow = ReturnType<typeof toLibraryRow>;
+
+/** One receipt per month, each with its own id. The note links back to the purchase. */
+export function installmentInputs(row: LibraryRow, months: Array<InstallmentMonth>): Array<NewTransaction> {
+  return months.map((month, index) => ({
+    date: ledgerStamp(month.date, row.time),
+    type: "EXPENSE" as const,
+    notes: `Installment ${index + 1}/${months.length} · ${row.transaction_id}${row.note ? ` · ${row.note}` : ""}`,
+    walletId: row.wallet_id,
+    beneficiary: row.beneficiary,
+    lines: month.lines.map((line) => ({ amount: line.amount, categoryL1: line.categoryL1, categoryL2: line.categoryL2, itemName: line.name })),
+  }));
 }
 
 /** Simulation opens the add form. A new row is not written into the sample ledger. */

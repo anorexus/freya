@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — Budget and installment cards (0.1.32)
+
+- Add a budget card and an installment card, and show a biller on plans.
+- Plan timing reads in plain words ("Every day", "Every 5 Mar", ordinal days).
+- Refresh the ledger context, sheet and local ledgers, and the simulation ledger (wallet ids now match wallet names).
+- Tidy shared card and page components, add a UX copy audit, and add check, calendar, Google, and Grab icons.
+
 ## 2026-12-19 — Safe to spend and plan composer (0.1.31)
 
 - Add a safe-to-spend card and a plan composer, with plans kept in a new plans store.

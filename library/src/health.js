@@ -114,7 +114,7 @@ export function financialHealth({ transactions = [], wallets = [], startDay = PE
       level: coverLevel(months),
       kind: "months",
       amount: months,
-      detail: "Available liquidity divided by monthly expenses.",
+      detail: "Cash available divided by monthly spending.",
       target: "6 months",
       gap: expense > 0 ? fundGap : 0,
     },

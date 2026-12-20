@@ -58,7 +58,7 @@ export function dropTransaction(current: Array<StoredRow>, transactionId: string
 /** Replaces one line. Other lines that share the transaction id stay. */
 export function replaceTransactionRow(current: Array<StoredRow>, transactionId: string, index: number, next: StoredRow): Array<StoredRow> {
   const row = current[index];
-  if (!row || row.transaction_id !== transactionId) {throw new Error("That transaction is not on the sheet.");}
+  if (!row || row.transaction_id !== transactionId) {throw new Error("This transaction isn't in your ledger anymore. Sync and try again.");}
   const copy = current.slice();
   copy[index] = next;
   return copy;

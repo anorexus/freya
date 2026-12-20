@@ -163,7 +163,7 @@ function AccountMark({ id, icon }) {
   );
 }
 
-export function TransactionRow({ row, iconId, categories, wallets, onOpen, showBeneficiary = true, title, stamp, progress, logo, level = "positive" }) {
+export function TransactionRow({ row, iconId, categories, wallets, onOpen, showBeneficiary = true, title, stamp, progress, logo, level = "positive", spentOf }) {
   const kind = row.shownType ?? row.type;
   const paint = categoryPaint(row.category_l1, categories, kind);
   const color = paint.color;
@@ -214,9 +214,13 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
       <span className="tx-side">
         <span className="tx-figures">
           <span className={credit ? "tx-amount is-credit" : "tx-amount"}>
-            {credit ? formatSignedRupiah(row.spent ?? row.amount) : formatRupiah(row.spent ?? row.amount)}
+            {spentOf
+              ? formatRupiah(spentOf.limit)
+              : credit ? formatSignedRupiah(row.spent ?? row.amount) : formatRupiah(row.spent ?? row.amount)}
           </span>
-          {row.wallet_id ? (
+          {spentOf ? (
+            <span className={spentOf.spent >= spentOf.limit ? "tx-used is-negative" : "tx-used"}>Used • {formatRupiah(spentOf.spent)}</span>
+          ) : row.wallet_id ? (
             <span className="tx-account">
               <span className="tx-account-name">{accountName}</span>
               <AccountMark id={accountId} icon={accountIcon} />
@@ -267,7 +271,7 @@ export function TransactionListCard({ transactions, categories = CATEGORIES, wal
     return (
       <article className="tx-card">
         {rows.length === 0 ? (
-          <p className="tx-empty">No transactions for this search.</p>
+          <p className="tx-empty">No transactions match your search.</p>
         ) : (
           <>
             <header className="tx-day">
@@ -287,7 +291,7 @@ export function TransactionListCard({ transactions, categories = CATEGORIES, wal
   if (groups.length === 0) {
     return (
       <article className="tx-card">
-        <p className="tx-empty">No transactions for this search.</p>
+        <p className="tx-empty">No transactions match your search.</p>
       </article>
     );
   }

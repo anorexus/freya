@@ -1,4 +1,5 @@
 .cal-card {
+  position: relative;
   container-type: inline-size;
   display: flex;
   flex-direction: column;
@@ -420,3 +421,23 @@
 
 
 
+
+/* Day sheet reuses the details card (at2); only the desktop height differs. */
+@media (width >= 1024px) {
+  .at2.is-detail.is-day {
+    min-height: 0;
+  }
+}
+
+/* No dock here, so the shell needs no reserved footer. */
+.at2.is-detail.is-day .at2-shell {
+  padding-bottom: 34px;
+}
+
+
+/* Rows sit straight on the shell, like the upcoming list: no nested well. */
+.cal-day-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

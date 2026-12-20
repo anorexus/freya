@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import { draftFromPlan, planIssue, recordFromDraft } from "../../../src/data/plans.ts";
-import { scopeSvg, billerNetflix, billerGrokBuild, billerMyRepublic, billerApple, billerYoutube, billerClaude, billerPln } from "../assets/iconography/index.js";
+import { scopeSvg, billerNetflix, billerGrokBuild, billerMyRepublic, billerApple, billerYoutube, billerClaude, billerPln, billerGoogle, billerGrab } from "../assets/iconography/index.js";
 import { DistortionWave } from "distortion-waves";
 import { Button, buttonIcons } from "./Button.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
@@ -10,6 +10,8 @@ import { categoryMark } from "./TransactionListCard.jsx";
 import "./Odometer.css";
 import "./AddTransactionCardV2.css";
 import "./PlanComposer.css";
+
+const SAVING_ICON = `<svg class="at2-spin" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 
 const KINDS = [
   { id: "once", label: "One time" },
@@ -31,6 +33,8 @@ export const BILLERS = [
   { id: "YouTube", name: "YouTube", svg: billerYoutube },
   { id: "Claude", name: "Claude", svg: billerClaude },
   { id: "PLN", name: "PLN", svg: billerPln },
+  { id: "Google", name: "Google", svg: billerGoogle },
+  { id: "Grab", name: "Grab", svg: billerGrab },
 ];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const PEOPLE = [];
@@ -42,8 +46,8 @@ export function planFields(kind, frequency) {
     category: kind !== "allowance",
     beneficiary: kind === "allowance",
     frequency: timed,
-    weekday: timed && frequency === "weekly",
-    date: kind === "once" || (timed && (frequency === "monthly" || frequency === "annually")),
+    weekday: kind === "recurring" && frequency === "weekly",
+    date: kind === "once" || (kind === "recurring" && (frequency === "monthly" || frequency === "annually")),
   };
 }
 
@@ -99,6 +103,7 @@ function freshDraft(categories) {
     kind: "once",
     amount: "",
     name: "",
+    biller: "",
     categoryL1: first?.l1 || "",
     categoryL2: "",
     personId: "",
@@ -168,7 +173,7 @@ export function planFromDraft(draft, categories = CATEGORIES, beneficiaries = PE
       ? (person?.name || "Allowance")
       : (draft.name.trim() || kind);
   let when = formatDate(draft.date).replace(/ \d{4}$/, "");
-  if (fields.frequency && draft.frequency === "daily") {when = "Daily";}
+  if (fields.frequency && !fields.date) {when = FREQUENCIES.find((item) => item.id === draft.frequency)?.name ?? "Monthly";}
   if (fields.weekday) {when = `Every ${draft.weekday}`;}
   return {
     id: `plan-${Date.now()}`,
@@ -216,6 +221,8 @@ export function PlanComposer({
   const [query, setQuery] = useState("");
   const [openGroups, setOpenGroups] = useState(() => new Set());
   const [comboId, setComboId] = useState(null);
+  const [comboText, setComboText] = useState("");
+  const [comboIndex, setComboIndex] = useState(0);
   const [dateOpen, setDateOpen] = useState(false);
   const [dateFocus, setDateFocus] = useState(0);
   const [dateSpot, setDateSpot] = useState({ top: 0, left: 0 });
@@ -345,7 +352,6 @@ export function PlanComposer({
     setError("");
     try {
       const next = recordFromDraft(draft, beneficiaries);
-      next.biller = next.kind === "recurring" ? BILLERS.find((item) => item.name === next.name)?.name ?? "" : "";
       if (initial) {
         next.paidMonth = initial.paidMonth;
         next.transactionId = initial.transactionId;
@@ -354,19 +360,19 @@ export function PlanComposer({
       await onSave?.(next);
       onClose?.();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the plan.");
+      setError(caught instanceof Error ? caught.message : "Couldn't save the plan. Try again.");
     } finally {
       setSaving(false);
     }
   }
 
   const titles = {
-    biller: "Select biller",
-    form: "Plan a transaction",
-    category: "Select category",
-    beneficiary: "Select beneficiary",
-    frequency: "Select frequency",
-    weekday: "Select day",
+    biller: "Choose biller",
+    form: "New plan",
+    category: "Choose category",
+    beneficiary: "Choose beneficiary",
+    frequency: "Choose frequency",
+    weekday: "Choose day",
   };
 
   const filteredCategories = expenseCategories.filter((item) => {
@@ -378,49 +384,90 @@ export function PlanComposer({
 
   function selectRow({ id, label, value, empty, mark, options, onPick, selected }) {
     const open = comboId === id;
+    const needle = comboText.trim().toLowerCase();
+    const list = open && options ? options.filter((item) => item.name.toLowerCase().includes(needle)) : [];
+    const active = list[Math.min(comboIndex, Math.max(list.length - 1, 0))];
+    const closeCombo = () => {
+      setComboId(null);
+      setComboText("");
+      setComboIndex(0);
+    };
+    const toggle = () => {
+      if (open) {closeCombo(); return;}
+      setComboText("");
+      setComboIndex(Math.max(0, (options || []).findIndex((item) => selected?.(item))));
+      openPage(id);
+    };
     return (
       <div className="at2-row at2-combo">
         <span>{label}</span>
         <label className={`at2-value${empty ? " is-empty" : ""}`}>
           {mark}
-          <button
-            type="button"
-            className="plan-pick"
-            aria-label={label}
-            aria-expanded={open || page === id}
-            onClick={() => {
-              if (open) {setComboId(null); return;}
-              openPage(id);
-            }}
-          >
-            {value}
-          </button>
+          <span className="at2-fit">
+            <span aria-hidden="true">{open ? comboText || value : value}</span>
+            <input
+              aria-label={label}
+              role="combobox"
+              aria-expanded={open || page === id}
+              aria-autocomplete="list"
+              placeholder={value}
+              value={open ? comboText : value}
+              onFocus={() => {
+                if (phonePicker()) {return;}
+                setComboId(id);
+                setComboText("");
+                setComboIndex(0);
+              }}
+              onBlur={closeCombo}
+              onChange={(event) => {
+                setComboId(id);
+                setComboText(event.target.value);
+                setComboIndex(0);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setComboId(id);
+                  setComboIndex((index) => Math.min(list.length - 1, index + 1));
+                } else if (event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setComboIndex((index) => Math.max(0, index - 1));
+                } else if (event.key === "Escape" && open) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  closeCombo();
+                } else if (event.key === "Enter" && open) {
+                  event.preventDefault();
+                  if (comboText.trim() && active) {onPick(active);}
+                  closeCombo();
+                }
+              }}
+            />
+          </span>
           <button
             type="button"
             className="at2-combo-more"
             tabIndex={-1}
-            aria-hidden="true"
-            onClick={() => {
-              if (open) {setComboId(null); return;}
-              openPage(id);
-            }}
+            aria-label={`Browse ${label}`}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={toggle}
           >
             <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
           </button>
         </label>
-        {open && options ? (
+        {open && list.length ? (
           <ul className="at2-suggest" role="listbox">
-            {options.map((item) => (
+            {list.map((item) => (
               <li key={item.id || item.name}>
                 <button
                   type="button"
                   role="option"
-                  aria-selected={selected?.(item)}
-                  className={selected?.(item) ? "is-active" : ""}
+                  aria-selected={item === active}
+                  className={selected?.(item) || item === active ? "is-active" : ""}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     onPick(item);
-                    setComboId(null);
+                    closeCombo();
                   }}
                 >
                   {item.mark}
@@ -436,7 +483,7 @@ export function PlanComposer({
 
   const cta = (
     <div className="at2-footer" ref={saveRef}>
-      <Button variant="primary" icon={buttonIcons.addOutline} className="at2-save" type="submit" disabled={saving}>
+      <Button variant="primary" icon={saving ? SAVING_ICON : buttonIcons.addOutline} className="at2-save" type="submit" disabled={saving} aria-busy={saving || undefined}>
         {saving ? "Saving…" : initial ? "Save" : "Add plan"}
       </Button>
     </div>
@@ -535,12 +582,12 @@ export function PlanComposer({
                 {draft.kind === "recurring" ? selectRow({
                   id: "biller",
                   label: "Biller",
-                  value: BILLERS.find((item) => item.name === draft.name)?.name || "None",
-                  empty: !BILLERS.some((item) => item.name === draft.name),
-                  mark: billerMark(BILLERS.find((item) => item.name === draft.name)),
+                  value: draft.biller || "None",
+                  empty: !draft.biller,
+                  mark: billerMark(BILLERS.find((item) => item.name === draft.biller)),
                   options: [{ id: "", name: "None", mark: billerMark() }, ...BILLERS.map((item) => ({ ...item, mark: billerMark(item) }))],
-                  selected: (item) => (item.id || "") === (BILLERS.find((b) => b.name === draft.name)?.id || ""),
-                  onPick: (item) => patch({ name: item.id ? item.name : BILLERS.some((b) => b.name === draft.name) ? "" : draft.name }),
+                  selected: (item) => (item.id || "") === (BILLERS.find((b) => b.name === draft.biller)?.id || ""),
+                  onPick: (item) => patch({ biller: item.id ? item.name : "" }),
                 }) : null}
 
                 {fields.category ? selectRow({
@@ -559,7 +606,7 @@ export function PlanComposer({
 
                 {fields.beneficiary ? selectRow({
                   id: "beneficiary",
-                  label: "Beneficiary*",
+                  label: "Beneficiary (optional)",
                   value: person?.name || "None",
                   empty: !person,
                   mark: <PersonMark empty={!person} />,
@@ -759,13 +806,13 @@ export function PlanComposer({
                   type="button"
                   className="at2-pick"
                   onClick={() => {
-                    patch({ name: item.id ? item.name : BILLERS.some((b) => b.name === draft.name) ? "" : draft.name });
+                    patch({ biller: item.id ? item.name : "" });
                     leavePicker();
                   }}
                 >
                   {billerMark(item)}
                   <span className="at2-pick-name">{item.name}</span>
-                  <Radio state={(BILLERS.find((b) => b.name === draft.name)?.id || "") === item.id ? "selected" : "unselected"} />
+                  <Radio state={(BILLERS.find((b) => b.name === draft.biller)?.id || "") === item.id ? "selected" : "unselected"} />
                 </button>
               ))}
             </div>

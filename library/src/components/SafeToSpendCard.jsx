@@ -52,12 +52,13 @@ export function SafeToSpendCard({
   const spent = cash.spent;
   const free = Math.max(0, spendable);
   const split = free + reserved > 0 ? Math.min(100, (free / (free + reserved)) * 100) : 0;
+  // Planner labels, remaining amounts only.
   const rows = [
     ["Budget", categoryRemaining],
     ["Allowance", allowanceRemaining],
-    ["Recurring bills", recurringUnpaid],
-    ["Planned expense", plansUnpaid],
-  ].filter(([, amount]) => amount > 0);
+    ["Recurring", recurringUnpaid],
+    ["One time", plansUnpaid],
+  ];
 
   return (
     <article className="sts">
@@ -68,30 +69,30 @@ export function SafeToSpendCard({
       </div>
       <div className="sts-well">
         <div className="sts-days">
-          <p>Days remaining</p>
+          <p>Days left</p>
           <Pill tone={level(period.daysLeft)}>{daysLabel(period.daysLeft)}</Pill>
         </div>
-        <div className="sts-track" role="img" aria-label={`Spendable ${split.toFixed(0)} percent, planned ${(100 - split).toFixed(0)} percent`}>
+        <div className="sts-track" role="img" aria-label={`Safe to spend ${split.toFixed(0)} percent, planned ${(100 - split).toFixed(0)} percent`}>
           <ProgressBar level={split >= 50 ? "positive" : split >= 20 ? "warning" : "negative"} value={split} />
         </div>
         <div className={`sts-fold${open ? "" : " is-open"}`} inert={open}>
           <div className="sts-keys">
-            <span className="is-free">Spendable cash</span>
+            <span className="is-free">Safe to spend</span>
             <button type="button" className="sts-toggle" aria-label="Show breakdown" aria-expanded={open} onClick={() => setOpen(true)}>
               <span className="sts-chevron" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arrowDown }} />
             </button>
-            <span>Planned payment</span>
+            <span>Planned</span>
           </div>
         </div>
         <div className={`sts-fold${open ? " is-open" : ""}`} inert={!open}>
           <div className="sts-body">
             <ul className="sts-rows">
-              <Row free name={byLiquidity ? "Available liquidity" : "Income"} share={percent(base, base)} amount={base} />
+              <Row free name={byLiquidity ? "Cash available" : "Income"} share={percent(base, base)} amount={base} />
               {byLiquidity ? null : <Row name="Expense" share={percent(spent, base)} amount={spent} />}
               {rows.map(([name, amount]) => (
                 <Row key={name} name={name} share={percent(amount, base)} amount={amount} />
               ))}
-              <Row free total name="Spendable cash" share={percent(free, base)} amount={free} />
+              <Row free total name="Safe to spend" share={percent(free, base)} amount={free} />
             </ul>
             <button type="button" className="sts-toggle" aria-label="Hide breakdown" onClick={() => setOpen(false)}>
               <span className="sts-chevron is-open" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arrowDown }} />
@@ -100,7 +101,7 @@ export function SafeToSpendCard({
         </div>
         <div className="sts-actions">
           <Button variant="secondary" icon={afford} onClick={onAfford}>Can I afford?</Button>
-          <Button variant="secondary" icon={insight} onClick={onInsight}>Insight</Button>
+          <Button variant="secondary" icon={insight} onClick={onInsight}>See insights</Button>
         </div>
       </div>
     </article>

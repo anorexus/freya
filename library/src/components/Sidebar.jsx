@@ -9,6 +9,7 @@ import {
   close as closeIcon,
   dashboard as dashboardIcon,
   calendar as plannerIcon,
+  calendarDuotone as plannerIconDuotone,
   library as libraryIcon,
   transactions as transactionsIcon,
   wallet as walletIcon,
@@ -23,11 +24,14 @@ import {
 import googleMark from "../assets/login/google.png";
 import "./Sidebar.css";
 
+// Global hotkeys ("/" search, nav letters) are off. Set true to restore (also in src/components/Shell.tsx).
+const SHORTCUTS_ENABLED = false;
+
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon, key: "D" },
   { id: "transactions", label: "Transactions", icon: transactionsIcon, key: "T" },
   { id: "accounts", label: "Accounts", icon: walletIcon, key: "W" },
-  { id: "planner", label: "Monthly planner", icon: plannerIcon, key: "P" },
+  { id: "planner", label: "Monthly planner", icon: plannerIconDuotone, key: "P" },
   { id: "system", label: "Library", icon: libraryIcon, key: "L" },
 ];
 
@@ -179,6 +183,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
 
   useEffect(() => {
     function onKey(event) {
+      if (!SHORTCUTS_ENABLED) {return;}
       if (event.metaKey || event.ctrlKey || event.altKey) {return;}
       const target = event.target;
       const typing = target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
@@ -236,7 +241,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           <span className="side-word">
             <img src={wordmark} alt="" />
           </span>
-          <span className="side-hint">Expand</span>
+          <span className="side-hint">Expand sidebar</span>
         </button>
         <button
           type="button"
@@ -256,16 +261,16 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           value={query}
           placeholder="Search"
           aria-label="Search"
-          aria-keyshortcuts="/"
+          aria-keyshortcuts={SHORTCUTS_ENABLED ? "/" : undefined}
           onChange={(event) => setQuery(event.target.value)}
         />
         {query ? (
           <button type="button" className="side-search-clear" aria-label="Clear search" onClick={() => setQuery("")}>
             <Icon svg={closeIcon} />
           </button>
-        ) : (
+        ) : SHORTCUTS_ENABLED ? (
           <span className="side-key" aria-hidden="true">/</span>
-        )}
+        ) : null}
         <span className="side-hint">Search</span>
       </label>
       <nav className="side-nav" aria-label="Primary">
@@ -276,12 +281,12 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
             className={item.id === page ? "is-active" : undefined}
             aria-current={item.id === page ? "page" : undefined}
             aria-label={item.label}
-            aria-keyshortcuts={item.key}
+            aria-keyshortcuts={SHORTCUTS_ENABLED ? item.key : undefined}
             onClick={() => onNavigate(item.id)}
           >
             <Icon svg={item.icon} />
             <span className="side-label">{item.label}</span>
-            <span className="side-key" aria-hidden="true">{item.key}</span>
+            {SHORTCUTS_ENABLED ? <span className="side-key" aria-hidden="true">{item.key}</span> : null}
             <span className="side-hint">{item.label}</span>
           </button>
         ))}
@@ -327,7 +332,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
                 }}
               >
                 <Icon svg={logoutIcon} />
-                <span>Logout</span>
+                <span>Sign out</span>
               </button>
             </div>
           ) : null}
@@ -352,7 +357,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
         </div>
       ) : (
         <button type="button" className="side-login" onClick={onLogIn ?? undefined} disabled={loginDisabled}>
-          <span>Login with Google</span>
+          <span>Sign in with Google</span>
           <span className="side-google"><img src={googleMark} alt="" width="17" height="18" /></span>
         </button>
       )}

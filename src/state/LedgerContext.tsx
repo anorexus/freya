@@ -36,6 +36,8 @@ type LedgerState = LedgerSnapshot & {
   savePlan: (plan: PlanRecord) => Promise<void>;
   deletePlan: (plan: PlanRecord) => Promise<void>;
   deleteTransaction: (transactionId: string) => Promise<void>;
+  /** Replaces one purchase with its monthly installment receipts. New rows are written before the original is removed. */
+  convertTransaction: (transactionId: string, inputs: Array<NewTransaction>) => Promise<void>;
   updateTransaction: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>;
   clearLedger: () => void;
   loadSample: () => void;
@@ -135,7 +137,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
     resumeLedger(existing.accessToken)
       .catch((error: unknown) => {
-        if (!cancelled) {setAuthError(error instanceof Error ? error.message : "Could not read the sheet.");}
+        if (!cancelled) {setAuthError(error instanceof Error ? error.message : "Couldn't read your ledger. Sync to try again.");}
       })
       .finally(() => {
         if (!cancelled) {setBusy(false);}
@@ -167,7 +169,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", refresh);
     refresh();
-    const timer = window.setInterval(refresh, 4000);
+    // Each pull is 5 Sheets reads; Google allows 60 reads/min/user. 4s polling hit 429 and blocked saves.
+    const timer = window.setInterval(refresh, 30000);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", refresh);
@@ -212,7 +215,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
               }
               return pullSheet(accessToken, current);
             })
-            .catch((error: unknown) => setAuthError(error instanceof Error ? error.message : "Could not sync the sheet."))
+            .catch((error: unknown) => setAuthError(error instanceof Error ? error.message : "Couldn't sync your ledger. Try again."))
             .finally(() => setBusy(false));
           return;
         }
@@ -228,7 +231,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           const current = readSimulationPlans();
           const kept = current.filter((item) => {
             if (item.id === plan.id) {return false;}
-            if (plan.kind === "budget" && item.kind === "budget" && item.category === plan.category) {return false;}
+            if (plan.kind === "budget" && item.kind === "budget" && item.category === plan.category && item.categoryL2 === plan.categoryL2) {return false;}
             if (plan.kind === "allowance" && item.kind === "allowance" && item.personId === plan.personId) {return false;}
             return true;
           });
@@ -238,8 +241,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         }
         if (sheet) {
           if (!session) {
-            setAuthError("Sign in again before saving.");
-            throw new Error("Sign in again before saving.");
+            setAuthError("Your sign-in expired. Sign in again to save.");
+            throw new Error("Your sign-in expired. Sign in again to save.");
           }
           setBusy(true);
           setAuthError(null);
@@ -248,7 +251,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             await writePlan(session.accessToken, sheet.id, plan, previous);
             await pullSheet(session.accessToken, sheet);
           } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "Could not save the plan.";
+            const message = error instanceof Error ? error.message : "Couldn't save the plan. Try again.";
             setAuthError(message);
             throw error instanceof Error ? error : new Error(message);
           } finally {
@@ -256,7 +259,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           }
           return;
         }
-        throw new Error("Open a ledger before saving a plan.");
+        throw new Error("Choose a ledger first.");
       },
       deletePlan: async (plan: PlanRecord) => {
         if (gate === "simulation") {
@@ -266,8 +269,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         }
         if (sheet) {
           if (!session) {
-            setAuthError("Sign in again before deleting.");
-            throw new Error("Sign in again before deleting.");
+            setAuthError("Your sign-in expired. Sign in again to delete.");
+            throw new Error("Your sign-in expired. Sign in again to delete.");
           }
           setBusy(true);
           setAuthError(null);
@@ -275,7 +278,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             await deleteSheetPlan(session.accessToken, sheet.id, plan);
             await pullSheet(session.accessToken, sheet);
           } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "Could not delete the plan.";
+            const message = error instanceof Error ? error.message : "Couldn't delete the plan. Try again.";
             setAuthError(message);
             throw error instanceof Error ? error : new Error(message);
           } finally {
@@ -283,7 +286,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           }
           return;
         }
-        throw new Error("Open a ledger before deleting a plan.");
+        throw new Error("Choose a ledger first.");
       },
       addTransaction: async (input: NewTransaction | Array<NewTransaction>) => {
         const inputs = Array.isArray(input) ? input : [input];
@@ -294,10 +297,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (sheet) {
-          if (!snapshot.schema.ok) {throw new Error("This ledger cannot take a new line yet.");}
+          if (!snapshot.schema.ok) {throw new Error("Fix your Google Sheet before adding transactions.");}
           if (!session) {
-            setAuthError("Sign in again before logging.");
-            throw new Error("Sign in again before logging.");
+            setAuthError("Your sign-in expired. Sign in again to add this.");
+            throw new Error("Your sign-in expired. Sign in again to add this.");
           }
           setBusy(true);
           setAuthError(null);
@@ -305,7 +308,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             await appendTransactions(session.accessToken, sheet.id, inputs.flatMap((item) => transactionRows(item)));
             await pullSheet(session.accessToken, sheet);
           } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "Could not log the transaction.";
+            const message = error instanceof Error ? error.message : "Couldn't add the transaction. Try again.";
             setAuthError(message);
             throw error instanceof Error ? error : new Error(message);
           } finally {
@@ -315,6 +318,47 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         }
         const stored = readStored();
         const next = inputs.reduce((rows, item) => saveTransaction(rows, item), stored.rows);
+        setSnapshot(snapshotFrom(next, false));
+      },
+      convertTransaction: async (transactionId: string, inputs: Array<NewTransaction>) => {
+        const swap = (rows: Array<StoredRow>) => inputs.reduce((current, item) => appendTransaction(current, item), dropTransaction(rows, transactionId));
+        if (gate === "simulation") {
+          const next = swap(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
+          writeSimulation(SIMULATION_REVISION, next);
+          setSnapshot(simulationSnapshot(next));
+          return;
+        }
+        if (sheet) {
+          if (!snapshot.schema.ok) {throw new Error("This ledger cannot take a new line yet.");}
+          if (!session) {
+            setAuthError("Sign in again before converting.");
+            throw new Error("Sign in again before converting.");
+          }
+          const rowNumbers = snapshot.rows.filter((row) => row.transactionId === transactionId).map((row) => row.rowNumber);
+          if (!rowNumbers.length) {throw new Error("That transaction is not on the sheet.");}
+          writeEpoch.current += 1;
+          setBusy(true);
+          setAuthError(null);
+          try {
+            await appendTransactions(session.accessToken, sheet.id, inputs.flatMap((item) => transactionRows(item)));
+            try {
+              await deleteSheetRows(session.accessToken, sheet.id, rowNumbers);
+            } catch {
+              throw new Error("Installments were added, but the original was not removed. Delete the original by hand.");
+            }
+          } catch (error: unknown) {
+            setAuthError(error instanceof Error ? error.message : "Could not convert the transaction.");
+            throw error;
+          } finally {
+            writeEpoch.current += 1;
+            setBusy(false);
+          }
+          await pullSheet(session.accessToken, sheet);
+          return;
+        }
+        const stored = readStored();
+        const next = swap(stored.rows);
+        replaceLedger(next, false);
         setSnapshot(snapshotFrom(next, false));
       },
       deleteTransaction: async (transactionId: string) => {
@@ -327,18 +371,18 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         }
         if (sheet) {
           if (!session) {
-            setAuthError("Sign in again before deleting.");
-            throw new Error("Sign in again before deleting.");
+            setAuthError("Your sign-in expired. Sign in again to delete.");
+            throw new Error("Your sign-in expired. Sign in again to delete.");
           }
           const rowNumbers = snapshot.rows.filter((row) => row.transactionId === transactionId).map((row) => row.rowNumber);
           writeEpoch.current += 1;
           setBusy(true);
           setAuthError(null);
           try {
-            if (!rowNumbers.length) {throw new Error("That transaction is not on the sheet.");}
+            if (!rowNumbers.length) {throw new Error("This transaction isn't in your ledger anymore. Sync and try again.");}
             await deleteSheetRows(session.accessToken, sheet.id, rowNumbers);
           } catch (error: unknown) {
-            setAuthError(error instanceof Error ? error.message : "Could not delete the transaction.");
+            setAuthError(error instanceof Error ? error.message : "Couldn't delete the transaction. Try again.");
             throw error;
           } finally {
             writeEpoch.current += 1;
@@ -370,7 +414,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         }
         if (sheet) {
           if (!session) {
-            setAuthError("Sign in again before saving.");
+            setAuthError("Your sign-in expired. Sign in again to save.");
             return;
           }
           const rows = inputs.length === 1
@@ -383,7 +427,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           setAuthError(null);
           try {
             if (oneLine && typeof rowNumber === "number") {
-              if (!single || single.transactionId !== transactionId) {throw new Error("That transaction is not on the sheet.");}
+              if (!single || single.transactionId !== transactionId) {throw new Error("This transaction isn't in your ledger anymore. Sync and try again.");}
               await updateSheetRows(session.accessToken, sheet.id, [{ rowNumber, row: oneLine }]);
               const [placed] = parseLedger(withRowNumbers([oneLine], [rowNumber])).rows;
               pullNotBefore.current = Date.now() + 3000;
@@ -394,7 +438,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
               }));
               return;
             }
-            if (!existing.length) {throw new Error("That transaction is not on the sheet.");}
+            if (!existing.length) {throw new Error("This transaction isn't in your ledger anymore. Sync and try again.");}
             const count = Math.min(existing.length, rows.length);
             await updateSheetRows(
               session.accessToken,
@@ -415,7 +459,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
               syncedAt: new Date(),
             }));
           } catch (error: unknown) {
-            setAuthError(error instanceof Error ? error.message : "Could not update the transaction.");
+            setAuthError(error instanceof Error ? error.message : "Couldn't save your changes. Try again.");
             throw error;
           } finally {
             writeEpoch.current += 1;
@@ -460,7 +504,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             setGate("opening");
             await resumeLedger(next.accessToken);
           })
-          .catch((error: unknown) => setAuthError(error instanceof Error ? error.message : "Google sign-in failed."))
+          .catch((error: unknown) => setAuthError(error instanceof Error ? error.message : "Google sign-in didn't finish. Try again."))
           .finally(() => setBusy(false));
       },
       signOut: () => {
@@ -498,7 +542,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             setGate("app");
           })
           .catch((error: unknown) => {
-            setAuthError(error instanceof Error ? error.message : "Could not open the ledger.");
+            setAuthError(error instanceof Error ? error.message : "Couldn't open the ledger. Try again.");
             setGate("choose");
           })
           .finally(() => setBusy(false));
@@ -525,7 +569,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             setView("dashboard");
             setGate("app");
           } catch (error: unknown) {
-            setAuthError(error instanceof Error ? error.message : "Could not create the sheet.");
+            setAuthError(error instanceof Error ? error.message : "Couldn't create the ledger. Try again.");
           } finally {
             setBusy(false);
           }
@@ -547,10 +591,10 @@ export function issueSummary(issues: Array<RowIssue>): { title: string; detail: 
   if (issues.length === 0) {return null;}
   if (issues.length === 1) {
     const issue = issues[0];
-    const reason = issue.reasons.includes("invalid amount") ? "Invalid amount." : `Invalid ${issue.reasons[0].replace(/^invalid /, "")}.`;
+    const reason = issue.reasons.includes("invalid amount") ? "The amount can't be read." : `The ${issue.reasons[0].replace(/^invalid /, "")} can't be read.`;
     return {
-      title: `Row ${issue.rowNumber} excluded.`,
-      detail: `${reason} Fix it in the sheet, then sync. Logging stays available.`,
+      title: `Row ${issue.rowNumber} skipped.`,
+      detail: `${reason} Fix it in the sheet, then sync. You can still add transactions.`,
     };
   }
   const listed = issues
@@ -558,8 +602,8 @@ export function issueSummary(issues: Array<RowIssue>): { title: string; detail: 
     .map((issue) => issue.rowNumber)
     .join(", ");
   return {
-    title: `${issues.length} rows excluded.`,
-    detail: `Rows ${listed} were left out of totals. Fix them in the sheet, then sync. Logging stays available.`,
+    title: `${issues.length} rows skipped.`,
+    detail: `Rows ${listed} were left out of totals. Fix them in the sheet, then sync. You can still add transactions.`,
   };
 }
 

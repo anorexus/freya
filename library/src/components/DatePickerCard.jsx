@@ -250,7 +250,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
   }
 
   return (
-    <section className="dp-card" aria-label="Calendar card" onKeyDown={cycleTab}>
+    <section className="dp-card" aria-label="Calendar" onKeyDown={cycleTab}>
       <div className="dp-body">
         <header className="dp-month">
           <Button

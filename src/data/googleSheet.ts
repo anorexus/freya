@@ -432,7 +432,7 @@ export async function deletePlan(accessToken: string, spreadsheetId: string, pla
     return;
   }
   const tab = plan.kind === "recurring" ? "Recurring" : "Plans";
-  if (!plan.rowNumber) {throw new Error("That plan is not on the sheet.");}
+  if (!plan.rowNumber) {throw new Error("This plan isn't in your ledger anymore. Sync and try again.");}
   const sheetId = await tabSheetId(accessToken, spreadsheetId, tab);
   await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
     method: "POST",
@@ -444,7 +444,7 @@ export async function deletePlan(accessToken: string, spreadsheetId: string, pla
 
 export async function writePlan(accessToken: string, spreadsheetId: string, plan: PlanRecord, previous?: PlanRecord | null) {
   if (plan.kind === "budget") {
-    if (previous?.kind === "budget" && previous.category && previous.category !== plan.category) {
+    if (previous?.kind === "budget" && previous.category && (previous.category !== plan.category || previous.categoryL2 !== plan.categoryL2)) {
       await writeBudget(accessToken, spreadsheetId, { ...previous, amount: 0 });
     }
     await writeBudget(accessToken, spreadsheetId, plan);
@@ -479,20 +479,20 @@ export async function writePlan(accessToken: string, spreadsheetId: string, plan
 
 async function writeBudget(accessToken: string, spreadsheetId: string, plan: PlanRecord) {
   const grid = await readTab(accessToken, spreadsheetId, "Config_Categories");
-  const headers = await ensureColumns(accessToken, spreadsheetId, "Config_Categories", grid[0] ?? [], ["budget_frequency", "budget_every"]);
+  const headers = await ensureColumns(accessToken, spreadsheetId, "Config_Categories", grid[0] ?? [], ["budget_frequency"]);
   const l1 = headers.findIndex((header) => header.toLowerCase() === "category_l1");
   const l2 = headers.findIndex((header) => header.toLowerCase() === "category_l2");
   const type = headers.findIndex((header) => header.toLowerCase() === "type");
   const budget = headers.findIndex((header) => header.toLowerCase() === "monthly_budget");
   const frequency = headers.findIndex((header) => header.toLowerCase() === "budget_frequency");
   const every = headers.findIndex((header) => header.toLowerCase() === "budget_every");
-  const rowIndex = grid.findIndex((row, index) => index > 0 && cellAt(row, type) === "EXPENSE" && cellAt(row, l1) === plan.category && !cellAt(row, l2));
-  if (rowIndex < 1 || budget < 0) {throw new Error("That category is not on the sheet.");}
+  const rowIndex = grid.findIndex((row, index) => index > 0 && cellAt(row, type) === "EXPENSE" && cellAt(row, l1) === plan.category && cellAt(row, l2) === (plan.categoryL2 || ""));
+  if (rowIndex < 1 || budget < 0) {throw new Error("This category isn't in your ledger anymore. Choose another.");}
   const row = [...(grid[rowIndex] ?? [])];
   while (row.length < headers.length) {row.push("");}
   row[budget] = String(plan.amount);
   if (frequency >= 0) {row[frequency] = plan.frequency || "monthly";}
-  if (every >= 0) {row[every] = plan.every;}
+  if (every >= 0) {row[every] = "";}
   const range = encodeURIComponent(`Config_Categories!A${rowIndex + 1}`);
   await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=USER_ENTERED`, {
     method: "PUT",
@@ -519,7 +519,7 @@ async function writeAllowance(accessToken: string, spreadsheetId: string, plan: 
     const id = cellAt(row, idIndex) || cellAt(row, nameIndex);
     return id === plan.personId || cellAt(row, nameIndex) === plan.name;
   });
-  if (rowIndex < 1 || amount < 0) {throw new Error("That beneficiary is not on the sheet.");}
+  if (rowIndex < 1 || amount < 0) {throw new Error("This beneficiary isn't in your ledger anymore. Choose another.");}
   const row = [...(grid[rowIndex] ?? [])];
   while (row.length < headers.length) {row.push("");}
   row[amount] = String(plan.amount);
@@ -745,13 +745,21 @@ async function googleJson<T>(accessToken: string, url: string, init?: RequestIni
     },
   });
   if (!response.ok) {
-    let message = `Google request failed (${response.status}).`;
+    let message = response.status === 401 || response.status === 403
+      ? "Google Sheets refused the request. Sign in again."
+      : response.status === 429
+        ? "Too many requests to Google Sheets. Wait a minute, then try again."
+        : response.status >= 500
+          ? "Google Sheets isn't responding. Try again later."
+          : `Couldn't reach Google Sheets (${response.status}). Try again.`;
     try {
       const body = (await response.json()) as { error?: { message?: string } };
-      if (body.error?.message) {
-        message = body.error.message.includes("insufficient authentication scopes")
-          ? "Google did not grant Freya permission to create a file. Sign out, sign in again, and allow access to files Freya creates."
-          : body.error.message;
+      const detail = body.error?.message ?? "";
+      if (detail.includes("insufficient authentication scopes")) {
+        message = "Google didn't give Freya permission to create a file. Sign out, sign in again, and allow access to files Freya creates.";
+      } else if (detail && response.status < 500 && ![401, 403, 429].includes(response.status)) {
+        // Google's text is technical; keep it only for other 4xx errors, where it is the only clue.
+        message = detail;
       }
     } catch {
       /* The status line is enough. */

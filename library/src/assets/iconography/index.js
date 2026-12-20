@@ -1,7 +1,9 @@
 /** Icons for new UI. Import from here; do not add copies under assets/icon. */
 
 /** Duotone SVGs share gradient ids. Stamp each copy before injecting it. */
-export function scopeSvg(svg, uid) {
+export function scopeSvg(svg, rawUid) {
+  // Plan ids carry spaces and "&" (budget-Food & Beverages-Coffee), which break url(#id) references.
+  const uid = String(rawUid).replaceAll(/[^\w-]/g, "_");
   return svg
     .replaceAll(/\bid="([^"]+)"/g, (_, name) => `id="${name}-${uid}"`)
     .replaceAll(/url\(#([^)]+)\)/g, (_, name) => `url(#${name}-${uid})`);
@@ -19,6 +21,7 @@ export { default as incomeBasic } from "./type=basic, variants=income.svg?raw";
 export { default as close } from "./type=basic, variants=close.svg?raw";
 export { default as deleteBasic } from "./type=basic, variants=delete.svg?raw";
 export { default as edit } from "./type=basic, variants=edit.svg?raw";
+export { default as check } from "./type=basic, variants=check.svg?raw";
 export { default as menu } from "./type=basic, variants=menu.svg?raw";
 export { default as trendUp } from "./type=basic, variants=trend_up.svg?raw";
 export { default as trendDown } from "./type=basic, variants=trend_down.svg?raw";
@@ -43,6 +46,7 @@ export { default as hamburger } from "./type=duotone, variants=hamburger.svg?raw
 export { default as dashboard } from "./type=duotone, variants=dashboard.svg?raw";
 export { default as library } from "./type=duotone, variants=library.svg?raw";
 export { default as category } from "./type=duotone, variants=category.svg?raw";
+export { default as calendarDuotone } from "./type=duotone, variants=calendar.svg?raw";
 
 
 export { default as billerNetflix } from "./biller/variants=netflix.svg?raw";
@@ -52,3 +56,5 @@ export { default as billerApple } from "./biller/variants=apple.svg?raw";
 export { default as billerYoutube } from "./biller/variants=youtube.svg?raw";
 export { default as billerClaude } from "./biller/variants=claude.svg?raw";
 export { default as billerPln } from "./biller/variants=pln.svg?raw";
+export { default as billerGoogle } from "./biller/variants=google.svg?raw";
+export { default as billerGrab } from "./biller/variants=grab.svg?raw";

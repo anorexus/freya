@@ -151,7 +151,7 @@ export function Accounts({
           {loggedIn ? (
             <Button className="dash-add" variant="primary" icon={buttonIcons.addOutline} disabled={addDisabled} onClick={() => { setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
           ) : (
-            <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Login with Google</Button>
+            <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Sign in with Google</Button>
           )}
         </div>
       </header>
@@ -168,7 +168,7 @@ export function Accounts({
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
         </div>
-        <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} detail={`From ${accounts.length} wallets`} />
+        <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} detail={`From ${accounts.length} accounts`} />
         <WealthDistribution accounts={distribution} cards={distribution} transactions={transactions} categories={categories} through={asOf} onOpenWallet={onOpenWallet} />
         <article className="acct-card">
           <header className="acct-head">

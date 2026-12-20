@@ -62,7 +62,7 @@ export function TrendCard({ transactions, today = new Date() }) {
   return (
     <article className="liq-card is-chart">
       <header className="liq-card-head trend-head">
-        <h2>Expense trend</h2>
+        <h2>Spending trend</h2>
         <div className="fy-drop" ref={dropRef}>
           <Button variant="dropdown" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
             {RANGES.find(([id]) => id === range)[1]}

@@ -1,0 +1,206 @@
+.bgt,
+.bgt *,
+.bgt *::before,
+.bgt *::after {
+  box-sizing: border-box;
+}
+
+.bgt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--background-secondary);
+  box-shadow: 0 1px 1px rgba(255, 255, 255, 0.08);
+}
+
+.bgt-head {
+  justify-content: space-between;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 8px 16px;
+}
+
+.bgt-head h2,
+.bgt-label,
+.bgt-value {
+  margin: 0;
+}
+
+.bgt-head h2,
+.bgt-label {
+  color: var(--typography-tertiary);
+  font-family: var(--type-body-s-medium-family);
+  font-weight: var(--type-body-s-medium-weight);
+  font-size: var(--type-body-s-medium-size);
+  line-height: var(--type-body-s-medium-line);
+}
+
+.bgt-well {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px 20px 12px 12px;
+  background: var(--background-primary);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.04);
+}
+
+.bgt-label {
+  color: var(--typography-body);
+  font-size: var(--type-body-m-medium-size);
+  line-height: var(--type-body-m-medium-line);
+}
+
+.bgt-value {
+  color: var(--typography-title);
+  font-family: var(--type-numeric-xl-family);
+  font-weight: var(--type-numeric-xl-weight);
+  font-size: var(--type-numeric-xl-size);
+  line-height: var(--type-numeric-xl-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.bgt-meta {
+  color: var(--typography-body);
+  font-family: var(--type-body-s-medium-family);
+  font-weight: var(--type-body-s-medium-weight);
+  font-size: var(--type-body-s-medium-size);
+  line-height: var(--type-body-s-medium-line);
+}
+
+.bgt-meta span,
+.bgt-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bgt-meta b {
+  font-family: var(--type-numeric-s-family);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.bgt-meta i,
+.bgt-name i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--typography-tertiary);
+}
+
+.bgt-track {
+  display: flex;
+  align-items: center;
+  height: 12px;
+  padding: 2px 4px 2px 2px;
+  border-radius: 32px;
+  background: var(--background-secondary);
+  box-shadow: 0 2px 2px rgba(255, 255, 255, 0.02);
+}
+
+.bgt-track .progress-bar,
+.bgt-track .progress-bar-fill,
+.bgt-row-track .progress-bar,
+.bgt-row-track .progress-bar-fill {
+  height: 8px;
+}
+
+.bgt-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -12px;
+  opacity: 0;
+  /* Closing: fade first, then fold. */
+  transition:
+    grid-template-rows 400ms cubic-bezier(0.2, 0, 0, 1) 0.15s,
+    margin-top 400ms cubic-bezier(0.2, 0, 0, 1) 0.15s,
+    opacity 200ms var(--ease);
+}
+
+.bgt-fold.is-open {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+  opacity: 1;
+  /* Opening: unfold first, then fade in. */
+  transition:
+    grid-template-rows 400ms cubic-bezier(0.2, 0, 0, 1),
+    margin-top 400ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 400ms var(--ease) 0.2s;
+}
+
+.bgt-fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bgt-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bgt-rows li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--typography-title);
+  font-family: var(--type-body-s-family);
+  font-size: var(--type-body-s-size);
+  line-height: var(--type-body-s-medium-line);
+}
+
+.bgt-name {
+  color: var(--typography-tertiary);
+}
+
+.bgt-rows b {
+  font-family: var(--type-numeric-s-family);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.bgt-mark {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+}
+
+.bgt-mark svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bgt-row-track {
+  grid-column: 1 / -1;
+  padding: 2px 4px 2px 2px;
+  border-radius: 32px;
+  background: var(--background-secondary);
+}
+
+.bgt-indicators {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+}
+
+.bgt-more {
+  width: 100%;
+  height: 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .bgt-fold {
+    transition: none;
+  }
+}

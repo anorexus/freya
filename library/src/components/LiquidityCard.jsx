@@ -30,16 +30,16 @@ export function LiquidityCard({ wallets, periodStartDay = PERIOD_START_DAY, toda
     : availableLiquidity(liquid);
   const period = liquidityPeriod(today, periodStartDay, monthEnd);
   const walletCount = liquid.length;
-  const amountLabel = creditOnly ? "Available limit" : "Available liquidity";
+  const amountLabel = creditOnly ? "Available limit" : "Cash available";
   const passed = startOfDay(period.endDate) < startOfDay(new Date());
   const level = liquidityLevel(period.daysLeft);
-  const footer = period.calendarMonth ? "Days remaining this month" : "Days remaining to payday";
+  const footer = period.calendarMonth ? "Days left this month" : "Days to payday";
 
   return (
     <article className="liq-card">
       <header className="liq-card-head">
         <h2>Overall balance</h2>
-        <p>From {walletCount} {walletCount === 1 ? "wallet" : "wallets"}</p>
+        <p>From {walletCount} {walletCount === 1 ? "account" : "accounts"}</p>
       </header>
       <div className="liq-card-body">
         <div className="liq-amount">

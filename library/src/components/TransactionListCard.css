@@ -317,6 +317,19 @@
   white-space: nowrap;
 }
 
+.tx-used {
+  color: var(--typography-body);
+  font-family: var(--font-family-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.tx-used.is-negative {
+  color: var(--typography-negative);
+}
+
 .tx-amount.is-credit {
   color: var(--typography-positive);
 }
@@ -426,7 +439,7 @@
 @media (width < 1024px) {
   .tx-day {
     gap: 8px;
-    height: auto;
+    height: 36px;
     min-height: 0;
     padding: 8px 16px;
   }

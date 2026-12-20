@@ -29,10 +29,10 @@ export function LiquidityCardV2({ wallets, periodStartDay = PERIOD_START_DAY, to
     ? liquid.reduce((sum, wallet) => sum + wallet.balance, 0)
     : availableLiquidity(liquid);
   const period = liquidityPeriod(today, periodStartDay, monthEnd);
-  const amountLabel = creditOnly ? "Available limit" : "Available liquidity";
+  const amountLabel = creditOnly ? "Available limit" : "Cash available";
   const passed = startOfDay(period.endDate) < startOfDay(new Date());
   const level = liquidityLevel(period.daysLeft);
-  const footer = period.calendarMonth ? "Days remaining this month" : "Days remaining to payday";
+  const footer = period.calendarMonth ? "Days left this month" : "Days to payday";
 
   return (
     <article className="ob2">

@@ -27,7 +27,7 @@ export function Categories() {
       <div>
         <h2 className="fy-page-title">Categories</h2>
         <p className="fy-page-sub">
-          <span>Expense by sub-category</span>
+          <span>Spending by subcategory</span>
           <span>Rp {formatAmount(total)}</span>
         </p>
       </div>
@@ -36,7 +36,7 @@ export function Categories() {
           <span className="fy-field-label">Range</span>
           <select className="fy-select" value={preset} onChange={(event) => setPreset(event.target.value as Preset)}>
             <option value="month">This month</option>
-            <option value="six">Trailing 6 months</option>
+            <option value="six">Last 6 months</option>
             <option value="all">All time</option>
           </select>
         </label>
@@ -56,15 +56,15 @@ export function Categories() {
         {slices.length === 0 ? (
           <div className="fy-empty">
             <h3>No spending in this range</h3>
-            <p>Log an expense, or widen the range, to see the L2 breakdown.</p>
+            <p>Add an expense or choose a longer range to see subcategories.</p>
           </div>
         ) : (
           <table className="fy-sheet">
             <thead>
               <tr>
                 <th>Category</th>
-                <th>Sub-category</th>
-                <th className="is-num">Share</th>
+                <th>Subcategory</th>
+                <th className="is-num">% of total</th>
                 <th className="is-num">Amount</th>
               </tr>
             </thead>

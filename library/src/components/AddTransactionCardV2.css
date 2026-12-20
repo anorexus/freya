@@ -568,8 +568,8 @@
 .at2-slide-fill {
   position: absolute;
   z-index: 0;
-  left: 6px;
-  top: 4px;
+  left: 2px;
+  top: 2px;
   height: 48px;
   width: calc(48px + var(--dx, 0px));
   border-radius: 32px;
@@ -600,7 +600,7 @@
 .at2-deleting {
   position: absolute;
   z-index: 1;
-  left: 6px;
+  left: 4px;
   top: 4px;
   display: flex;
   align-items: center;
@@ -665,6 +665,8 @@
 .at2-detail-actions.is-slide .at2-detail-delete:active,
 .at2-detail-actions.is-grabbed .at2-detail-delete {
   position: relative;
+  top: 2px;
+  left: -1px;
   z-index: 1;
   border-color: transparent;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--fill-negative) 8%, transparent), color-mix(in srgb, var(--fill-negative) 16%, transparent));
@@ -828,6 +830,23 @@
 
 .at2-detail-edit {
   flex: 1;
+}
+
+.fy-btn.at2-detail-paid,
+.fy-btn.at2-detail-paid:hover,
+.fy-btn.at2-detail-paid:active {
+  border-color: var(--fill-positive);
+  background: var(--typography-fill-pill-positive);
+  color: var(--typography-positive);
+}
+
+.at2-detail-paid .fy-glyph svg path {
+  fill: var(--fill-positive);
+}
+
+.at2-detail-btns {
+  display: flex;
+  gap: 8px;
 }
 
 .at2-amount.is-details .at2-amount-name {

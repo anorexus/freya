@@ -146,7 +146,7 @@ export function TrendCardV2({ transactions, today = new Date(), kind = "expense"
   return (
     <article className="liq-card is-chart et-card">
       <header className="liq-card-head">
-        <h2>{cashflow ? "Cashflow trend" : "Expense trend"}</h2>
+        <h2>{cashflow ? "Cashflow trend" : "Spending trend"}</h2>
         {cashflow ? null : (
           <div className="fy-drop" ref={dropRef}>
             <Button variant="dropdown" aria-expanded={open} onClick={() => setOpen((current) => !current)}>

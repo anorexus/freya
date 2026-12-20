@@ -1,10 +1,10 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { planWhen } from "../../../src/data/plans.ts";
-import { add as addIcon, arrowLeft, calendar, scopeSvg } from "../assets/iconography/index.js";
-import { spendableCash } from "../spendable.js";
-import { Button, buttonIcons } from "./Button.jsx";
+import { add as addIcon, arrowLeft, calendar, scopeSvg, user as userIcon } from "../assets/iconography/index.js";
+import { isSettled, paydayLabel, spendableCash } from "../spendable.js";
+import { Button, DropMenu, buttonIcons, useDismiss } from "./Button.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
 import { MonthlyPlanCard } from "./MonthlyPlanCard.jsx";
 import { BILLERS, PlanComposer } from "./PlanComposer.jsx";
@@ -22,7 +22,50 @@ const SAMPLE_PLANS = [
   { id: "groceries", kind: "budget", name: "Groceries", amount: 50_000, category: "Shopping", categoryL2: "", personId: "", frequency: "monthly", every: "", date: "2026-11-01", paidMonth: "", transactionId: "", rowNumber: 0 },
 ];
 
-const KIND_LABEL = { once: "One time", recurring: "Recurring", budget: "Budget", allowance: "Allowance" };
+export const KIND_LABEL = { once: "One time", recurring: "Recurring", budget: "Budget", allowance: "Allowance" };
+
+const PLAN_SORTS = {
+  highest: ["Highest amount", (a, b) => b.amount - a.amount],
+  lowest: ["Lowest amount", (a, b) => a.amount - b.amount],
+  az: ["A-Z", (a, b) => a.name.localeCompare(b.name)],
+  date: ["Date", (a, b) => String(a.date).localeCompare(String(b.date))],
+};
+
+function PlanFilter({ label, options, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  useDismiss(open, rootRef, () => setOpen(false));
+  return (
+    <div className="fy-drop" ref={rootRef}>
+      <Button variant="dropdown" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen((current) => !current)}>
+        {options.find(([id]) => id === value)?.[1] ?? label}
+      </Button>
+      <DropMenu open={open}>
+        {[["", label === "Type" ? "All types" : "Default order"], ...options].map(([id, name]) => (
+          <li key={id}>
+            <button type="button" role="option" aria-selected={id === value} onClick={() => { onChange(id); setOpen(false); }}>
+              {name}
+            </button>
+          </li>
+        ))}
+      </DropMenu>
+    </div>
+  );
+}
+
+export const FREQUENCY_LABEL = { daily: "Daily", weekly: "Weekly", monthly: "Monthly", annually: "Annual" };
+
+/** "Monthly recurring", "Annual budget"; one-time plans stay "One time". */
+export function kindLabel(plan) {
+  const kind = KIND_LABEL[plan.kind] || plan.kind;
+  const frequency = FREQUENCY_LABEL[plan.frequency];
+  return plan.kind === "once" || !frequency ? kind : `${frequency} ${kind.toLowerCase()}`;
+}
+
+export function planLogo(plan) {
+  if (plan.kind === "recurring") {return BILLERS.find((item) => item.name === plan.biller)?.svg;}
+  return plan.kind === "allowance" ? userIcon : undefined;
+}
 
 function planDetailRow(plan, people) {
   const person = people.find((item) => item.id === plan.personId);
@@ -52,11 +95,15 @@ function dueMonth(plan) {
 }
 
 export function plannerCash(plans, categories, beneficiaries, transactions, startDay, today = new Date()) {
-  const budgets = new Map(plans.filter((plan) => plan.kind === "budget").map((plan) => [plan.category, plan]));
+  const budgetPlans = plans.filter((plan) => plan.kind === "budget");
+  const budgets = new Map(budgetPlans.filter((plan) => !plan.categoryL2).map((plan) => [plan.category, plan]));
   const cats = categories.map((category) => {
     const budget = budgets.get(category.l1);
-    if (budget) {return { ...category, monthlyBudget: budget.amount, budgetFrequency: budget.frequency };}
-    return budgets.size ? { ...category, monthlyBudget: 0 } : category;
+    const l2Budgets = budgetPlans
+      .filter((plan) => plan.category === category.l1 && plan.categoryL2)
+      .map((plan) => ({ l2: plan.categoryL2, monthlyBudget: plan.amount, budgetFrequency: plan.frequency }));
+    if (budget) {return { ...category, monthlyBudget: budget.amount, budgetFrequency: budget.frequency, l2Budgets };}
+    return budgetPlans.length ? { ...category, monthlyBudget: 0, l2Budgets } : category;
   });
   const allowances = beneficiaries.map((person) => {
     const plan = plans.find((item) => item.kind === "allowance" && item.personId === person.id);
@@ -98,6 +145,7 @@ export function Planner({
   wallets,
   onSave,
   onDelete,
+  onShowAll,
 }) {
   const iconUid = useId().replaceAll(":", "");
   const people = beneficiaries ?? [];
@@ -111,6 +159,12 @@ export function Planner({
   const [editing, setEditing] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [toast, setToast] = useState(null);
+  const [sort, setSort] = useState("");
+  const [kind, setKind] = useState("");
+  const shown = useMemo(() => {
+    const list = kind ? rows.filter((plan) => plan.kind === kind) : rows;
+    return sort ? [...list].sort(PLAN_SORTS[sort][1]) : list;
+  }, [rows, sort, kind]);
   const detail = detailId ? rows.find((plan) => plan.id === detailId) ?? null : null;
   const startDay = monthStartDay();
   const cash = useMemo(
@@ -133,6 +187,47 @@ export function Planner({
       const kept = current.filter((item) => item.id !== plan.id);
       return [plan, ...kept];
     });
+  }
+
+  const settled = (plan) => isSettled({ paid_month: plan.paidMonth }, new Date(), startDay, plan.kind === "once");
+
+  /** Spent against the month's envelope for budget and allowance plans. */
+  function planFigures(plan) {
+    if (plan.kind === "budget") {return cash.budgetFigures?.get(plan.categoryL2 ? `${plan.category}\0${plan.categoryL2}` : plan.category) ?? { spent: 0, limit: plan.amount };}
+    if (plan.kind !== "allowance") {return null;}
+    const name = people.find((item) => item.id === plan.personId)?.name ?? plan.name;
+    return cash.allowanceFigures?.get(name.toLowerCase()) ?? { spent: 0, limit: plan.amount };
+  }
+
+  // Full month of every plan. A budget with sub-budgets counts the larger of the two, like the reservation does.
+  // shortcut: recurring plans count their plan amount per charge, not a frequency-adjusted share; revisit if weekly bills matter.
+  const planTotal = (() => {
+    let total = 0;
+    const parents = new Map();
+    const subs = new Map();
+    for (const plan of rows) {
+      const limit = planFigures(plan)?.limit ?? plan.amount;
+      if (plan.kind !== "budget") {total += limit;}
+      else if (plan.categoryL2) {subs.set(plan.category, (subs.get(plan.category) ?? 0) + limit);}
+      else {parents.set(plan.category, limit);}
+    }
+    for (const category of new Set([...parents.keys(), ...subs.keys()])) {
+      total += Math.max(parents.get(category) ?? 0, subs.get(category) ?? 0);
+    }
+    return total;
+  })();
+
+  /** Same thresholds as safe to spend, read from what is left. */
+  function usedLevel(used) {
+    if (used <= 50) {return "positive";}
+    return used <= 80 ? "warning" : "negative";
+  }
+
+  async function togglePaid(plan) {
+    const paidMonth = settled(plan) ? "" : paydayLabel(new Date(), startDay);
+    await save({ ...plan, paidMonth, transactionId: "" });
+    setDetailId(null);
+    setToast(paidMonth ? "Marked paid" : "Marked unpaid");
   }
 
   async function remove(plan) {
@@ -175,15 +270,18 @@ export function Planner({
         </div>
       </header>
       <div className="dash-content">
-        <MonthlyPlanCard spendable={Math.max(0, cash.spendable)} planned={cash.reserved} />
-        <CalendarCard planner title="Calendar" transactions={txs} onSeeMore={() => document.querySelector(".plan-card")?.scrollIntoView({ behavior: "smooth" })} />
+        <MonthlyPlanCard spendable={Math.max(0, cash.spendable)} planned={cash.reserved} total={planTotal} />
+        <CalendarCard planner title="Calendar" transactions={txs} plans={rows} onSeeMore={() => document.querySelector(".plan-card")?.scrollIntoView({ behavior: "smooth" })} />
         <section className="plan-card" aria-label="Plans">
           <div className="plan-filters">
-            <Button variant="dropdown">Sort by</Button>
-            <Button variant="dropdown">Type</Button>
+            <PlanFilter label="Sort by" options={Object.entries(PLAN_SORTS).map(([id, [name]]) => [id, name])} value={sort} onChange={setSort} />
+            <PlanFilter label="Type" options={Object.entries(KIND_LABEL)} value={kind} onChange={setKind} />
           </div>
           <div className="tx-list">
-            {rows.length ? rows.map((plan) => (
+            {shown.length ? shown.map((plan) => {
+              const figures = planFigures(plan);
+              const used = figures?.limit ? (figures.spent / figures.limit) * 100 : figures ? 0 : undefined;
+              return (
               <TransactionRow
                 key={plan.id}
                 row={{
@@ -191,20 +289,23 @@ export function Planner({
                   type: "EXPENSE",
                   amount: plan.amount,
                   category_l1: plan.category || plan.name,
-                  name: KIND_LABEL[plan.kind] || plan.kind,
+                  name: kindLabel(plan),
                   wallet_id: plan.walletId || "",
                 }}
                 title={plan.name}
-                logo={plan.kind === "recurring" ? BILLERS.find((item) => item.name === plan.name)?.svg : undefined}
-                stamp={planWhen(plan)}
-                progress={plan.kind === "budget" ? cash.budgetUsed.get(plan.category) ?? 0 : undefined}
+                logo={planLogo(plan)}
+                stamp={settled(plan) ? `Paid · ${planWhen(plan)}` : planWhen(plan)}
+                progress={used === undefined ? undefined : Math.max(0, 100 - used)}
+                level={used === undefined ? undefined : usedLevel(used)}
+                spentOf={figures ?? undefined}
                 iconId={`${iconUid}-${plan.id}`}
                 categories={categories}
                 wallets={accounts}
                 showBeneficiary={false}
                 onOpen={() => setDetailId(plan.id)}
               />
-            )) : (
+              );
+            }) : (
               <button type="button" className="tx-row plan-empty-card" onClick={() => openComposer(null)}>
                 <span className="tx-main">
                   <span className="tx-mark-wrap">
@@ -232,16 +333,25 @@ export function Planner({
       />
       <TransactionDetails
         heading="Plan details"
+        logo={detail ? planLogo(detail) : undefined}
         hideAccount
         hideTime
+        hideDate={detail?.kind === "budget" || detail?.kind === "allowance"}
         when={detail ? planWhen(detail) : ""}
         facts={detail ? [
           { label: "Type", value: KIND_LABEL[detail.kind] || detail.kind },
           ...(detail.kind !== "once" && detail.frequency ? [{ label: "Frequency", value: detail.frequency[0].toUpperCase() + detail.frequency.slice(1) }] : []),
         ] : []}
         row={detail ? planDetailRow(detail, people) : null}
+        paid={detail ? settled(detail) : false}
+        onTogglePaid={detail && (detail.kind === "once" || detail.kind === "recurring") ? () => togglePaid(detail) : undefined}
         categories={categories}
         wallets={accounts}
+        onShowAll={onShowAll && (detail?.kind === "budget" || detail?.kind === "allowance") ? (filter) => {
+          setDetailId(null);
+          // An allowance's "category" is the person's name, so filter by person only.
+          onShowAll(detail.kind === "allowance" ? { category: "", person: filter.person } : { category: filter.category, person: "all" });
+        } : undefined}
         onClose={() => setDetailId(null)}
         onDelete={() => detail && remove(detail)}
         onEdit={() => {

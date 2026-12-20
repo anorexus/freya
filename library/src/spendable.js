@@ -127,13 +127,17 @@ export function spendableCash({
     const share = amount / names.length;
     const category = row.category_l1 || "Other";
     for (const name of names) {
-      if (isSelf(name)) {addShare(categorySpent, category, share);}
+      if (isSelf(name)) {
+        addShare(categorySpent, category, share);
+        if (row.category_l2) {addShare(categorySpent, `${category}\0${row.category_l2}`, share);}
+      }
       else {addShare(allowanceSpent, name.toLowerCase(), share);}
     }
   });
 
   let categoryRemaining = 0;
   const budgetUsed = new Map();
+  const budgetFigures = new Map();
   for (const category of categories) {
     if (category.type !== "EXPENSE") {continue;}
     const budget = monthShare(
@@ -141,10 +145,25 @@ export function spendableCash({
       category.budgetFrequency ?? category.budget_frequency,
       days,
     );
-    if (!budget) {continue;}
-    const used = categorySpent.get(category.l1) || 0;
-    budgetUsed.set(category.l1, (used / budget) * 100);
-    categoryRemaining += Math.max(0, budget - used);
+    let subRemaining = 0;
+    for (const sub of category.l2Budgets ?? []) {
+      const subBudget = monthShare(sub.monthlyBudget, sub.budgetFrequency, days);
+      if (!subBudget) {continue;}
+      const key = `${category.l1}\0${sub.l2}`;
+      const subUsed = categorySpent.get(key) || 0;
+      budgetUsed.set(key, (subUsed / subBudget) * 100);
+      budgetFigures.set(key, { spent: subUsed, limit: subBudget });
+      subRemaining += Math.max(0, subBudget - subUsed);
+    }
+    let parentRemaining = 0;
+    if (budget) {
+      const used = categorySpent.get(category.l1) || 0;
+      budgetUsed.set(category.l1, (used / budget) * 100);
+      budgetFigures.set(category.l1, { spent: used, limit: budget });
+      parentRemaining = Math.max(0, budget - used);
+    }
+    // A subcategory budget sits inside its parent's. Reserve the larger so the same money isn't held twice.
+    categoryRemaining += Math.max(parentRemaining, subRemaining);
   }
 
   const allowanceBudget = new Map();
@@ -154,8 +173,13 @@ export function spendableCash({
     addShare(allowanceBudget, key, monthShare(row.amount ?? row.monthly_allowance, row.frequency ?? row.allowance_frequency, days));
   }
   let allowanceRemaining = 0;
+  const allowanceUsed = new Map();
+  const allowanceFigures = new Map();
   for (const [key, budget] of allowanceBudget) {
-    allowanceRemaining += Math.max(0, budget - (allowanceSpent.get(key) || 0));
+    const used = allowanceSpent.get(key) || 0;
+    allowanceUsed.set(key, budget ? (used / budget) * 100 : 0);
+    allowanceFigures.set(key, { spent: used, limit: budget });
+    allowanceRemaining += Math.max(0, budget - used);
   }
 
   const recurringUnpaid = unpaidTotal(recurring, (item) => recurringShare(item, days, today, startDay), today, startDay, false);
@@ -169,6 +193,9 @@ export function spendableCash({
     spendable: income - reserved - spent,
     categoryRemaining,
     budgetUsed,
+    allowanceUsed,
+    budgetFigures,
+    allowanceFigures,
     allowanceRemaining,
     recurringUnpaid,
     plansUnpaid,
@@ -202,6 +229,20 @@ const foodSpend = spendableCash({
 });
 if (foodSpend.spendable !== 6_000_000 || foodSpend.categoryRemaining !== 800_000 || foodSpend.budgetUsed.get("Food") !== 20) {
   throw new Error("budgeted spend leaves spendable unchanged");
+}
+
+const subSpend = spendableCash({
+  transactions: [
+    salary,
+    { type: "EXPENSE", date: new Date(2026, 2, 3), amount: 100_000, signed: -100_000, category_l1: "Food", category_l2: "Coffee", beneficiary: "Self" },
+    { type: "EXPENSE", date: new Date(2026, 2, 4), amount: 50_000, signed: -50_000, category_l1: "Food", category_l2: "Lunch", beneficiary: "Self" },
+  ],
+  categories: [{ type: "EXPENSE", l1: "Food", monthlyBudget: 0, l2Budgets: [{ l2: "Coffee", monthlyBudget: 400_000, budgetFrequency: "monthly" }] }],
+  today: month,
+  startDay: 1,
+});
+if (subSpend.categoryRemaining !== 300_000 || subSpend.budgetUsed.get("Food\0Coffee") !== 25) {
+  throw new Error("a subcategory budget counts only its own spend");
 }
 
 const coffee = spendableCash({
@@ -274,6 +315,9 @@ const annualAllowance = spendableCash({
   today: month,
   startDay: 1,
 });
+if (split.allowanceUsed.get("ari") !== 20) {
+  throw new Error("allowance usage is the person's share over the allowance");
+}
 if (annualAllowance.allowanceRemaining !== 100_000 || annualAllowance.spendable !== 9_900_000) {
   throw new Error("annual allowance reserves one twelfth this month");
 }

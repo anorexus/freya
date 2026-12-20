@@ -28,18 +28,18 @@ export function ExpenseCard({ transactions, categories, today = new Date(), star
   return (
     <article className="liq-card">
       <header className="liq-card-head">
-        <h2>Monthly expense</h2>
+        <h2>Monthly spending</h2>
       </header>
       <div className="liq-card-body">
         <div className="liq-amount">
           <div className="liq-balance">
-            <p className="liq-amount-label">Expenses so far</p>
+            <p className="liq-amount-label">Spent so far</p>
             <p className="liq-amount-value"><CopyAmount odometer>{formatRupiah(summary.total)}</CopyAmount></p>
           </div>
           <div className="cf-timeline">
             <div className="ex-spacer" aria-hidden="true" />
             <SegmentBar
-              label="Expenses so far"
+              label="Spent so far"
               slices={slices.map((slice) => ({
                 ...slice,
                 tip: `${formatRupiah(slice.amount)} ${slice.name} ${formatShare(summary.total > 0 ? slice.amount / summary.total : 0)}`,
@@ -62,7 +62,7 @@ export function ExpenseCard({ transactions, categories, today = new Date(), star
               </p>
             </>
           ) : (
-            <p className="cf-note">No expenses yet</p>
+            <p className="cf-note">No spending this month</p>
           )}
         </footer>
       </div>
