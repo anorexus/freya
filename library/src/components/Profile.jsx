@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { arrowLeft, category, logout, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
+import { arrowLeft, category, logout, reset, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
 import expenseSvg from "../assets/iconography/category/variants=expense.svg?raw";
 import googleMark from "../assets/login/google.png";
 import "./Profile.css";
@@ -20,7 +20,7 @@ if (!guestCheck.includes("scale(0.5)") || !guestCheck.includes("linearGradient")
   throw new Error("guest avatar keeps a 16px user glyph on the category container");
 }
 
-export function Profile({ user = null, onBack = () => {}, onCategory = null, onSignOut = null, onLogIn = null, loginDisabled = false }) {
+export function Profile({ user = null, onBack = () => {}, onCategory = null, onSignOut = null, onResetLedger = null, onLogIn = null, loginDisabled = false }) {
   const uid = useId().replaceAll(":", "");
   const name = user?.name || "Profile";
   const email = user?.email || "";
@@ -63,6 +63,14 @@ export function Profile({ user = null, onBack = () => {}, onCategory = null, onS
               <Icon svg={settings} uid={uid} />
               Settings
             </button>
+            {onResetLedger ? (
+              <button type="button" className="profile-row" onClick={() => {
+                if (window.confirm("Reset the simulation ledger? Your changes will be lost.")) {onResetLedger();}
+              }}>
+                <Icon svg={reset} uid={uid} />
+                Reset ledger
+              </button>
+            ) : null}
             <div className="profile-spacer" />
             <div className="profile-rule" />
             {user ? (

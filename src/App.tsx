@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Categories } from "./pages/Categories";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
@@ -45,6 +45,8 @@ function Frame() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [txWallet, setTxWallet] = useState("all");
   const [txFilter, setTxFilter] = useState<{ category: string; person: string } | null>(null);
+  // Planner is a Dashboard sub-page: the Dashboard tab reopens it from other tabs.
+  const plannerKept = useRef(false);
   const inside = ledger.gate === "simulation" || ledger.gate === "app";
 
   useEffect(() => {
@@ -61,6 +63,11 @@ function Frame() {
     document.documentElement.classList.toggle("is-library", library);
     return () => document.documentElement.classList.remove("is-library");
   }, [inside, ledger.view]);
+
+  useEffect(() => {
+    if (ledger.view === "planner") {plannerKept.current = true;}
+    else if (ledger.view === "dashboard") {plannerKept.current = false;}
+  }, [ledger.view]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -161,7 +168,8 @@ function Frame() {
         page={ledger.view}
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
-        onNavigate={(id: string) => {
+        onNavigate={(target: string) => {
+          const id = target === "dashboard" && ledger.view !== "planner" && plannerKept.current ? "planner" : target;
           if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner") {
             slideTabs(ledger.view, id, () => {
               if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}

@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { TransactionRow } from "./TransactionListCard.jsx";
 import { netting } from "../expense.js";
-import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple, billerYoutube, billerGrokBuild, billerMyRepublic, billerPln, billerGoogle, billerGrab } from "../assets/iconography/index.js";
+import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple, billerYoutube, billerGrokBuild, billerMyRepublic, billerPln, billerGoogle, billerGrab, check, add as plus } from "../assets/iconography/index.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { startSheetDrag } from "./TransactionDetails.jsx";
 import { formatRupiah } from "../money.js";
@@ -67,7 +67,7 @@ function dayFacts(transactions, plans, date) {
   const key = startOfDay(date).getTime();
   const bills = plans.filter((plan) => dueOn(plan, date)).map((plan) => ({ name: plan.name }));
   // Rows for the day sheet: bills still due, then what was spent or received.
-  const items = plans.filter((plan) => dueOn(plan, date)).map((plan) => ({ id: `plan-${plan.name}`, amount: plan.amount, due: true, row: { name: "", category_l1: plan.category || plan.name, beneficiary: "", wallet_id: plan.walletId || "", type: "EXPENSE", amount: plan.amount, spent: plan.amount, date, time: "" }, title: plan.name }));
+  const items = plans.filter((plan) => dueOn(plan, date)).map((plan) => ({ id: `plan-${plan.name}`, amount: plan.amount, due: true, row: { name: "", category_l1: plan.category || plan.name, beneficiary: "", wallet_id: plan.walletId || "", type: "EXPENSE", amount: plan.amount, spent: plan.amount, date, time: "" }, title: plan.name, plan }));
   let income = 0;
   let expense = 0;
   const settled = netting(transactions);
@@ -104,7 +104,24 @@ function BillStack({ bills }) {
   );
 }
 
-export function CalendarCard({ transactions = [], plans = [], today = new Date(), focus = today, onToday = () => {}, onSeeMore = () => {}, onOpenUpcoming, upcoming = [], categories = [], wallets = [], title, planner = false }) {
+// Same row structure as an upcoming payment, for the no-plans and all-done states.
+function PlanState({ icon, tone, title, meta, onClick }) {
+  return (
+    <button type="button" className="tx-row" disabled={!onClick} onClick={onClick} style={onClick ? undefined : { pointerEvents: "none" }}>
+      <div className="tx-main">
+        <span className="tx-mark-wrap">
+          <span className="tx-mark" style={{ "--tx": tone, color: tone }} dangerouslySetInnerHTML={{ __html: icon.replaceAll("#E8E8E8", "currentColor") }} />
+        </span>
+        <span className="tx-copy">
+          <span className="tx-title"><span className="tx-name">{title}</span></span>
+          <span className="tx-meta"><span className="tx-date">{meta}</span></span>
+        </span>
+      </div>
+    </button>
+  );
+}
+
+export function CalendarCard({ transactions = [], plans = [], today = new Date(), focus = today, onToday = () => {}, onSeeMore = () => {}, onAddPlan, onOpenUpcoming, upcoming = [], categories = [], wallets = [], title, planner = false, planLogo }) {
   const upId = useId().replaceAll(":", "");
   const cardRef = useRef(null);
   const [visibleCount, setVisibleCount] = useState(7);
@@ -195,6 +212,7 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
     node.getBoundingClientRect();
     node.style.transition = "height 300ms cubic-bezier(0.4, 0, 0.2, 1)";
     node.style.height = `${to}px`;
+    node.querySelector(".cal-row")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
     const done = () => {
       node.style.transition = "";
       node.style.height = "";
@@ -321,7 +339,7 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
                 </div>
                 <div className="cal-upcoming cal-day-list">
                   {facts.items.map((item, index) => (
-                    <TransactionRow key={item.id} row={item.row} title={item.title} stamp={item.due ? (diff === 0 ? "Due today" : diff < 0 ? "Overdue" : `Due in ${diff}d`) : undefined} showBeneficiary={false} iconId={`${upId}-day-${index}`} categories={categories} wallets={wallets} />
+                    <TransactionRow key={item.id} row={item.row} title={item.title} logo={item.plan ? planLogo?.(item.plan) : undefined} stamp={item.due ? (diff === 0 ? "Due today" : diff < 0 ? "Overdue" : `Due in ${diff}d`) : undefined} showBeneficiary={false} iconId={`${upId}-day-${index}`} categories={categories} wallets={wallets} />
                   ))}
                 </div>
               </div>
@@ -335,6 +353,14 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
           {upcoming.map((row, index) => (
             <TransactionRow key={row.id} row={row} title={row.title} logo={row.logo} stamp={row.stamp} showBeneficiary={false} iconId={`${upId}-${index}`} categories={categories} wallets={wallets} onOpen={onOpenUpcoming} />
           ))}
+        </div>
+      ) : compact && !planner ? (
+        <div className="cal-upcoming">
+          {plans.some((plan) => plan.kind === "once" || plan.kind === "recurring") ? (
+            <PlanState icon={check} tone="var(--typography-positive)" title="All done" meta="No more payments coming up" />
+          ) : (
+            <PlanState icon={plus} tone="var(--typography-body)" title="Add scheduled payment" meta="Nothing planned yet" onClick={onAddPlan} />
+          )}
         </div>
       ) : null}
     </article>

@@ -12,7 +12,7 @@ import type { PlanRecord } from '../data/plans';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
 import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransactionRow, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
 import type { LedgerSnapshot } from '../data/localLedger';
-import { SIMULATION_REVISION, SIMULATION_ROWS, readSimulationPlans, simulationSnapshot, writeSimulationPlans } from "../data/simulationLedger";
+import { SIMULATION_REVISION, SIMULATION_ROWS, readSimulationPlans, resetSimulationPlans, simulationSnapshot, writeSimulationPlans } from "../data/simulationLedger";
 
 export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner";
 export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "app";
@@ -41,6 +41,7 @@ type LedgerState = LedgerSnapshot & {
   updateTransaction: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>;
   clearLedger: () => void;
   loadSample: () => void;
+  resetSimulation: () => void;
   signIn: () => void;
   signOut: () => void;
   enterSimulation: () => void;
@@ -229,6 +230,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       savePlan: async (plan: PlanRecord) => {
         if (gate === "simulation") {
           const current = readSimulationPlans();
+          // Fake a slow save when only the paid state flips, so "Marking as paid" shows.
+          if (current.find((item) => item.id === plan.id)?.paidMonth !== plan.paidMonth) {
+            await new Promise((resolve) => window.setTimeout(resolve, 5000));
+          }
           const kept = current.filter((item) => {
             if (item.id === plan.id) {return false;}
             if (plan.kind === "budget" && item.kind === "budget" && item.category === plan.category && item.categoryL2 === plan.categoryL2) {return false;}
@@ -481,6 +486,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         }
         replaceLedger([], false);
         setSnapshot(snapshotFrom([], false));
+      },
+      resetSimulation: () => {
+        if (gate !== "simulation") {return;}
+        writeSimulation(SIMULATION_REVISION, SIMULATION_ROWS);
+        resetSimulationPlans();
+        setSnapshot(simulationSnapshot(SIMULATION_ROWS));
       },
       loadSample: () => {
         if (sheet) {return;}

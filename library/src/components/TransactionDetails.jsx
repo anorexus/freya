@@ -8,7 +8,7 @@ import gopayMark from "../assets/wallets/gopay.png";
 import { netSpend } from "../expense.js";
 import { formatRupiah } from "../money.js";
 import { accountMarkSvg } from "./accountMark.js";
-import { Button, buttonIcons } from "./Button.jsx";
+import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { InstallmentCard } from "./InstallmentCard.jsx";
 import { categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import "./AddTransactionCardV2.css";
@@ -209,6 +209,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const deletingRef = useRef(false);
   const deletingId = useRef("");
   const [deleting, setDeleting] = useState(false);
+  const [marking, setMarking] = useState(false);
   const [converting, setConverting] = useState(false);
   onCloseRef.current = onClose;
   const held = useRef(row);
@@ -461,7 +462,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             </div>
           ) : (
           <div
-            className={["at2-footer at2-detail-actions", slide ? "is-slide" : "", deleting ? "is-deleting" : ""].filter(Boolean).join(" ")}
+            className={["at2-footer at2-detail-actions", slide ? "is-slide" : "", deleting ? "is-deleting" : "", marking ? "is-marking" : ""].filter(Boolean).join(" ")}
             ref={(node) => { trackRef.current = node; }}
             onPointerDown={(event) => {
               if (!slide) {return;}
@@ -552,7 +553,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 <span className={lineClass(0)} data-text="Slide to delete">Slide to delete</span>
                 <span className={lineClass(1)} data-text={again}>{again}</span>
               </p>
-              <div className="at2-detail-edit at2-detail-btns">
+              <div className={marking ? "at2-detail-edit at2-detail-btns is-marking" : "at2-detail-edit at2-detail-btns"}>
                 <Button variant="secondary" className="at2-detail-edit" icon={buttonIcons.edit} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={(event) => {
                   if (canceling.current) {
                     event.preventDefault();
@@ -564,8 +565,13 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 {onShowAll && (categoryName || people.length === 1) ? (
                   <Button variant="secondary" className="at2-detail-edit" rightIcon={buttonIcons.arrowRight} aria-label="Show matching transactions" aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={() => onShowAll({ category: categoryName, person: people.length === 1 ? people[0] : "all" })}>Show all</Button>
                 ) : null}
-                {onTogglePaid ? (
-                  <Button variant="secondary" className={paid ? "at2-detail-edit at2-detail-paid" : "at2-detail-edit"} icon={buttonIcons.check} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={onTogglePaid}>{paid ? "Mark as unpaid" : "Mark as paid"}</Button>
+                {onTogglePaid && marking ? <ProcessingButton className="at2-detail-edit">{paid ? "Marking as unpaid" : "Marking as paid"}</ProcessingButton> : null}
+                {onTogglePaid && !marking ? (
+                  <Button variant="secondary" className={paid ? "at2-detail-edit at2-detail-paid" : "at2-detail-edit"} icon={buttonIcons.check} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={async () => {
+                    if (marking) {return;}
+                    setMarking(true);
+                    try {await onTogglePaid();} finally {setMarking(false);}
+                  }}>{paid ? "Mark as unpaid" : "Mark as paid"}</Button>
                 ) : null}
               </div>
             </div>

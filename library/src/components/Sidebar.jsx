@@ -385,8 +385,8 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           <button
             key={item.id}
             type="button"
-            className={item.id === page ? "is-active" : undefined}
-            aria-current={item.id === page ? "page" : undefined}
+            className={item.id === (page === "planner" ? "dashboard" : page) ? "is-active" : undefined}
+            aria-current={item.id === (page === "planner" ? "dashboard" : page) ? "page" : undefined}
             aria-label={item.label}
             onClick={() => onTab(item.id)}
           >

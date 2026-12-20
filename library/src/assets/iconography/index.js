@@ -26,6 +26,7 @@ export { default as menu } from "./type=basic, variants=menu.svg?raw";
 export { default as trendUp } from "./type=basic, variants=trend_up.svg?raw";
 export { default as trendDown } from "./type=basic, variants=trend_down.svg?raw";
 export { default as sync } from "./type=basic, variants=sync.svg?raw";
+export { default as reset } from "./type=Folder Sync, variants=reset.svg?raw";
 export { default as arrowRight } from "./type=basic, variants=arrow_right.svg?raw";
 export { default as arrowLeft } from "./type=basic, variants=arrow_left.svg?raw";
 export { default as arrowUp } from "./type=basic, variants=arrow_up.svg?raw";

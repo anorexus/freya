@@ -441,3 +441,8 @@
   min-height: 0;
   overflow-y: auto;
 }
+
+/* Rows are not tappable here: pointer-events off lets the sheet drag start on them. */
+.cal-day-list .tx-row {
+  pointer-events: none;
+}

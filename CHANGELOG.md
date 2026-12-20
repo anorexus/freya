@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — Simulation reset (0.1.33)
+
+- Add a reset for the simulation ledger and its plans, and keep an empty plan list instead of reseeding it.
+- The Dashboard tab reopens the planner when you left from it.
+- Show "from budget" on the budget card, and a slow fake save in simulation so the paid state is visible.
+- Polish card styles and add a reset icon.
+
 ## 2026-12-20 — Budget and installment cards (0.1.32)
 
 - Add a budget card and an installment card, and show a biller on plans.

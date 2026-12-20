@@ -10,7 +10,7 @@ import logomarkNav from "../assets/nav/logomark-nav.svg";
 import wordmarkNav from "../assets/nav/wordmark-nav.svg";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
-import "../spendable.js";
+import { isSettled, paydayLabel } from "../spendable.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
 import { adoptMonth, chooseMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
@@ -23,6 +23,7 @@ import { ExpenseCard } from "./ExpenseCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
 import { kindLabel, planLogo, plannerCash } from "./Planner.jsx";
+import { PlanComposer } from "./PlanComposer.jsx";
 import { SafeToSpendCard } from "./SafeToSpendCard.jsx";
 import { BudgetCard } from "./BudgetCard.jsx";
 import { Notification } from "./Notification.jsx";
@@ -31,6 +32,9 @@ import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
+
+// Survives the Dashboard unmounting when another tab is open, so the Dashboard tab returns to Profile.
+let profileKept = false;
 
 function balancesFor(transactions, through = null) {
   const totals = new Map();
@@ -76,7 +80,7 @@ const SAMPLE_NOTICE = {
 
 const WEEKDAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
-function nextDue(plan, from) {
+function nextDue(plan, from, startDay) {
   const at = (y, m, d) => new Date(y, m, d);
   const y = from.getFullYear();
   const m = from.getMonth();
@@ -99,16 +103,16 @@ function nextDue(plan, from) {
     if (due < from) {due = at(y + 1, due.getMonth(), due.getDate());}
   }
   if (!due) {return null;}
-  const stamp = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, "0")}`;
-  return plan.paidMonth === stamp ? null : due;
+  // Same rule as the planner page: paid for the current payday period hides it.
+  return isSettled({ paid_month: plan.paidMonth }, from, startDay) ? null : due;
 }
 
 // Next 3 unpaid one-time and recurring plans, shaped as transaction rows.
-export function upcomingPlans(plans, now) {
+export function upcomingPlans(plans, now, startDay = monthStartDay()) {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return plans
     .filter((plan) => plan.kind === "once" || plan.kind === "recurring")
-    .map((plan) => ({ plan, due: nextDue(plan, from) }))
+    .map((plan) => ({ plan, due: nextDue(plan, from, startDay) }))
     .filter((entry) => entry.due)
     .sort((a, b) => a.due - b.due)
     .slice(0, 3)
@@ -150,8 +154,14 @@ export function Dashboard({
   plans = NO_PLANS,
   onSignOut = null,
   onCategory = null,
+  onResetLedger = null,
   onPlanner = undefined,
+  onSavePlan = undefined,
+  onDeletePlan = undefined,
 }) {
+  const [planEdit, setPlanEdit] = useState(null);
+  const [planNew, setPlanNew] = useState(false);
+  const [planFormKey, setPlanFormKey] = useState(0);
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
   const { offset: monthOffset } = useViewMonth();
@@ -186,7 +196,7 @@ export function Dashboard({
     return () => window.removeEventListener("freya-add-transaction", onAdd);
   }, []);
   const [walletId, setWalletId] = useState("all");
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(profileKept);
   const [profileDir, setProfileDir] = useState("");
   const profileTimer = useRef(0);
   const now = new Date();
@@ -213,6 +223,7 @@ export function Dashboard({
   const months = transactionMonthSpan(transactions, now, startDay);
   function showProfile(open, after) {
     window.clearTimeout(profileTimer.current);
+    profileKept = open;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
       setProfileDir("");
@@ -243,6 +254,11 @@ export function Dashboard({
   }, []);
   const profileShown = profileOpen || profileDir === "back";
   const cash = plannerCash(plans, categories, beneficiaries, visible, startDay, today);
+  // Safe to spend is about now, so it ignores the month being viewed.
+  const liveToday = labeledPeriod(now, 0, startDay).asOf;
+  const liveBalances = balancesFor(transactions, null);
+  const liveWallets = liveBalances ? listed.map((wallet) => ({ ...wallet, balance: liveBalances.get(wallet.id) ?? 0 })) : listed;
+  const liveCash = monthOffset === 0 ? cash : plannerCash(plans, categories, beneficiaries, visible, startDay, liveToday);
   return (
     <div className="dash-stage" data-dir={profileDir || undefined}>
     <main className="dash is-dashboard">
@@ -310,11 +326,10 @@ export function Dashboard({
           <div className="dash-balance">
             <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} monthEnd={monthEnd} />
             <SafeToSpendCard
-              wallets={visibleWallets}
-              cash={cash}
-              today={today}
+              wallets={liveWallets}
+              cash={liveCash}
+              today={liveToday}
               periodStartDay={startDay}
-              monthEnd={monthEnd}
             />
             <BudgetCard budgetFigures={cash.budgetFigures} categories={categories} onSeeMore={onPlanner} />
           </div>
@@ -326,7 +341,7 @@ export function Dashboard({
           <TrendCardV4 transactions={visible} today={now} focus={today} />
         </section>
         <section className="dash-span" aria-label="Calendar">
-          <CalendarCard plans={plans} upcoming={upcomingPlans(plans, now)} categories={categories} wallets={wallets} transactions={visible} today={now} focus={today} onToday={() => chooseMonth(Math.min(0, months.max))} onSeeMore={onPlanner} onOpenUpcoming={(row) => setPlanDetail(plans.find((plan) => plan.id === row.id) ?? null)} />
+          <CalendarCard planLogo={planLogo} plans={plans} upcoming={upcomingPlans(plans, now)} categories={categories} wallets={wallets} transactions={visible} today={now} focus={today} onToday={() => chooseMonth(Math.min(0, months.max))} onSeeMore={onPlanner} onAddPlan={onSavePlan ? () => { setPlanFormKey((key) => key + 1); setPlanNew(true); } : undefined} onOpenUpcoming={(row) => setPlanDetail(plans.find((plan) => plan.id === row.id) ?? null)} />
         </section>
         <section className="dash-grid is-trends" aria-label="Trends">
           <CashflowCardV2 transactions={visible} today={now} focus={today} />
@@ -370,6 +385,7 @@ export function Dashboard({
       {/* Edit and delete live in the planner; both hand off there. */}
       <TransactionDetails
         heading="Plan details"
+        logo={planDetail ? planLogo(planDetail) : undefined}
         hideAccount
         hideTime
         when={planDetail ? planWhen(planDetail) : ""}
@@ -392,9 +408,34 @@ export function Dashboard({
         } : null}
         categories={categories}
         wallets={wallets}
+        paid={planDetail ? isSettled({ paid_month: planDetail.paidMonth }, new Date(), startDay, planDetail.kind === "once") : false}
+        onTogglePaid={planDetail && onSavePlan && (planDetail.kind === "once" || planDetail.kind === "recurring") ? async () => {
+          const paid = isSettled({ paid_month: planDetail.paidMonth }, new Date(), startDay, planDetail.kind === "once");
+          const paidMonth = paid ? "" : paydayLabel(new Date(), startDay);
+          await onSavePlan({ ...planDetail, paidMonth, transactionId: "" });
+          setPlanDetail(null);
+          setToast(paidMonth ? "Marked paid" : "Marked unpaid");
+        } : undefined}
         onClose={() => setPlanDetail(null)}
-        onDelete={() => { setPlanDetail(null); onPlanner?.(); }}
-        onEdit={() => { setPlanDetail(null); onPlanner?.(); }}
+        onDelete={onDeletePlan ? async () => {
+          await onDeletePlan(planDetail);
+          setPlanDetail(null);
+          setToast("Deleted !");
+        } : undefined}
+        onEdit={onSavePlan ? () => {
+          setPlanEdit(planDetail);
+          setPlanFormKey((key) => key + 1);
+          setPlanDetail(null);
+        } : undefined}
+      />
+      <PlanComposer
+        key={`plan-${planFormKey}`}
+        open={Boolean(planEdit) || planNew}
+        initial={planEdit}
+        categories={categories}
+        beneficiaries={beneficiaries}
+        onClose={() => { setPlanEdit(null); setPlanNew(false); }}
+        onSave={onSavePlan}
       />
       {toast ? <ActionToast onDone={() => setToast(null)}>{toast}</ActionToast> : null}
     </main>
@@ -404,6 +445,7 @@ export function Dashboard({
         onBack={() => showProfile(false)}
         onCategory={onCategory ? () => showProfile(false, onCategory) : null}
         onSignOut={onSignOut}
+        onResetLedger={onResetLedger}
         onLogIn={onLogIn}
         loginDisabled={syncDisabled}
       />

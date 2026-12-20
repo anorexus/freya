@@ -6,6 +6,7 @@
 }
 
 .bgt {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -21,8 +22,8 @@
   justify-content: space-between;
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 8px 16px;
+  height: 48px;
+  padding: 4px 16px;
 }
 
 .bgt-head h2,
@@ -44,16 +45,16 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px;
-  border-radius: 20px 20px 12px 12px;
+  padding: 24px 12px 8px;
+  border-radius: 12px;
   background: var(--background-primary);
   box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.04);
 }
 
 .bgt-label {
   color: var(--typography-body);
-  font-size: var(--type-body-m-medium-size);
-  line-height: var(--type-body-m-medium-line);
+  font-size: var(--type-body-s-medium-size);
+  line-height: var(--type-body-s-medium-line);
 }
 
 .bgt-value {
@@ -65,7 +66,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.bgt-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
 .bgt-meta {
+  display: flex;
+  justify-content: space-between;
   color: var(--typography-body);
   font-family: var(--type-body-s-medium-family);
   font-weight: var(--type-body-s-medium-weight);

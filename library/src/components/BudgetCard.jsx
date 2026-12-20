@@ -60,6 +60,7 @@ export function BudgetCard({ budgetFigures, categories = [], onSeeMore }) {
         </div>
         <div className="bgt-meta">
           <span>Remaining <b>{formatRupiah(left)}</b><i aria-hidden="true" /><b>{share.toFixed(1)}%</b></span>
+          <span>from budget <b>{formatRupiah(limit)}</b></span>
         </div>
         <div className="bgt-track" role="img" aria-label={`${share.toFixed(0)} percent of budget left`}>
           <ProgressBar level={level(share)} value={share} />

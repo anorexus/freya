@@ -26,7 +26,7 @@ function percent(part, whole) {
 function Row({ name, share, amount, free = false, total = false }) {
   return (
     <li className={`${free ? "is-free " : ""}${total ? "is-total" : ""}`}>
-      <span className="sts-name">{name}<i className="sts-dot" aria-hidden="true" /><em>{share}%</em></span>
+      <span className="sts-name">{name}{share > 0 ? <><i className="sts-dot" aria-hidden="true" /><em>{share}%</em></> : null}</span>
       <b>{formatRupiah(amount)}</b>
     </li>
   );
