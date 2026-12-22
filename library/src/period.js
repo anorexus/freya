@@ -100,11 +100,16 @@ export function useHolidayYears() {
   return useSyncExternalStore(subscribeHolidays, () => EXTRA_HOLIDAYS.size, () => EXTRA_HOLIDAYS.size);
 }
 
+// Months the company paid on a day the rule below can't predict, as `YYYY-MM`: day.
+const ACTUAL_PAYDAYS = { "2026-12": 22 };
+
 /** Company payday is the 25th, walked back over weekends and Indonesian national holidays. Other start days stay put. */
 export function paydayDate(year, monthIndex, startDay = PERIOD_START_DAY) {
   const day = clampDay(startDay);
   const date = new Date(year, monthIndex, day);
   if (day !== PERIOD_START_DAY) {return date;}
+  const actual = ACTUAL_PAYDAYS[isoDay(date).slice(0, 7)];
+  if (actual) {return new Date(year, monthIndex, actual);}
   while (isDayOff(date)) {date.setDate(date.getDate() - 1);}
   return date;
 }
@@ -178,15 +183,15 @@ if (
   december.start.getMonth() !== 10 ||
   december.start.getDate() !== 25 ||
   december.end.getMonth() !== 11 ||
-  december.end.getDate() !== 23
+  december.end.getDate() !== 21
 ) {
-  throw new Error("December 2026 must run 25 Nov through 23 Dec, the day before Christmas payday");
+  throw new Error("December 2026 must run 25 Nov through 21 Dec, the day before the early payday");
 }
 
-const dec23 = activeMonth(new Date(2026, 11, 23), 25);
-const dec24 = activeMonth(new Date(2026, 11, 24), 25);
-if (dec23.getFullYear() !== 2026 || dec23.getMonth() !== 11 || dec24.getFullYear() !== 2027 || dec24.getMonth() !== 0) {
-  throw new Error("Christmas on Friday 25 Dec 2026 pays Thursday 24 Dec and opens the next label that day");
+const dec21 = activeMonth(new Date(2026, 11, 21), 25);
+const dec22 = activeMonth(new Date(2026, 11, 22), 25);
+if (dec21.getFullYear() !== 2026 || dec21.getMonth() !== 11 || dec22.getFullYear() !== 2027 || dec22.getMonth() !== 0) {
+  throw new Error("December 2026 paid early on Tuesday 22 Dec and opens the January label that day");
 }
 
 const augustPayday = paydayDate(2026, 7);
