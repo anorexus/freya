@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-22 — Early December payday
+## 2026-12-22 — Early December payday (0.1.39)
 
 - Set the December 2026 payday to the 22nd, the day the company paid. December runs 25 Nov – 21 Dec and January opens on 22 Dec.
 - Other months keep the 25th rule.
