@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 — Early December payday
+
+- Set the December 2026 payday to the 22nd, the day the company paid. December runs 25 Nov – 21 Dec and January opens on 22 Dec.
+- Other months keep the 25th rule.
+
 ## 2026-12-21 — Insights page and trend outlook (0.1.38)
 
 - Add an Insights page opened from the safe to spend card, and slide the Afford and Insights pages over the dashboard.
