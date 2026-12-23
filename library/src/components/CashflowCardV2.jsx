@@ -3,6 +3,7 @@ import { Button, buttonIcons } from "./Button.jsx";
 import { ChartTip } from "./ChartTip.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
+import { useFirstDraw } from "../firstDraw.js";
 import { formatRupiah } from "../money.js";
 import { earliestTrendDate, expenseTrend, monthsBefore, trendChange } from "../trend.js";
 import "./CashflowCardV2.css";
@@ -99,6 +100,7 @@ export function Column({ point, active, incomeRatio, expenseRatio, delay, label,
 
 export function CashflowCardV2({ transactions, today = new Date(), focus = today }) {
   const chartRef = useRef(null);
+  const drawing = useFirstDraw("cashflow-bars");
   const [chartWidth, setChartWidth] = useState(0);
   const [page, setPage] = useState(0);
   const [selectedTime, setSelectedTime] = useState(null);
@@ -157,7 +159,7 @@ export function CashflowCardV2({ transactions, today = new Date(), focus = today
               <TrendPill change={overall} />
             </div>
           </div>
-          <div className="cf2-chart is-draw" ref={chartRef} role="listbox" aria-label="Cashflow">
+          <div className={drawing ? "cf2-chart is-draw" : "cf2-chart"} ref={chartRef} role="listbox" aria-label="Cashflow">
             {summary.points.map((point, index) => {
               const income = point.income || 0;
               const expense = point.expense || 0;

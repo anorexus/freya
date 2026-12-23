@@ -1,5 +1,5 @@
 {
-  "revision": "2026-12-15",
+  "revision": "2026-12-23",
   "title": "Simulation",
   "rows": [
     {
@@ -12,7 +12,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Klinik Sehat"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-2025-12-02-2",
@@ -108,18 +108,6 @@
       "item_name": "Cappuccino",
       "notes": "Coffee",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2025-12-06",
-      "date": "12/6/2025 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-413000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -219,30 +207,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2025-12-10-1",
-      "date": "12/10/2025 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-132348",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2025-12-10-1",
-      "date": "12/10/2025 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-158652",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2025-12-10-2",
       "date": "12/10/2025 00:00:00",
       "type": "EXPENSE",
@@ -252,42 +216,6 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2025-12-10-3",
-      "date": "12/10/2025 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-79558",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2025-12-10-3",
-      "date": "12/10/2025 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-100863",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2025-12-10-3",
-      "date": "12/10/2025 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-160579",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -336,18 +264,6 @@
       "item_name": "Espresso",
       "notes": "Coffee",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2025-12-12",
-      "date": "12/12/2025 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-416000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -420,7 +336,7 @@
       "item_name": "Butter croissant",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2025-12-14-1",
@@ -432,7 +348,7 @@
       "item_name": "Butter croissant",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2025-12-14-1",
@@ -444,7 +360,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2025-12-14",
@@ -624,7 +540,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2025-12-22-1",
@@ -636,7 +552,7 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2025-12-22-2",
@@ -759,18 +675,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-salary-2025-12",
-      "date": "12/25/2025 00:00:00",
-      "type": "INCOME",
-      "amount": "19619000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "December",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2025-12-26-1",
       "date": "12/26/2025 00:00:00",
       "type": "EXPENSE",
@@ -791,30 +695,6 @@
       "category_l2": "Coffee",
       "item_name": "Espresso",
       "notes": "Coffee",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2025-12-27-1",
-      "date": "12/27/2025 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-298011",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2025-12-27-1",
-      "date": "12/27/2025 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-125989",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
       "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
@@ -912,7 +792,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Klinik Sehat"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-2026-01-01-3",
@@ -949,18 +829,6 @@
       "notes": "Coffee",
       "wallet_id": "Main Cash",
       "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-rent-2026-01",
-      "date": "1/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4566000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "January",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-2026-01-02-1",
@@ -1071,18 +939,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-util-2026-01-06",
-      "date": "1/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-360000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-01-07-1",
       "date": "1/7/2026 00:00:00",
       "type": "EXPENSE",
@@ -1116,18 +972,6 @@
       "item_name": "Pertamax",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-01-07-2",
-      "date": "1/7/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-545000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "BCA",
       "beneficiary": "Self"
     },
     {
@@ -1287,30 +1131,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-util-2026-01-12",
-      "date": "1/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-476000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-01-13-1",
-      "date": "1/13/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-332000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-01-13-2",
       "date": "1/13/2026 00:00:00",
       "type": "EXPENSE",
@@ -1380,18 +1200,6 @@
       "item_name": "Tomatoes",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-01-15-2",
-      "date": "1/15/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-246000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -1527,18 +1335,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-01-19-2",
-      "date": "1/19/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-184000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-01-19-3",
       "date": "1/19/2026 00:00:00",
       "type": "EXPENSE",
@@ -1632,18 +1428,6 @@
       "item_name": "Cappuccino",
       "notes": "Coffee",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-01-22-1",
-      "date": "1/22/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-314000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -1791,18 +1575,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-salary-2026-01",
-      "date": "1/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "18677000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "January",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-01-26-1",
       "date": "1/26/2026 00:00:00",
       "type": "EXPENSE",
@@ -1827,18 +1599,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-01-26-3",
-      "date": "1/26/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-424000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-01-26",
       "date": "1/26/2026 00:00:00",
       "type": "EXPENSE",
@@ -1860,7 +1620,7 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-01-27-1",
@@ -1872,31 +1632,7 @@
       "item_name": "Soto",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-01-27-2",
-      "date": "1/27/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-46435",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-01-27-2",
-      "date": "1/27/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-63565",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-01-27",
@@ -1995,18 +1731,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-rent-2026-02",
-      "date": "2/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4532000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "February",
-      "wallet_id": "BCA",
-      "beneficiary": "Ibu Rina"
-    },
-    {
       "transaction_id": "seed-2026-02-02-1",
       "date": "2/2/2026 00:00:00",
       "type": "EXPENSE",
@@ -2076,7 +1800,7 @@
       "item_name": "Paracetamol",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Klinik Sehat"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-coffee-2026-02-03",
@@ -2147,18 +1871,6 @@
       "category_l2": "Coffee",
       "item_name": "Cold brew",
       "notes": "Coffee",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-02-06",
-      "date": "2/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-349000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
       "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
@@ -2295,18 +2007,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-util-2026-02-12",
-      "date": "2/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-430000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-02-13-1",
       "date": "2/13/2026 00:00:00",
       "type": "EXPENSE",
@@ -2355,18 +2055,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-02-16-1",
-      "date": "2/16/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-611000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-02-16-2",
       "date": "2/16/2026 00:00:00",
       "type": "EXPENSE",
@@ -2388,18 +2076,6 @@
       "item_name": "Cold brew",
       "notes": "Coffee",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-02-17-1",
-      "date": "2/17/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-193000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -2460,7 +2136,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-02-19",
@@ -2631,30 +2307,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-salary-2026-02",
-      "date": "2/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "18703000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "February",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-02-26-1",
-      "date": "2/26/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-377000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-02-26",
       "date": "2/26/2026 00:00:00",
       "type": "EXPENSE",
@@ -2676,30 +2328,6 @@
       "item_name": "Filter coffee",
       "notes": "Coffee",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-02-28-1",
-      "date": "2/28/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-323308",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-02-28-1",
-      "date": "2/28/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-203692",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "BCA",
       "beneficiary": "Self"
     },
     {
@@ -2727,42 +2355,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-03-01-2",
-      "date": "3/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-26862",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-03-01-2",
-      "date": "3/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-32533",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-03-01-2",
-      "date": "3/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-55605",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-03-01",
       "date": "3/1/2026 00:00:00",
       "type": "EXPENSE",
@@ -2773,18 +2365,6 @@
       "notes": "Coffee",
       "wallet_id": "GoPay",
       "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-rent-2026-03",
-      "date": "3/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4593000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "March",
-      "wallet_id": "GoPay",
-      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-coffee-2026-03-02",
@@ -2919,30 +2499,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-util-2026-03-06",
-      "date": "3/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-351000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-03-07-1",
-      "date": "3/7/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-342000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-03-07",
       "date": "3/7/2026 00:00:00",
       "type": "EXPENSE",
@@ -2952,18 +2508,6 @@
       "item_name": "Iced latte",
       "notes": "Coffee",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-03-08-1",
-      "date": "3/8/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-357000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -3000,7 +2544,7 @@
       "item_name": "Nasi goreng",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-03-09-1",
@@ -3012,19 +2556,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-03-09-2",
-      "date": "3/9/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-205000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-03-09",
@@ -3132,30 +2664,6 @@
       "item_name": "Filter coffee",
       "notes": "Coffee",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-03-12",
-      "date": "3/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-439000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-03-13-1",
-      "date": "3/13/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-482000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -3420,7 +2928,7 @@
       "item_name": "Nasi goreng",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-03-24",
@@ -3492,18 +3000,6 @@
       "item_name": "Filter coffee",
       "notes": "Coffee",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-salary-2026-03",
-      "date": "3/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "18562000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "March",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -3627,18 +3123,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-rent-2026-04",
-      "date": "4/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4322000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "April",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Ibu Rina"
-    },
-    {
       "transaction_id": "seed-2026-04-02-1",
       "date": "4/2/2026 00:00:00",
       "type": "EXPENSE",
@@ -3711,18 +3195,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-04-05-1",
-      "date": "4/5/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-527000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-04-05",
       "date": "4/5/2026 00:00:00",
       "type": "EXPENSE",
@@ -3743,18 +3215,6 @@
       "category_l2": "Coffee",
       "item_name": "Cold brew",
       "notes": "Coffee",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-04-06",
-      "date": "4/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-409000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
       "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
@@ -3819,18 +3279,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-04-11-1",
-      "date": "4/11/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-134000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-04-11",
       "date": "4/11/2026 00:00:00",
       "type": "EXPENSE",
@@ -3891,18 +3339,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-util-2026-04-12",
-      "date": "4/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-442000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-04-13-1",
       "date": "4/13/2026 00:00:00",
       "type": "EXPENSE",
@@ -3948,7 +3384,7 @@
       "item_name": "Vitamin C",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Klinik Sehat"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-2026-04-14-1",
@@ -4092,7 +3528,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-04-16-2",
@@ -4104,7 +3540,7 @@
       "item_name": "Filter coffee",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-04-16-2",
@@ -4116,43 +3552,7 @@
       "item_name": "Filter coffee",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-04-16-3",
-      "date": "4/16/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-72469",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-04-16-3",
-      "date": "4/16/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-91448",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-04-16-3",
-      "date": "4/16/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-45083",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-04-16",
@@ -4260,18 +3660,6 @@
       "item_name": "Filter coffee",
       "notes": "Coffee",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-04-19-1",
-      "date": "4/19/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-124000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -4392,7 +3780,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-04-25-2",
@@ -4428,18 +3816,6 @@
       "item_name": "Filter coffee",
       "notes": "Coffee",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-salary-2026-04",
-      "date": "4/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "18719000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "April",
-      "wallet_id": "BCA",
       "beneficiary": "Self"
     },
     {
@@ -4551,18 +3927,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-04-30-1",
-      "date": "4/30/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-245000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-04-30",
       "date": "4/30/2026 00:00:00",
       "type": "EXPENSE",
@@ -4585,18 +3949,6 @@
       "notes": "Coffee",
       "wallet_id": "BCA",
       "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-rent-2026-05",
-      "date": "5/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4661000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "May",
-      "wallet_id": "BCA",
-      "beneficiary": "Ibu Rina"
     },
     {
       "transaction_id": "seed-2026-05-02-1",
@@ -4671,18 +4023,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-05-04-1",
-      "date": "5/4/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-100000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-05-04",
       "date": "5/4/2026 00:00:00",
       "type": "EXPENSE",
@@ -4751,18 +4091,6 @@
       "category_l2": "Coffee",
       "item_name": "Cappuccino",
       "notes": "Coffee",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-05-06",
-      "date": "5/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-345000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
       "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
@@ -4875,18 +4203,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-util-2026-05-12",
-      "date": "5/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-456000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-05-13",
       "date": "5/13/2026 00:00:00",
       "type": "EXPENSE",
@@ -4920,7 +4236,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Klinik Sehat"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-coffee-2026-05-15",
@@ -5115,18 +4431,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-salary-2026-05",
-      "date": "5/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "18565000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "May",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-05-26-1",
       "date": "5/26/2026 00:00:00",
       "type": "EXPENSE",
@@ -5247,18 +4551,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-rent-2026-06",
-      "date": "6/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4412000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "June",
-      "wallet_id": "GoPay",
-      "beneficiary": "Ibu Rina"
-    },
-    {
       "transaction_id": "seed-coffee-2026-06-02",
       "date": "6/2/2026 00:00:00",
       "type": "EXPENSE",
@@ -5292,42 +4584,6 @@
       "item_name": "Dish soap",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-06-03-2",
-      "date": "6/3/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-217074",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-06-03-2",
-      "date": "6/3/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-124578",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-06-03-2",
-      "date": "6/3/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-191348",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -5399,18 +4655,6 @@
       "category_l2": "Coffee",
       "item_name": "Cappuccino",
       "notes": "Coffee",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-06-06",
-      "date": "6/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-344000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
       "wallet_id": "BCA",
       "beneficiary": "Self"
     },
@@ -5487,18 +4731,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-06-11-2",
-      "date": "6/11/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-230000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-06-11",
       "date": "6/11/2026 00:00:00",
       "type": "EXPENSE",
@@ -5555,18 +4787,6 @@
       "category_l2": "Coffee",
       "item_name": "Filter coffee",
       "notes": "Coffee",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-06-12",
-      "date": "6/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-434000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
       "wallet_id": "BCA",
       "beneficiary": "Self"
     },
@@ -5640,7 +4860,7 @@
       "item_name": "Bakso",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-06-16-2",
@@ -5676,18 +4896,6 @@
       "item_name": "Iced latte",
       "notes": "Coffee",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-06-17-1",
-      "date": "6/17/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-218000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -5919,18 +5127,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-06-23-1",
-      "date": "6/23/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-102000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-06-23-2",
       "date": "6/23/2026 00:00:00",
       "type": "EXPENSE",
@@ -5976,18 +5172,6 @@
       "item_name": "Cold brew",
       "notes": "Coffee",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-salary-2026-06",
-      "date": "6/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "18339000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "June",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -6096,7 +5280,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Klinik Sehat"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-2026-07-01-2",
@@ -6135,18 +5319,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-rent-2026-07",
-      "date": "7/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4392000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "July",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Ibu Rina"
-    },
-    {
       "transaction_id": "seed-coffee-2026-07-02",
       "date": "7/2/2026 00:00:00",
       "type": "EXPENSE",
@@ -6168,18 +5340,6 @@
       "item_name": "Cotton shirt",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-07-03-2",
-      "date": "7/3/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-601000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -6264,7 +5424,7 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-07-06-2",
@@ -6276,7 +5436,7 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-07-06-2",
@@ -6288,7 +5448,7 @@
       "item_name": "Nasi goreng",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-07-06-3",
@@ -6311,18 +5471,6 @@
       "category_l2": "Coffee",
       "item_name": "Espresso",
       "notes": "Coffee",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-07-06",
-      "date": "7/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-396000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
       "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
@@ -6432,7 +5580,7 @@
       "item_name": "Nasi goreng",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-07-12",
@@ -6443,18 +5591,6 @@
       "category_l2": "Coffee",
       "item_name": "Cappuccino",
       "notes": "Coffee",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-07-12",
-      "date": "7/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-521000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
       "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
@@ -6516,7 +5652,7 @@
       "item_name": "Soto",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-07-16-2",
@@ -6756,7 +5892,7 @@
       "item_name": "Bakso",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-07-24",
@@ -6783,30 +5919,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-salary-2026-07",
-      "date": "7/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "19415000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "July",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-07-26-1",
-      "date": "7/26/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-305000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-07-26",
       "date": "7/26/2026 00:00:00",
       "type": "EXPENSE",
@@ -6816,18 +5928,6 @@
       "item_name": "Cappuccino",
       "notes": "Coffee",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-07-27-1",
-      "date": "7/27/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-352000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -6987,18 +6087,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-rent-2026-08",
-      "date": "8/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4324000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "August",
-      "wallet_id": "BCA",
-      "beneficiary": "Ibu Rina"
-    },
-    {
       "transaction_id": "seed-2026-08-02-1",
       "date": "8/2/2026 00:00:00",
       "type": "EXPENSE",
@@ -7059,18 +6147,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-08-06-1",
-      "date": "8/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-215000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-08-06",
       "date": "8/6/2026 00:00:00",
       "type": "EXPENSE",
@@ -7079,18 +6155,6 @@
       "category_l2": "Coffee",
       "item_name": "Iced latte",
       "notes": "Coffee",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-08-06",
-      "date": "8/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-395000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
       "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
@@ -7116,7 +6180,7 @@
       "item_name": "Clinic visit",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Klinik Sehat"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-coffee-2026-08-07",
@@ -7344,7 +6408,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-08-12",
@@ -7355,18 +6419,6 @@
       "category_l2": "Coffee",
       "item_name": "Cappuccino",
       "notes": "Coffee",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-08-12",
-      "date": "8/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-532000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
       "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
@@ -7416,7 +6468,7 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-08-14-1",
@@ -7428,7 +6480,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-08-14",
@@ -7683,18 +6735,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-08-25-3",
-      "date": "8/25/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-187000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-08-25",
       "date": "8/25/2026 00:00:00",
       "type": "EXPENSE",
@@ -7704,18 +6744,6 @@
       "item_name": "Cappuccino",
       "notes": "Coffee",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-salary-2026-08",
-      "date": "8/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "18786000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "August",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -7788,7 +6816,7 @@
       "item_name": "Bakso",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-08-29-1",
@@ -7800,7 +6828,7 @@
       "item_name": "Soto",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-08-29-1",
@@ -7812,7 +6840,7 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-08-29",
@@ -7899,18 +6927,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-rent-2026-09",
-      "date": "9/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4539000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "September",
-      "wallet_id": "GoPay",
-      "beneficiary": "Ibu Rina"
-    },
-    {
       "transaction_id": "seed-2026-09-02-1",
       "date": "9/2/2026 00:00:00",
       "type": "EXPENSE",
@@ -7920,18 +6936,6 @@
       "item_name": "Butter croissant",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-09-02-2",
-      "date": "9/2/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-395000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
       "beneficiary": "Self"
     },
     {
@@ -8040,7 +7044,7 @@
       "item_name": "Nasi goreng",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-09-05-1",
@@ -8052,7 +7056,7 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-09-05-1",
@@ -8064,7 +7068,7 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-09-05",
@@ -8087,18 +7091,6 @@
       "category_l2": "Coffee",
       "item_name": "Iced latte",
       "notes": "Coffee",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-09-06",
-      "date": "9/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-379000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
       "wallet_id": "BCA",
       "beneficiary": "Self"
     },
@@ -8223,18 +7215,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-09-11-1",
-      "date": "9/11/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-235000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-09-11",
       "date": "9/11/2026 00:00:00",
       "type": "EXPENSE",
@@ -8259,18 +7239,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-util-2026-09-12",
-      "date": "9/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-491000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-09-13",
       "date": "9/13/2026 00:00:00",
       "type": "EXPENSE",
@@ -8280,18 +7248,6 @@
       "item_name": "Iced latte",
       "notes": "Coffee",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-09-14-1",
-      "date": "9/14/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-533000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -8355,30 +7311,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-2026-09-16-2",
-      "date": "9/16/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-182500",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-09-16-2",
-      "date": "9/16/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-241500",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-09-16",
       "date": "9/16/2026 00:00:00",
       "type": "EXPENSE",
@@ -8400,7 +7332,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-09-17",
@@ -8535,18 +7467,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-salary-2026-09",
-      "date": "9/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "19074000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "September",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-09-26-1",
       "date": "9/26/2026 00:00:00",
       "type": "EXPENSE",
@@ -8580,30 +7500,6 @@
       "item_name": "Soto",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-09-26-2",
-      "date": "9/26/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-508000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-09-26-3",
-      "date": "9/26/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-533000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -8727,18 +7623,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-rent-2026-10",
-      "date": "10/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4402000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "October",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Ibu Rina"
-    },
-    {
       "transaction_id": "seed-coffee-2026-10-02",
       "date": "10/2/2026 00:00:00",
       "type": "EXPENSE",
@@ -8796,7 +7680,7 @@
       "item_name": "Paracetamol",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Klinik Sehat"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-coffee-2026-10-06",
@@ -8808,54 +7692,6 @@
       "item_name": "Iced latte",
       "notes": "Coffee",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-10-06",
-      "date": "10/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-398000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-10-07-1",
-      "date": "10/7/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-73363",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-10-07-1",
-      "date": "10/7/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-37716",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-10-07-1",
-      "date": "10/7/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-89921",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -8880,42 +7716,6 @@
       "item_name": "Iced latte",
       "notes": "Coffee",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-10-09-1",
-      "date": "10/9/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-178298",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-10-09-1",
-      "date": "10/9/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-121602",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-10-09-1",
-      "date": "10/9/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-270100",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -8964,7 +7764,7 @@
       "item_name": "Bakso",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-10-10",
@@ -8976,18 +7776,6 @@
       "item_name": "Iced latte",
       "notes": "Coffee",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-10-11-1",
-      "date": "10/11/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-533000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "BCA",
       "beneficiary": "Self"
     },
     {
@@ -9039,18 +7827,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-util-2026-10-12",
-      "date": "10/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-501000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-2026-10-13-1",
       "date": "10/13/2026 00:00:00",
       "type": "EXPENSE",
@@ -9072,18 +7848,6 @@
       "item_name": "Iced latte",
       "notes": "Coffee",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-10-14-1",
-      "date": "10/14/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-276000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
       "beneficiary": "Self"
     },
     {
@@ -9192,18 +7956,6 @@
       "item_name": "Card cashback",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-10-15-222a",
-      "date": "10/15/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-99000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Subscription",
-      "item_name": "Streaming",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -9366,13 +8118,13 @@
       "transaction_id": "fy-2026-10-15-222r",
       "date": "10/15/2026 00:00:00",
       "type": "EXPENSE",
-      "amount": "-900000",
+      "amount": "-450000",
       "category_l1": "Family",
       "category_l2": "Education",
-      "item_name": "School fee",
+      "item_name": "Extra lessons",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "fy-2026-10-15-222s",
@@ -9480,18 +8232,6 @@
       "item_name": "Iced latte",
       "notes": "Coffee",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-10-19-1",
-      "date": "10/19/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-544000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
     {
@@ -9636,18 +8376,6 @@
       "item_name": "Filter coffee",
       "notes": "Coffee",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-salary-2026-10",
-      "date": "10/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "18960000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "October",
-      "wallet_id": "BCA",
       "beneficiary": "Self"
     },
     {
@@ -9831,30 +8559,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-rent-2026-11",
-      "date": "11/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4369000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "November",
-      "wallet_id": "BCA",
-      "beneficiary": "Ibu Rina"
-    },
-    {
-      "transaction_id": "seed-2026-11-02-1",
-      "date": "11/2/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-127000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-11-02",
       "date": "11/2/2026 00:00:00",
       "type": "EXPENSE",
@@ -9888,18 +8592,6 @@
       "item_name": "Cold brew",
       "notes": "Coffee",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-11-04-1",
-      "date": "11/4/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-634000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
-      "notes": "",
-      "wallet_id": "BCA",
       "beneficiary": "Self"
     },
     {
@@ -9939,18 +8631,6 @@
       "beneficiary": "Adi"
     },
     {
-      "transaction_id": "seed-2026-11-06-2",
-      "date": "11/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-277000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-11-06",
       "date": "11/6/2026 00:00:00",
       "type": "EXPENSE",
@@ -9959,18 +8639,6 @@
       "category_l2": "Coffee",
       "item_name": "Iced latte",
       "notes": "Coffee",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-11-06",
-      "date": "11/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-415000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
       "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
@@ -9984,7 +8652,7 @@
       "item_name": "Nasi goreng",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-11-07-2",
@@ -10032,7 +8700,7 @@
       "item_name": "Vitamin C",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Klinik Sehat"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "seed-2026-11-09-2",
@@ -10104,7 +8772,7 @@
       "item_name": "Iced latte",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-11-11-1",
@@ -10116,7 +8784,7 @@
       "item_name": "Filter coffee",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-11-11-1",
@@ -10128,7 +8796,7 @@
       "item_name": "Soto",
       "notes": "",
       "wallet_id": "GoPay",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-2026-11-11-2",
@@ -10187,18 +8855,6 @@
       "category_l2": "Coffee",
       "item_name": "Cappuccino",
       "notes": "Coffee",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-11-12",
-      "date": "11/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-472000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
       "wallet_id": "Main Cash",
       "beneficiary": "Self"
     },
@@ -10356,18 +9012,6 @@
       "item_name": "Card cashback",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-11-15-2233",
-      "date": "11/15/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-99000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Subscription",
-      "item_name": "Streaming",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -10530,13 +9174,13 @@
       "transaction_id": "fy-2026-11-15-223h",
       "date": "11/15/2026 00:00:00",
       "type": "EXPENSE",
-      "amount": "-900000",
+      "amount": "-450000",
       "category_l1": "Family",
       "category_l2": "Education",
-      "item_name": "School fee",
+      "item_name": "Extra lessons",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "fy-2026-11-15-223j",
@@ -10546,18 +9190,6 @@
       "category_l1": "Productivity",
       "category_l2": "Workspace",
       "item_name": "Desk lamp",
-      "notes": "",
-      "wallet_id": "Main Cash",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-2026-11-15-1",
-      "date": "11/15/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-633000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Pulsa & Data Package",
-      "item_name": "Mobile data",
       "notes": "",
       "wallet_id": "Main Cash",
       "beneficiary": "Self"
@@ -10791,18 +9423,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-salary-2026-11",
-      "date": "11/25/2026 00:00:00",
-      "type": "INCOME",
-      "amount": "19093000",
-      "category_l1": "Salary",
-      "category_l2": "",
-      "item_name": "",
-      "notes": "November",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-11-26",
       "date": "11/26/2026 00:00:00",
       "type": "EXPENSE",
@@ -10923,18 +9543,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "seed-rent-2026-12",
-      "date": "12/1/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-4415000",
-      "category_l1": "Other Expenses",
-      "category_l2": "",
-      "item_name": "Monthly rent",
-      "notes": "December",
-      "wallet_id": "GoPay",
-      "beneficiary": "Ibu Rina"
-    },
-    {
       "transaction_id": "fy-2026-12-02-223k",
       "date": "12/2/2026 00:00:00",
       "type": "INCOME",
@@ -11028,18 +9636,6 @@
       "item_name": "Card cashback",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-02-223u",
-      "date": "12/2/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-99000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Subscription",
-      "item_name": "Streaming",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -11202,13 +9798,13 @@
       "transaction_id": "fy-2026-12-02-224a",
       "date": "12/2/2026 00:00:00",
       "type": "EXPENSE",
-      "amount": "-900000",
+      "amount": "-450000",
       "category_l1": "Family",
       "category_l2": "Education",
-      "item_name": "School fee",
+      "item_name": "Extra lessons",
       "notes": "",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
+      "beneficiary": "Adi"
     },
     {
       "transaction_id": "fy-2026-12-02-224b",
@@ -11227,11 +9823,11 @@
       "date": "12/2/2026 00:00:00",
       "type": "INCOME",
       "amount": "19200000",
-      "category_l1": "Salary",
+      "category_l1": "Other income",
       "category_l2": "",
-      "item_name": "December salary",
+      "item_name": "Year-end bonus",
       "notes": "",
-      "wallet_id": "Main Cash",
+      "wallet_id": "BCA",
       "beneficiary": "Self"
     },
     {
@@ -11391,18 +9987,6 @@
       "beneficiary": "Self"
     },
     {
-      "transaction_id": "fy-2026-12-06-2226",
-      "date": "12/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-231000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
-      "beneficiary": "Self"
-    },
-    {
       "transaction_id": "seed-coffee-2026-12-06",
       "date": "12/6/2026 00:00:00",
       "type": "EXPENSE",
@@ -11411,18 +9995,6 @@
       "category_l2": "Coffee",
       "item_name": "Espresso",
       "notes": "Coffee",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-12-06",
-      "date": "12/6/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-349000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
       "wallet_id": "BCA",
       "beneficiary": "Self"
     },
@@ -11460,7 +10032,7 @@
       "item_name": "Padang rice",
       "notes": "",
       "wallet_id": "Main Cash",
-      "beneficiary": "Self"
+      "beneficiary": "Self, Sari"
     },
     {
       "transaction_id": "seed-coffee-2026-12-09",
@@ -11472,18 +10044,6 @@
       "item_name": "Filter coffee",
       "notes": "Coffee",
       "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "fy-2026-12-10-2228",
-      "date": "12/10/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-450000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Internet",
-      "item_name": "Home internet",
-      "notes": "",
-      "wallet_id": "GoPay",
       "beneficiary": "Self"
     },
     {
@@ -11543,18 +10103,6 @@
       "category_l2": "Coffee",
       "item_name": "Iced latte",
       "notes": "Coffee",
-      "wallet_id": "BCA",
-      "beneficiary": "Self"
-    },
-    {
-      "transaction_id": "seed-util-2026-12-12",
-      "date": "12/12/2026 00:00:00",
-      "type": "EXPENSE",
-      "amount": "-418000",
-      "category_l1": "Bills & Utilities",
-      "category_l2": "Electricity",
-      "item_name": "PLN bill",
-      "notes": "",
       "wallet_id": "BCA",
       "beneficiary": "Self"
     },

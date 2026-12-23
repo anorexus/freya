@@ -5,88 +5,126 @@ import type { LedgerSnapshot } from './localLedger';
 import type { BeneficiaryOption } from './beneficiaries';
 import type { WalletOption } from './wallets';
 import type { StoredRow } from "../domain/types";
-import { RECURRING_HEADERS, recurringFromSheet } from "./plans";
+import { parseLedgerStamp, todayISO } from "../domain/money";
+import { paymentDraft, upsertPayment } from "./plans";
 import type { PlanRecord } from "./plans";
+import { SAMPLE_PAYMENTS, samplePlans, showcaseRows } from "./simulationShowcase";
 
-const SIM_PLANS_KEY = "freya.simulation.plans.v7";
-/** Same rows as the real Recurring tab, parsed by the same function. The real Plans tab is empty. Sample categories use the app's own list ("Home Living" and "Bills" do not exist in it). */
-const SAMPLE_PLANS: Array<PlanRecord> = [
-  ...recurringFromSheet(
-    [...RECURRING_HEADERS],
-    [
-      ["rp-scho", "School fee", "2150000", "monthly", "25", "Bills & Utilities", "", "", ""],
-      ["rp-epeb", "PLN", "1000000", "monthly", "25", "Bills & Utilities", "", "", "PLN"],
-      ["rp-myre", "MyRepublic", "312579", "monthly", "14", "Bills & Utilities", "", "", "MyRepublic"],
-      ["rp-netf", "Netflix", "186000", "monthly", "20", "Bills & Utilities", "", "", "Netflix"],
-      ["rp-yutu", "YouTube", "89000", "monthly", "11", "Bills & Utilities", "", "", "YouTube"],
-      ["rp-gggg", "Google AI Plus / Google One", "83250", "monthly", "14", "Bills & Utilities", "", "", "Google"],
-      ["rp-cccc", "iCloud+ 200 GB", "59000", "monthly", "30", "Bills & Utilities", "", "", "Apple"],
-    ],
-  ),
-  // Budget is the sum of the recurring rows above, the way saving a plan builds it.
-  { id: "bg-bbbb", history: [{ budgetId: "bg-bbbb", month: "2026-01", amount: 3_879_829, note: "" }], active: true, kind: "budget", name: "Bills & Utilities", amount: 3_879_829, category: "Bills & Utilities", categoryL2: "", personId: "", frequency: "monthly", every: "", date: "2026-11-01", paidMonth: "", transactionId: "", rowNumber: 0 },
-  { id: "bg-gggg", history: [{ budgetId: "bg-gggg", month: "2026-01", amount: 50_000, note: "" }], active: true, kind: "budget", name: "Groceries", amount: 50_000, category: "Shopping", categoryL2: "", personId: "", frequency: "monthly", every: "", date: "2026-11-01", paidMonth: "", transactionId: "", rowNumber: 0 },
+// v9: payments are keyed by calendar month, not payday month.
+const SIM_PLANS_KEY = "freya.simulation.plans.v9";
+
+const fileRows = file.rows as Array<StoredRow>;
+const rows = showcaseRows([...fileRows, ...upcomingRows(fileRows)]);
+/** Same ids, names and classes as the real Assets_Wallets tab. Balances come from the sample rows. */
+const SIMULATION_WALLETS: Array<WalletOption> = [
+  wallet("Main Cash", "Cash", "cash", "#388E3C"),
+  wallet("Jenius", "Cash", "jenius", "#00A9E0"),
+  wallet("BCA", "Cash", "bca", "#3D54EA"),
+  wallet("Jago", "Cash", "jago", "#F7A600"),
+  wallet("BSI", "Cash", "bsi", "#00A19B"),
+  wallet("Flexi Saver", "Saving", "deposito", "#6D4C41"),
+  wallet("BSI 4407", "Credit Card", "cc_2", "#00A19B"),
+  wallet("Jenius 4607", "Credit Card", "cc_1", "#C2185B"),
+  wallet("GoPay", "Cash", "gopay", "#00AED6"),
+  wallet("Simpanan", "Saving", "deposito", "#5E35B1"),
+  wallet("Deposito", "Savings", "deposito", "#455A64"),
 ];
-
-const rows = file.rows as Array<StoredRow>;
-const SIM_ACCOUNTS = new Set(["Main Cash", "BCA", "GoPay", "Jenius 4607"]);
+const SIM_ACCOUNTS = new Set(SIMULATION_WALLETS.map((option) => option.id));
 if (rows.some((row) => {
   const category = CATEGORIES.find((option) => option.l1 === row.category_l1 && option.type === row.type);
   const l2 = row.category_l2.trim();
+  if (row.type === "TRANSFER") {return !SIM_ACCOUNTS.has(row.wallet_id);}
   return !category || (l2 !== "" && !category.l2.includes(l2)) || !SIM_ACCOUNTS.has(row.wallet_id);
 })) {
   throw new Error("simulation ledger category or account");
 }
 
-function randomBalance(min: number, max: number): number {
-  return Math.round((min + Math.random() * (max - min)) / 1000) * 1000;
+function wallet(id: string, assetClass: string, icon: string, color: string): WalletOption {
+  return { id, name: id, assetClass, currentValue: 0, lastUpdated: "", notes: "", logo: "", icon: `variant=${icon}.svg`, color };
 }
 
-/** Same ids, names and classes as the real Assets_Wallets tab; balances are fake. */
-function wallet(id: string, assetClass: string, currentValue: number, icon: string, color: string): WalletOption {
-  return { id, name: id, assetClass, currentValue, lastUpdated: "", notes: "", logo: "", icon: `variant=${icon}.svg`, color };
+/**
+ * Repeats the file's last full year of generated rows (17 Dec 2025 to 16 Dec 2026) after the file ends.
+ * shortcut: stops at 31 Dec 2027, revisit when the simulation must run into 2028.
+ */
+function upcomingRows(source: Array<StoredRow>): Array<StoredRow> {
+  return [1, 2].flatMap((years) => source.flatMap((row) => {
+    const { date } = parseLedgerStamp(row.date);
+    if (!row.transaction_id.startsWith("seed-") || date < "2025-12-17" || date > "2026-12-16") {return [];}
+    const year = Number(date.slice(0, 4));
+    const next = `${year + years}${date.slice(4)}`;
+    if (next > "2027-12-31") {return [];}
+    return [{ ...row, transaction_id: `sim-${next}-${row.transaction_id}`, date: row.date.replace(String(year), String(year + years)) }];
+  }));
 }
-const SIMULATION_WALLETS: Array<WalletOption> = [
-  wallet("Main Cash", "Cash", randomBalance(50_000, 2_500_000), "cash", "#388E3C"),
-  wallet("Jenius", "Cash", randomBalance(50_000, 2_000_000), "jenius", "#00A9E0"),
-  wallet("BCA", "Cash", randomBalance(500_000, 25_000_000), "bca", "#3D54EA"),
-  wallet("Jago", "Cash", randomBalance(1_000, 500_000), "jago", "#F7A600"),
-  wallet("BSI", "Cash", randomBalance(100_000, 2_000_000), "bsi", "#00A19B"),
-  wallet("Flexi Saver", "Saving", randomBalance(5_000_000, 50_000_000), "deposito", "#6D4C41"),
-  wallet("BSI 4407", "Credit Card", -randomBalance(200_000, 6_000_000), "cc_2", "#00A19B"),
-  wallet("Jenius 4607", "Credit Card", -randomBalance(200_000, 12_000_000), "cc_1", "#C2185B"),
-  wallet("GoPay", "Cash", randomBalance(20_000, 1_800_000), "gopay", "#00AED6"),
-  wallet("Simpanan", "Saving", randomBalance(500_000, 3_000_000), "deposito", "#5E35B1"),
-  wallet("Deposito", "Savings", randomBalance(500_000, 3_000_000), "deposito", "#455A64"),
-];
+
+/** Goes by the date in the generated id, so a future row the user added or moved stays visible. */
+function isUpcoming(transactionId: string, today: string): boolean {
+  const date = transactionId.match(/^sim-(\d{4}-\d{2}-\d{2})-/)?.[1];
+  return date !== undefined && date > today;
+}
+
+const generated = rows.filter((row) => row.transaction_id.startsWith("sim-"));
+if (
+  generated.some((row) => !row.notes.startsWith("Installment") && !row.transaction_id.startsWith(`sim-${parseLedgerStamp(row.date).date}-`))
+  || SAMPLE_PAYMENTS.some(({ transactionId }) => !generated.some((row) => row.transaction_id === transactionId))
+  || !isUpcoming("sim-2027-01-02-x", "2027-01-01")
+  || isUpcoming("sim-2027-01-02-x", "2027-01-02")
+  || isUpcoming("fy-2027-01-02-abcd", "2027-01-01")
+) {
+  throw new Error("simulation generated rows");
+}
 
 export const SIMULATION_ROWS = rows;
 export const SIMULATION_REVISION = hashRows(rows);
 
-export function readSimulationPlans(): Array<PlanRecord> {
+/** `seen` keeps a sample plan the user deleted from coming back. */
+function storedPlans(): { plans: Array<PlanRecord>; seen: Array<string> } {
   try {
-    const parsed = JSON.parse(localStorage.getItem(SIM_PLANS_KEY) || "") as Array<PlanRecord>;
-    if (Array.isArray(parsed)) {return parsed;}
+    const parsed = JSON.parse(localStorage.getItem(SIM_PLANS_KEY) || "") as { plans?: Array<PlanRecord>; seen?: Array<string> };
+    if (Array.isArray(parsed.plans) && Array.isArray(parsed.seen)) {return { plans: parsed.plans, seen: parsed.seen };}
   } catch {
-    /* Seed the sample plans below. */
+    /* Nothing saved yet. */
   }
-  writeSimulationPlans(SAMPLE_PLANS);
-  return SAMPLE_PLANS;
+  return { plans: [], seen: [] };
+}
+
+/** The saved plans, plus sample plans and payments that have come due since. A period the user already changed stays theirs. */
+export function readSimulationPlans(): Array<PlanRecord> {
+  const { plans, seen } = storedPlans();
+  const today = todayISO();
+  return [...plans, ...samplePlans(today).filter((plan) => !seen.includes(plan.id))].map((plan) => {
+    const due = SAMPLE_PAYMENTS.filter((item) => item.plan.id === plan.id && item.due <= today);
+    return due.reduce((current, item) => {
+      const [year, month, day] = item.due.split("-").map(Number);
+      const payment = paymentDraft(item.plan, "paid", new Date(year, month - 1, day), 1, item.transactionId);
+      const payments = current.payments ?? [];
+      const known = payments.some((saved) => plan.kind === "once" || saved.period === payment.period || saved.transactionId === payment.transactionId);
+      return known ? current : { ...current, payments: upsertPayment(payments, payment, plan.kind === "once") };
+    }, plan);
+  });
 }
 
 export function writeSimulationPlans(plans: Array<PlanRecord>) {
-  localStorage.setItem(SIM_PLANS_KEY, JSON.stringify(plans));
+  const seen = new Set([...storedPlans().seen, ...samplePlans(todayISO()).map((plan) => plan.id)]);
+  localStorage.setItem(SIM_PLANS_KEY, JSON.stringify({ plans, seen: [...seen] }));
 }
 
 export function resetSimulationPlans() {
-  writeSimulationPlans(SAMPLE_PLANS);
+  localStorage.removeItem(SIM_PLANS_KEY);
 }
 
 export function simulationSnapshot(rows: Array<StoredRow>): LedgerSnapshot {
+  const today = todayISO();
+  const snapshot = snapshotFrom(rows, true);
+  // Filtered after parsing, so row numbers still point at the stored rows.
+  const shown = snapshot.rows.filter((row) => !isUpcoming(row.transactionId, today));
+  const balance = (id: string) => shown.reduce((sum, row) => (row.walletId === id && row.date <= today ? sum + row.amount : sum), 0);
   return {
-    ...snapshotFrom(rows, true),
+    ...snapshot,
+    rows: shown,
     categories: CATEGORIES,
-    wallets: SIMULATION_WALLETS,
+    wallets: SIMULATION_WALLETS.map((option) => ({ ...option, currentValue: balance(option.id) })),
     beneficiaries: beneficiariesFromRows(rows),
     plans: readSimulationPlans(),
   };

@@ -39,6 +39,7 @@ Columns: `plan_id, period, due_date, expected_amount, status, transaction_id`.
 
 - One row per `plan_id` + `period`. Never add a second row for the same pair. Update the existing one.
 - A one-time plan has exactly one Payments row.
+- Recurring and one-time plans stand apart from budgets and allowances. Never raise a budget or allowance for one, and leave bills out of budget amounts. `beneficiary` only says who a plan is for; it draws from no allowance. From payday month `2027-01`, the transaction linked as its payment does not count against the category budget, so always fill `transaction_id`.
 - To mark a payment paid: set `status` to `paid` and fill `transaction_id`. Do not touch other periods.
 - The actual amount paid is on the transaction. Do not copy it into Payments.
 - Skipped periods stay as `skipped` rows. Do not delete them.

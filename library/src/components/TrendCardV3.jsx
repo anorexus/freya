@@ -3,6 +3,7 @@ import { Button, DropMenu, buttonIcons, useDismiss } from "./Button.jsx";
 import { ChartTip } from "./ChartTip.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
+import { useFirstDraw } from "../firstDraw.js";
 import { formatRupiah } from "../money.js";
 import { earliestTrendDate, expenseTrend, formatCompactRupiah, monthsBefore, trendChange } from "../trend.js";
 import "./TrendCardV3.css";
@@ -87,6 +88,7 @@ function Column({ point, active, ratio, minimum, delay, onSelect }) {
 
 export function TrendCardV3({ transactions, today = new Date(), focus = today }) {
   const [range, setRange] = useState("week");
+  const drawing = useFirstDraw("spending-bars");
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState(null);
@@ -153,7 +155,7 @@ export function TrendCardV3({ transactions, today = new Date(), focus = today })
               <TrendPill change={overall} />
             </div>
           </div>
-          <div key={range} className="st3-chart is-draw" role="listbox" aria-label="Spending">
+          <div key={range} className={drawing ? "st3-chart is-draw" : "st3-chart"} role="listbox" aria-label="Spending">
             {summary.points.map((point, index) => {
               const magnitude = Math.abs(point.amount);
               const ratio = magnitude / max;

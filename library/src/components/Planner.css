@@ -19,11 +19,6 @@
   height: 24px;
 }
 
-.plan-add {
-  flex-direction: row-reverse;
-  padding-left: 12px;
-}
-
 .plan-card {
   display: flex;
   flex-direction: column;
@@ -76,7 +71,8 @@
   color: var(--typography-body);
 }
 
-.plan-card .tx-mark svg {
+.plan-card .tx-mark svg,
+.plan-card .tx-mark img {
   width: 20px;
   height: 20px;
 }
@@ -88,11 +84,6 @@
 
   .is-planner .dash-title-icon {
     display: none;
-  }
-
-  .is-planner .dash-add,
-  .is-planner .plan-add {
-    display: inline-flex;
   }
 }
 

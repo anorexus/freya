@@ -116,7 +116,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .st3-chart.is-draw .st3-bar { animation: none; }
-  .st3-bar { transition: none; }
 }
 
 .st3-col {
@@ -187,7 +186,6 @@
   width: 100%;
   min-height: 56px;
   padding: 12px 4px 0;
-  transition: height 900ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .st3-col.is-on .st3-bar {

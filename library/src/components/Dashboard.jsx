@@ -8,21 +8,22 @@ const NO_PLANS = [];
 import { dashboard as dashboardIcon, scopeSvg } from "../assets/iconography/index.js";
 import logomarkNav from "../assets/nav/logomark-nav.svg";
 import wordmarkNav from "../assets/nav/wordmark-nav.svg";
-import { monthStartDay } from "../../../src/data/localLedger.ts";
+import { includeSavings, monthStartDay, setIncludeSavings } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
+import { dashboardSub, goBack, keepDashboardSub, popMoves, recordPage } from "../navHistory.js";
 import { adoptMonth, chooseMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor, turnPage } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
+import { MonthPicker } from "./MonthPicker.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
 import { CashflowCard } from "./CashflowCard.jsx";
 import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { LiquidityCard } from "./LiquidityCard.jsx";
-import { monthKey, plansForMonth } from "../../../src/data/budgets.ts";
-import { kindLabel, planAllocation, planLogo, plannerCash } from "./Planner.jsx";
+import { kindLabel, planLogo, plannerCash } from "./Planner.jsx";
 import { PlanComposer } from "./PlanComposer.jsx";
 import { PlanPayCard, paidWith } from "./PlanPayCard.jsx";
 import { AffordPage } from "./AffordPage.jsx";
@@ -35,9 +36,6 @@ import { TransactionListCard } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
-
-// Survives the Dashboard unmounting when another tab is open, so the Dashboard tab returns to Profile.
-let profileKept = false;
 
 function balancesFor(transactions, through = null) {
   const totals = new Map();
@@ -60,10 +58,6 @@ const WALLETS = [
   { id: "cash", name: "Main Cash", balance: 4_820_000 },
   { id: "gopay", name: "GoPay", balance: 1_280_000 },
 ];
-
-function formatMonth(date) {
-  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-}
 
 function formatRange(start, end) {
   const sameYear = start.getFullYear() === end.getFullYear();
@@ -168,7 +162,7 @@ export function Dashboard({
   const [planEdit, setPlanEdit] = useState(null);
   const [planNew, setPlanNew] = useState(false);
   // "Can I afford?" and Insights slide over the dashboard like Profile does.
-  const [sub, setSub] = useState("");
+  const [sub, setSub] = useState(() => (dashboardSub() === "profile" ? "" : dashboardSub()));
   const [subDir, setSubDir] = useState("");
   const subTimer = useRef(0);
   const [planFormKey, setPlanFormKey] = useState(0);
@@ -184,12 +178,11 @@ export function Dashboard({
     const root = document.querySelector("main.dash");
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
     // A finished CSS animation does not replay when the month text changes.
-    root.querySelectorAll(".pill").forEach((node) => {
-      node.getAnimations().forEach((anim) => anim.cancel());
-      node.style.animation = "none";
-      void node.offsetWidth;
-      node.style.animation = "pill-in 0.4s ease-out both";
-    });
+    // One layout read restarts them all; a read per pill forces a layout each.
+    const pills = root.querySelectorAll(".pill");
+    pills.forEach((node) => { node.style.animation = "none"; });
+    void root.offsetWidth;
+    pills.forEach((node) => { node.style.animation = "pill-in 0.4s ease-out both"; });
   }, [monthOffset]);
   const [logOpen, setLogOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -207,9 +200,10 @@ export function Dashboard({
     return () => window.removeEventListener("freya-add-transaction", onAdd);
   }, []);
   const [walletId, setWalletId] = useState("all");
-  const [profileOpen, setProfileOpen] = useState(profileKept);
+  const [profileOpen, setProfileOpen] = useState(() => dashboardSub() === "profile");
   const [profileDir, setProfileDir] = useState("");
   const profileTimer = useRef(0);
+  const [withSavings, setWithSavings] = useState(includeSavings);
   const now = new Date();
   const startDay = monthStartDay();
   const transactions = transactionsProp ?? sampleTransactions(now);
@@ -232,11 +226,11 @@ export function Dashboard({
     : listed;
   const banner = notice === undefined && transactionsProp === undefined ? SAMPLE_NOTICE : notice;
   const months = transactionMonthSpan(transactions, now, startDay);
-  function showProfile(open, after) {
+  function showProfile(open, after, still = false) {
     window.clearTimeout(profileTimer.current);
-    profileKept = open;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
+    // Survives the Dashboard unmounting when another tab is open, so the Dashboard tab returns to Profile.
+    keepDashboardSub(open ? "profile" : "");
+    if (still || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setProfileDir("");
       setProfileOpen(open);
       after?.();
@@ -251,9 +245,9 @@ export function Dashboard({
       }, 450);
     }
   }
-  function showSub(next) {
+  function showSub(next, still = false) {
     window.clearTimeout(subTimer.current);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (still || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setSub(next);
       setSubDir("");
       return;
@@ -265,32 +259,66 @@ export function Dashboard({
       setSubDir("");
     }, 450);
   }
+  function showPage(next, still) {
+    if (profileOpen !== (next === "profile")) {showProfile(next === "profile", undefined, still);}
+    const page = next === "profile" ? "" : next;
+    if (sub !== page) {showSub(page, still);}
+  }
+  function openPage(next) {
+    recordPage("dashboard", { sub: next });
+    showPage(next);
+  }
+  function closePage(how) {
+    if (goBack("dashboard", how?.still)) {return;}
+    recordPage("dashboard", { replace: true });
+    showPage("", how?.still);
+  }
+  const showPageRef = useRef(showPage);
+  showPageRef.current = showPage;
+  useEffect(() => {
+    // Afford and Insights reopen through history only, not when the Dashboard tab is opened again.
+    if (dashboardSub() !== "profile") {keepDashboardSub("");}
+    function onPop(event) {
+      if (event.state?.view && event.state.view !== "dashboard") {return;}
+      showPageRef.current(event.state?.sub ?? "", !popMoves());
+    }
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const profileLive = useRef(false);
   profileLive.current = profileOpen || profileDir === "forward" || profileDir === "back";
-  const showProfileRef = useRef(showProfile);
-  showProfileRef.current = showProfile;
+  const closePageRef = useRef(closePage);
+  closePageRef.current = closePage;
   useEffect(() => {
     function onRoot(event) {
       if (event.detail !== "dashboard" || !profileLive.current) {return;}
-      showProfileRef.current(false);
+      closePageRef.current();
     }
     window.addEventListener("freya-tab-root", onRoot);
     return () => window.removeEventListener("freya-tab-root", onRoot);
   }, []);
   const profileShown = profileOpen || profileDir === "back";
   const cash = plannerCash(plans, categories, beneficiaries, visible, startDay, today);
-  // Safe to spend is about now, so it ignores the month being viewed.
+  // Free to spend and "Can I afford it?" are about now and all wallets: plans are not tied to the wallet being viewed.
   const liveToday = labeledPeriod(now, 0, startDay).asOf;
   const liveBalances = balancesFor(transactions, null);
-  const liveWallets = liveBalances ? listed.map((wallet) => ({ ...wallet, balance: liveBalances.get(wallet.id) ?? 0 })) : listed;
-  const liveCash = monthOffset === 0 ? cash : plannerCash(plans, categories, beneficiaries, visible, startDay, liveToday);
+  // Through today, so installments billed in later months are not debt yet.
+  const spendBalances = balancesFor(transactions, now);
+  const liveWallets = spendBalances ? wallets.map((wallet) => ({ ...wallet, balance: spendBalances.get(wallet.id) ?? 0 })) : wallets;
+  const liveCash = monthOffset === 0 && visible === transactions ? cash : plannerCash(plans, categories, beneficiaries, transactions, startDay, liveToday);
+  // Free to spend follows a past month, read on its last day so the next salary is not counted.
+  // shortcut: months ahead show today's figures, until future income is projected.
+  const closed = monthOffset < 0;
+  const closedBalances = closed ? balancesFor(transactions, rangeEnd) : null;
+  const keepWallets = closedBalances ? wallets.map((wallet) => ({ ...wallet, balance: closedBalances.get(wallet.id) ?? 0 })) : liveWallets;
   return (
     <div className="dash-stage" data-dir={profileDir || undefined} data-sub={subDir || undefined}>
     {sub === "afford" ? (
       <AffordPage
         cash={liveCash}
         wallets={liveWallets}
-        onBack={() => showSub("")}
+        withSavings={withSavings}
+        onBack={closePage}
         onAddToPlan={onSavePlan ? ({ name, amount, walletId }) => {
           setPlanEdit({ id: "", kind: "once", name, amount, category: "", categoryL2: "", personId: "", frequency: "", every: "", date: new Date().toISOString().slice(0, 10), walletId, paidMonth: "", transactionId: "", rowNumber: 0 });
           setPlanFormKey((key) => key + 1);
@@ -303,7 +331,7 @@ export function Dashboard({
         wallets={liveBalances ? wallets.map((wallet) => ({ ...wallet, balance: liveBalances.get(wallet.id) ?? 0 })) : wallets}
         transactions={transactions}
         startDay={startDay}
-        onBack={() => showSub("")}
+        onBack={closePage}
       />
     ) : null}
     <main className="dash is-dashboard" style={sub && !subDir ? { display: "none" } : undefined}>
@@ -321,7 +349,7 @@ export function Dashboard({
           className="dash-avatar"
           aria-label="Profile"
           onClick={() => {
-            if (window.matchMedia("(width < 1024px)").matches) {showProfile(true);}
+            if (window.matchMedia("(width < 1024px)").matches) {openPage("profile");}
           }}
         >
           {user?.picture ? (
@@ -354,10 +382,7 @@ export function Dashboard({
             <span className="dash-prev">
               <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
             </span>
-            <div className="dash-period-copy">
-              <p className="dash-month">{formatMonth(view)}</p>
-              <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
-            </div>
+            <MonthPicker view={view} offset={monthOffset} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
@@ -371,12 +396,15 @@ export function Dashboard({
           <div className="dash-balance">
             <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} monthEnd={monthEnd} />
             <SafeToSpendCard
-              wallets={liveWallets}
+              wallets={keepWallets}
               cash={liveCash}
-              today={liveToday}
+              withSavings={withSavings}
+              onWithSavings={(on) => { setIncludeSavings(on); setWithSavings(on); }}
+              today={closed ? rangeEnd : liveToday}
+              closed={closed}
               periodStartDay={startDay}
-              onAfford={() => showSub("afford")}
-              onInsight={() => showSub("insights")}
+              onAfford={() => openPage("afford")}
+              onInsight={() => openPage("insights")}
             />
           </div>
           <CashflowCard transactions={visible} today={today} includeTransfers={walletId !== "all"} startDay={startDay} />
@@ -472,10 +500,9 @@ export function Dashboard({
           date: planDetail.date ? new Date(`${planDetail.date}T00:00:00`) : new Date(),
           time: "",
           wallet_id: "",
-          beneficiary: "",
+          beneficiary: beneficiaries.find((item) => item.id === planDetail.personId)?.name || "",
           note: "",
         } : null}
-        allocation={planDetail ? planAllocation(planDetail, plansForMonth(plans, monthKey(today, startDay), monthKey(new Date(), startDay)), cash, beneficiaries, undefined) : undefined}
         categories={categories}
         wallets={wallets}
         paid={planDetail ? isPlanPaid(planDetail, currentDue(planDetail, new Date()), startDay) : false}
@@ -515,7 +542,7 @@ export function Dashboard({
     {profileShown ? (
       <Profile
         user={user}
-        onBack={() => showProfile(false)}
+        onBack={closePage}
         onCategory={onCategory ? () => showProfile(false, onCategory) : null}
         onImport={onImport ? () => showProfile(false, onImport) : null}
         onSignOut={onSignOut}

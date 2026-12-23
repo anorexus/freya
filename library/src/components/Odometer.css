@@ -10,8 +10,6 @@
 }
 
 .odometer {
-  --reel-step-dur: 65ms;
-  --reel-stagger: 45ms;
   --reel-ease: cubic-bezier(0.35, -0.02, 0.43, 1);
   --reel-cell: 100%;
   --reel-side-scale: 0.7;

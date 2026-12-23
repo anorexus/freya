@@ -12,7 +12,7 @@ import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { InstallmentCard } from "./InstallmentCard.jsx";
 import { installmentPlan } from "../installment.js";
 import { ProgressBar } from "./ProgressBar.jsx";
-import { TransactionRow, categoryMark, categoryPaint } from "./TransactionListCard.jsx";
+import { categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import "./AddTransactionCardV2.css";
 
 const LOADER_ICON = `<svg class="at2-spin" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="8" stroke="#E8E8E8" stroke-width="1.5" stroke-linecap="round"/></svg>`;
@@ -211,7 +211,7 @@ export function turnPage(direction, update) {
   document.startViewTransition(() => flushSync(update));
 }
 
-export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, transactions = [], onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo, breakdown, allocation, subpage = null, showHeader = false }) {
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, transactions = [], onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo, breakdown, subpage = null, showHeader = false }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   const trackRef = useRef(null);
@@ -225,7 +225,6 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const [converting, setConverting] = useState(false);
   const convertingRef = useRef(false);
   convertingRef.current = converting;
-  const [showAll, setShowAll] = useState(false);
   onCloseRef.current = onClose;
   const held = useRef(row);
   if (row) {held.current = row;}
@@ -403,30 +402,6 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                     <ProgressBar value={breakdown.percent} level={breakdown.level} />
                   </span>
                 </div>
-                {breakdown.rows.length ? (
-                  <>
-                    <div className={`at2-fold${showAll ? " is-open" : ""}`} inert={!showAll}>
-                      <div className="at2-fold-inner">
-                        {breakdown.rows.map((item) => (
-                          <TransactionRow
-                            key={item.row.transaction_id}
-                            row={item.row}
-                            title={item.title}
-                            logo={item.logo}
-                            stamp={item.stamp}
-                            iconId={`${titleId}-${item.row.transaction_id}`}
-                            categories={categories}
-                            wallets={wallets}
-                            onOpen={item.onOpen}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <Button variant="nude" className="at2-breakdown-toggle" rightIcon={showAll ? buttonIcons.arrowUp : buttonIcons.arrowDown} aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}>
-                      {showAll ? "See less" : "See more"}
-                    </Button>
-                  </>
-                ) : null}
               </div>
             ) : null}
             {type === "TRANSFER" ? (
@@ -499,28 +474,6 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                   {people.length === 1 ? people[0] : `${people.length} people`}
                 </span>
               </div>
-            ) : null}
-            {allocation ? (
-              <>
-                <div className="at2-row at2-section-label">
-                  <span>Budget allocation</span>
-                </div>
-                <div className="at2-breakdown">
-                <TransactionRow
-                  row={allocation.row}
-                  title={allocation.title}
-                  stamp={allocation.stamp}
-                  progress={allocation.progress}
-                  level={allocation.level}
-                  spentOf={allocation.figures}
-                  iconId={`${titleId}-allocation`}
-                  categories={categories}
-                  wallets={wallets}
-                  showBeneficiary={false}
-                  onOpen={allocation.onOpen}
-                />
-                </div>
-              </>
             ) : null}
             {type === "EXPENSE" && skus.length ? (
               <>

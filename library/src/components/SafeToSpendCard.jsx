@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { afford, arrowDown, insight } from "../assets/iconography/index.js";
-import { availableLiquidity, creditCardDebt, formatRupiah } from "../money.js";
-import { PERIOD_START_DAY, liquidityPeriod } from "../period.js";
+import { formatRupiah, freeToSpend } from "../money.js";
+import { PERIOD_START_DAY, formatDay, liquidityPeriod } from "../period.js";
+import { Checkbox } from "./AddTransactionCardV2.jsx";
 import { Button } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
@@ -23,93 +24,98 @@ function percent(part, whole) {
   return whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0;
 }
 
-function Row({ name, share, amount, free = false, total = false }) {
+function Row({ name, share, amount, free = false, total = false, hidden = false }) {
   return (
-    <li className={`${free ? "is-free " : ""}${total ? "is-total" : ""}`}>
-      <span className="sts-name">{name}<i className="sts-dot" aria-hidden="true" /><em>{share}%</em></span>
-      <b>{formatRupiah(amount)}</b>
+    <li className={`${free ? "is-free " : ""}${total ? "is-total " : ""}${hidden ? "is-hidden" : ""}`} aria-hidden={hidden}>
+      <div className="sts-row">
+        <span className="sts-name">{name}<i className="sts-dot" aria-hidden="true" /><em>{share}%</em></span>
+        <b>{formatRupiah(amount)}</b>
+      </div>
     </li>
   );
 }
 
-/** Mobile summary of what is left to spend after bills, budgets, and plans are set aside. */
+const NOTHING_HELD = { reserved: 0, categoryRemaining: 0, allowanceRemaining: 0, recurringUnpaid: 0, plansUnpaid: 0 };
+
+/**
+ * Mobile summary of the cash no bill, budget, or plan needs before payday.
+ * A closed month holds nothing back: what its budgets did not use was kept.
+ */
 export function SafeToSpendCard({
   cash,
-  wallets = null,
+  wallets = [],
   periodStartDay = PERIOD_START_DAY,
   today = new Date(),
-  monthEnd = null,
+  closed = false,
+  withSavings = false,
+  onWithSavings,
   onAfford,
   onInsight,
 }) {
   const [open, setOpen] = useState(false);
-  const period = liquidityPeriod(today, periodStartDay, monthEnd);
-  const { reserved, categoryOpen, allowanceOpen, recurringUnpaid, plansUnpaid } = cash;
-  // With wallets the base is available liquidity, which already has spending taken out. Without, it is income.
-  const byLiquidity = Array.isArray(wallets);
-  const base = byLiquidity ? availableLiquidity(wallets) : cash.income;
-  const debt = byLiquidity ? creditCardDebt(wallets) : 0;
-  const spendable = byLiquidity ? base - debt - reserved : cash.spendable;
-  const spent = cash.spent;
-  const free = Math.max(0, spendable);
-  const split = free + debt + reserved > 0 ? Math.min(100, (free / (free + debt + reserved)) * 100) : 0;
-  // Card debt, then planner labels with remaining amounts only.
+  const period = liquidityPeriod(today, periodStartDay);
+  const { reserved, categoryRemaining, allowanceRemaining, recurringUnpaid, plansUnpaid } = closed ? NOTHING_HELD : cash;
+  const title = closed ? "Kept" : "Free to spend";
+  const { cash: everyday, savings, debt, base, free } = freeToSpend(wallets, reserved, withSavings);
   const rows = [
-    ["Credit card debt", debt],
-    ["Budget", categoryOpen],
-    ["Allowance", allowanceOpen],
-    ["Recurring", recurringUnpaid],
-    ["One time", plansUnpaid],
+    ["Card debt", debt],
+    ["Bills", recurringUnpaid],
+    ["Plans", plansUnpaid],
+    ["Budgets left", categoryRemaining],
+    ["Allowances left", allowanceRemaining],
   ];
 
   return (
     <article className="sts">
       <div className="sts-dots" aria-hidden="true" />
       <div className="sts-balance">
-        <p className="sts-label">Safe to spend</p>
-        <p className="sts-value"><CopyAmount odometer>{formatRupiah(spendable)}</CopyAmount></p>
+        <p className="sts-label">{title}</p>
+        <p className="sts-value"><CopyAmount odometer>{formatRupiah(free)}</CopyAmount></p>
       </div>
       <div className="sts-well">
         <div className="sts-days">
-          <p>Days left</p>
-          <Pill tone={level(period.daysLeft)}>{daysLabel(period.daysLeft)}</Pill>
+          <p>{period.calendarMonth ? "Days left this month" : "Days to payday"}</p>
+          <Pill tone={level(period.daysLeft)}>{closed ? "Passed" : daysLabel(period.daysLeft)}</Pill>
         </div>
-        <div className="sts-track" role="img" aria-label={`Safe to spend ${split.toFixed(0)} percent, planned ${(100 - split).toFixed(0)} percent`}>
-          <ProgressBar level={split >= 50 ? "positive" : split >= 20 ? "warning" : "negative"} value={split} />
+        <div className="sts-track" aria-hidden="true">
+          <ProgressBar level={level(period.daysLeft)} value={(period.elapsedDays / period.totalDays) * 100} />
         </div>
         <div className={`sts-fold${open ? "" : " is-open"}`} inert={open}>
           <div className="sts-keys">
-            <span className="is-free">Safe to spend</span>
+            <span>{formatDay(period.startDate)}</span>
             <button type="button" className="sts-toggle" aria-label="Show breakdown" aria-expanded={open} onClick={() => setOpen(true)}>
               <span className="sts-chevron" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arrowDown }} />
             </button>
-            <span>Planned</span>
+            <span>{formatDay(period.endDate)}</span>
           </div>
         </div>
         <div className={`sts-fold${open ? " is-open" : ""}`} inert={!open}>
           <div className="sts-body">
             <ul className="sts-rows">
-              <Row free name={byLiquidity ? "Cash available" : "Income"} share={percent(base, base)} amount={base} />
-              {byLiquidity ? null : <Row name="Expense" share={percent(spent, base)} amount={spent} />}
+              <Row free name="Cash" share={percent(everyday, base)} amount={everyday} />
+              {savings !== 0 ? <Row free name="Savings" hidden={!withSavings} share={percent(savings, freeToSpend(wallets, reserved, true).base)} amount={savings} /> : null}
               {rows.filter(([, amount]) => amount > 0).map(([name, amount]) => (
-                <Row key={name} name={name} share={percent(amount, base)} amount={amount} />
+                <Row key={name} name={name} share={percent(amount, base)} amount={-amount} />
               ))}
-              <Row free total name="Safe to spend" share={percent(free, base)} amount={free} />
+              <Row free total name={title} share={percent(free, base)} amount={free} />
             </ul>
+            {savings !== 0 && onWithSavings ? (
+              <button type="button" role="checkbox" aria-checked={withSavings} className="sts-savings" onClick={() => onWithSavings(!withSavings)}>
+                <Checkbox checked={withSavings} />
+                <span>Include savings</span>
+                <b>{formatRupiah(savings)}</b>
+              </button>
+            ) : null}
             <button type="button" className="sts-toggle" aria-label="Hide breakdown" onClick={() => setOpen(false)}>
               <span className="sts-chevron is-open" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arrowDown }} />
             </button>
           </div>
         </div>
         <div className="sts-actions">
-          <Button variant="secondary" icon={afford} onClick={onAfford}>Can I afford?</Button>
+          <Button variant="secondary" icon={afford} onClick={onAfford}>Can I afford it?</Button>
           <Button variant="secondary" icon={insight} onClick={onInsight}>See insights</Button>
         </div>
       </div>
     </article>
   );
 }
-
-
-
-

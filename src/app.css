@@ -20,6 +20,13 @@ body {
   -webkit-user-select: none;
 }
 
+/* iOS ignores user-scalable=no for pinch; this blocks pinch and double-tap zoom. */
+@media (pointer: coarse) {
+  html {
+    touch-action: pan-x pan-y;
+  }
+}
+
 * {
   -webkit-tap-highlight-color: transparent;
 }

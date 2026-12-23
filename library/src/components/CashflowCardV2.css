@@ -143,9 +143,6 @@
   .cf2-chart.is-draw .cf2-stack,
   .cf2-chart.is-draw .cf2-income,
   .cf2-chart.is-draw .cf2-expense { animation: none; }
-  .cf2-stack,
-  .cf2-income,
-  .cf2-expense,
   .cf2-overlay,
   .cf2-overlay::before,
   .cf2-expense::after,
@@ -221,7 +218,6 @@
   align-items: flex-end;
   justify-content: center;
   width: 100%;
-  transition: height 600ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .cf2-income {
@@ -232,9 +228,6 @@
   border-radius: 32px;
   background: var(--background-quaternary);
   box-shadow: 0 1px 0.5px rgba(255, 255, 255, 0.08);
-  transition:
-    height 600ms cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 600ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .cf2-expense {
@@ -251,7 +244,6 @@
   padding: 0 2px 14px;
   border-radius: 32px;
   background: linear-gradient(to top, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.04));
-  transition: height 600ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .cf2-expense::after {

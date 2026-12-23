@@ -7,13 +7,14 @@ import { Planner } from "../library/src/components/Planner.jsx";
 import { BudgetReport } from "../library/src/components/BudgetReport.jsx";
 import { Analytics } from "../library/src/components/Analytics.jsx";
 import { formatSynced } from "./domain/money";
-import { saveOrPreview, toLibraryRow } from './pages/Dashboard';
+import { saveDraft, toLibraryRow } from './pages/Dashboard';
 import type { LibraryDraft } from './pages/Dashboard';
 import { ImportPage } from "../library/src/components/ImportPage.jsx";
 import { LogDialog } from "./components/LogDialog";
 import { Shell } from "./components/Shell";
 import { Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
 import { DesignSystem } from "../library/src/components/DesignSystem.jsx";
+import { dashboardSub, goBack, popMoves, recordPage } from "../library/src/navHistory.js";
 import { AuthCard } from "../library/src/components/AuthCard.jsx";
 import { blockTextSelection, onNumericCopy } from "../library/src/numericCopy.js";
 import "../library/src/tokens.css";
@@ -32,6 +33,12 @@ const Sidebar = LibrarySidebar as (props: {
   onCreateLedger?: () => void;
 }) => ReturnType<typeof LibrarySidebar>;
 import { isLibraryPath, LedgerProvider, useLedger } from "./state/LedgerContext";
+import type { AppView } from "./state/LedgerContext";
+
+function viewUrl(view: AppView) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return view === "system" ? `${base}/library` : `${base}/`;
+}
 
 export function App() {
   return (
@@ -92,12 +99,37 @@ function Frame() {
   }, [ledger.gate]);
 
   useEffect(() => {
-    function sync() {
-      ledger.setView(isLibraryPath() ? "system" : "dashboard");
+    function sync(event: PopStateEvent) {
+      const view: AppView = isLibraryPath() ? "system" : event.state?.view ?? "dashboard";
+      setMenuOpen(false);
+      if (view === ledger.view) {return;}
+      if (popMoves()) {slideTabs(ledger.view, view, () => ledger.setView(view));}
+      else {ledger.setView(view);}
     }
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, [ledger]);
+
+  // Records every view change, whoever made it. Changes that came from history already match their entry.
+  const recording = useRef(false);
+  useEffect(() => {
+    if (!inside || isLibraryPath()) {
+      recording.current = false;
+      return;
+    }
+    const entering = !recording.current;
+    recording.current = true;
+    if (!entering && window.history.state?.view === ledger.view) {return;}
+    recordPage(ledger.view, { sub: ledger.view === "dashboard" ? dashboardSub() : "", url: viewUrl(ledger.view), replace: entering });
+  }, [inside, ledger.view]);
+
+  /** Back arrow and swipe: a history step when the parent is right below, else the parent takes this entry's place. */
+  function backTo(parent: AppView, still = false) {
+    if (goBack(parent, still)) {return;}
+    recordPage(parent, { url: viewUrl(parent), replace: true });
+    if (still) {ledger.setView(parent);}
+    else {slideTabs(ledger.view, parent, () => ledger.setView(parent));}
+  }
 
   if (!isLibraryPath() && (ledger.gate === "login" || ledger.gate === "opening")) {
     return (
@@ -178,9 +210,8 @@ function Frame() {
             slideTabs(ledger.view, id, () => {
               if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}
               ledger.setView(id);
-              const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-              const next = id === "system" ? `${base}/library` : `${base}/` || "/";
-              if (window.location.pathname !== next) {window.history.pushState(null, "", next);}
+              // The login gate reads the path on the next render, so a path change is recorded here, not in the effect.
+              if (window.location.pathname !== viewUrl(id)) {recordPage(id, { url: viewUrl(id) });}
             });
           }
           setMenuOpen(false);
@@ -206,14 +237,14 @@ function Frame() {
           syncDisabled={ledger.busy}
           categories={ledger.categories}
           beneficiaries={ledger.beneficiaries}
-          onSave={(draft: LibraryDraft) => saveOrPreview(ledger.gate, ledger.addTransaction, draft, ledger.updateTransaction)}
+          onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft, ledger.updateTransaction)}
           loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
           onLogIn={ledger.signIn}
         />
       ) : ledger.view === "planner" ? (
         <Planner
           onMenu={() => setMenuOpen(true)}
-          onBack={() => slideTabs(ledger.view, "dashboard", () => ledger.setView("dashboard"))}
+          onBack={(how?: { still?: boolean }) => backTo("dashboard", how?.still)}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
           syncDisabled={ledger.busy}
@@ -236,7 +267,7 @@ function Frame() {
       ) : ledger.view === "budgets" ? (
         <BudgetReport
           onMenu={() => setMenuOpen(true)}
-          onBack={() => ledger.setView("planner")}
+          onBack={(how?: { still?: boolean }) => backTo("planner", how?.still)}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
           syncDisabled={ledger.busy}
@@ -262,7 +293,7 @@ function Frame() {
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
           syncDisabled={ledger.busy}
-          onSave={(draft: LibraryDraft) => saveOrPreview(ledger.gate, ledger.addTransaction, draft, ledger.updateTransaction)}
+          onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft, ledger.updateTransaction)}
           addDisabled={!ledger.schema.ok || ledger.busy}
           loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
           onLogIn={ledger.signIn}

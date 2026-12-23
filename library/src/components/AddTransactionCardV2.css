@@ -1606,8 +1606,9 @@ div.at2-row {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 16px;
-  height: 16px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
   padding: 3px;
   border-radius: 32px;
   background: var(--background-secondary);
@@ -1615,14 +1616,12 @@ div.at2-row {
 }
 
 .at2-radio {
-  width: 24px;
-  height: 24px;
   padding: 4px;
 }
 
 .at2-radio.is-selected,
 .at2-radio.is-partial,
-.at2-check.is-on {
+.at2-check::before {
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.48));
 }
 
@@ -1645,17 +1644,55 @@ div.at2-row {
 }
 
 .at2-check {
+  position: relative;
   border-radius: 8px;
 }
 
+/* The ring is its own layer because a gradient background can't transition. */
+.at2-check::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
 .at2-check-fill {
+  position: relative;
   border-radius: 5px;
 }
 
+.at2-check::before,
+.at2-check-fill {
+  opacity: 0;
+  transition: opacity 200ms var(--ease);
+}
+
+.at2-check.is-on::before,
+.at2-check.is-on .at2-check-fill {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .at2-check::before,
+  .at2-check-fill,
+  .at2-check .at2-check-mark,
+  .at2-check.is-on .at2-check-mark {
+    transition: none;
+  }
+}
+
+/* Draws in left to right once the fill lands. Unchecking hides it with the fill, then resets. */
 .at2-check-mark {
   display: block;
-  width: 8px;
-  height: 6px;
+  width: 11px;
+  height: 8px;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0s 200ms;
+}
+
+.at2-check.is-on .at2-check-mark {
+  clip-path: inset(0);
+  transition: clip-path 300ms var(--ease-out) 120ms;
 }
 
 .at2-soon {
@@ -2060,7 +2097,7 @@ html[data-at2-dir="back"]::view-transition-new(at2-shell) {
   }
 }
 
-/* Plans nested under a budget or allowance in the plan detail sheet. */
+/* What is left of a budget or allowance in the plan detail sheet. */
 .at2-breakdown {
   display: flex;
   flex-direction: column;
@@ -2101,42 +2138,4 @@ html[data-at2-dir="back"]::view-transition-new(at2-shell) {
   height: 4px;
   border-radius: 50%;
   background: var(--typography-body);
-}
-
-.at2-breakdown-toggle {
-  align-self: center;
-}
-
-/* Same fold as the budget card's See more: unfold, then fade in; fade out, then fold. */
-.at2-fold {
-  display: grid;
-  grid-template-rows: 0fr;
-  margin-top: -4px;
-  opacity: 0;
-  transition:
-    grid-template-rows 400ms cubic-bezier(0.2, 0, 0, 1) 0.15s,
-    margin-top 400ms cubic-bezier(0.2, 0, 0, 1) 0.15s,
-    opacity 200ms var(--ease);
-}
-
-.at2-fold.is-open {
-  grid-template-rows: 1fr;
-  margin-top: 0;
-  opacity: 1;
-  transition:
-    grid-template-rows 400ms cubic-bezier(0.2, 0, 0, 1),
-    margin-top 400ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 400ms var(--ease) 0.2s;
-}
-
-.at2-fold-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.at2-section-label {
-  height: 36px;
 }

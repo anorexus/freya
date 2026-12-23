@@ -127,10 +127,6 @@
   text-align: right;
 }
 
-.sts-keys .is-free {
-  color: var(--typography-positive);
-}
-
 .sts-toggle {
   display: flex;
   align-items: center;
@@ -184,6 +180,30 @@
   gap: 12px;
 }
 
+.sts-savings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--outline-low);
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  color: var(--typography-body);
+  font-family: var(--type-body-m-medium-family);
+  font-weight: var(--type-body-m-medium-weight);
+  font-size: var(--type-body-m-medium-size);
+  line-height: var(--type-body-m-medium-line);
+  cursor: pointer;
+}
+
+.sts-savings b {
+  margin-left: auto;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
 .sts-chevron svg {
   width: 100%;
   height: 100%;
@@ -203,14 +223,32 @@
 }
 
 .sts-rows li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 400ms cubic-bezier(0.2, 0, 0, 1),
+    margin-top 400ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 200ms var(--ease);
   color: var(--typography-body);
   font-family: var(--type-body-s-family);
   font-weight: var(--type-body-s-weight);
   font-size: var(--type-body-s-size);
   line-height: var(--type-body-s-medium-line);
+}
+
+/* Folded away; the margin cancels the list gap. */
+.sts-rows li.is-hidden {
+  grid-template-rows: 0fr;
+  margin-top: -8px;
+  opacity: 0;
+}
+
+.sts-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sts-rows li.is-free {
@@ -260,7 +298,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sts-chevron,
-  .sts-fold {
+  .sts-fold,
+  .sts-rows li {
     transition: none;
   }
 }

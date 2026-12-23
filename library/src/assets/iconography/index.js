@@ -33,6 +33,7 @@ export { default as arrowUp } from "./type=basic, variants=arrow_up.svg?raw";
 export { default as arrowDown } from "./type=basic, variants=arrow_down.svg?raw";
 export { default as afford } from "./type=basic, variants=afford.svg?raw";
 export { default as insight } from "./type=basic, variants=insight.svg?raw";
+export { default as report } from "./type=basic, variants=report.svg?raw";
 
 export { default as logout } from "./type=duotone, variants=logout.svg?raw";
 export { default as ledger } from "./type=duotone, variants=ledger.svg?raw";

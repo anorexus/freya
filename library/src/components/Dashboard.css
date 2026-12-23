@@ -144,7 +144,7 @@
 }
 
 .dash-month {
-  width: 256px;
+  width: 288px;
   color: var(--liq-text);
   font-family: var(--liq-font-ui);
   font-size: 32px;

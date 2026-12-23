@@ -3,6 +3,7 @@ import { buildDrafts, storedRow, toCsv } from "../../../src/import/drafts.ts";
 import { parseStatement } from "../../../src/import/parsers.ts";
 import { readPdf } from "../../../src/import/readPdf.ts";
 import { addOutline, scopeSvg } from "../assets/iconography/index.js";
+import { Checkbox } from "./AddTransactionCardV2.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
 import { Notification } from "./Notification.jsx";
 import { Pill } from "./Pill.jsx";
@@ -124,10 +125,10 @@ export function ImportPage({ onMenu, rows: known = [], categories = [], wallets 
           <input ref={input} type="file" accept="application/pdf" multiple hidden onChange={(event) => { void add([...event.target.files]); event.target.value = ""; }} />
           <div className="imp-actions">
             <Button variant="primary" icon={buttonIcons.addOutline} disabled={busy} onClick={() => input.current?.click()}>Add PDF</Button>
-            <label className="imp-check">
-              <input type="checkbox" checked={matchGopay} onChange={(event) => rebuild(files, event.target.checked)} />
-              Match GoPay card payments with the card statement
-            </label>
+            <button type="button" role="checkbox" aria-checked={matchGopay} className="imp-check" onClick={() => rebuild(files, !matchGopay)}>
+              <Checkbox checked={matchGopay} />
+              <span>Match GoPay card payments with the card statement</span>
+            </button>
           </div>
           {files.map((file) => (
             <p className="imp-file" key={file.name}>
@@ -150,7 +151,9 @@ export function ImportPage({ onMenu, rows: known = [], categories = [], wallets 
             <ul className="imp-rows">
               {drafts.map((row) => (
                 <li className={row.include ? "imp-row" : "imp-row is-off"} key={row.key}>
-                  <input type="checkbox" aria-label={`Include ${row.item_name}`} checked={row.include} onChange={(event) => patch(row.key, { include: event.target.checked })} />
+                  <button type="button" role="checkbox" aria-checked={row.include} aria-label={`Include ${row.item_name}`} className="imp-check" onClick={() => patch(row.key, { include: !row.include })}>
+                    <Checkbox checked={row.include} />
+                  </button>
                   <span className="imp-date">{row.date}</span>
                   <input className="imp-field imp-name" aria-label="Description" value={row.item_name} onChange={(event) => patch(row.key, { item_name: event.target.value })} />
                   <input className="imp-field imp-amount" aria-label="Amount" inputMode="numeric" value={row.amount} onChange={(event) => patch(row.key, { amount: event.target.value.replace(/[^\d-]/g, "") })} />

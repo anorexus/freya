@@ -14,6 +14,7 @@ import { netSpend, subcategoryName } from "../expense.js";
 import { inLabeledMonth, labeledPeriod, useHolidayYears } from "../period.js";
 import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
+import { MonthPicker } from "./MonthPicker.jsx";
 import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { categoryMark, categoryPaint, TransactionListCard } from "./TransactionListCard.jsx";
 import "./Dashboard.css";
@@ -34,10 +35,6 @@ function cardLimitOf(wallet) {
 }
 if (cardLimitOf({ name: "BSI 4407" }) !== 10_000_000 || cardLimitOf({ id: "4607" }) !== 20_000_000 || cardLimitOf({ name: "BCA" }) !== 0) {
   throw new Error("card limit");
-}
-
-function formatMonth(date) {
-  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
 
 function formatRange(start, end) {
@@ -390,10 +387,7 @@ export function Transactions({
             <span className="dash-prev">
               <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
             </span>
-            <div className="dash-period-copy">
-              <p className="dash-month">{formatMonth(view)}</p>
-              <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
-            </div>
+            <MonthPicker view={view} offset={monthOffset} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />

@@ -271,6 +271,12 @@
     overflow: hidden;
   }
 
+  /* Sideways drags belong to swipe back; the browser keeps vertical scrolling. */
+  .profile,
+  .dash > .dash-bar {
+    touch-action: pan-y;
+  }
+
   .dash-stage > .profile {
     position: absolute;
     z-index: 5;

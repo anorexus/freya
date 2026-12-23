@@ -1,4 +1,6 @@
+import { report as reportIcon } from "../assets/iconography/index.js";
 import { formatRupiah } from "../money.js";
+import { Button, buttonIcons } from "./Button.jsx";
 import "./MonthlyPlanCard.css";
 
 function planSplit(income, total) {
@@ -11,7 +13,7 @@ if (planSplit(20, 5).share !== 0.75 || planSplit(5, 20).short !== 15 || planSpli
   throw new Error("monthly plan split is what income leaves after plans");
 }
 
-export function MonthlyPlanCard({ income = 0, total = 0 }) {
+export function MonthlyPlanCard({ income = 0, total = 0, onAdd, onReport }) {
   const { left, short, share } = planSplit(income, total);
   return (
     <section className="mpc" aria-label="Monthly plan">
@@ -33,6 +35,10 @@ export function MonthlyPlanCard({ income = 0, total = 0 }) {
             </span>
             <span>Planned {formatRupiah(total)}</span>
           </div>
+        </div>
+        <div className="mpc-actions">
+          <Button variant="secondary" icon={buttonIcons.addOutline} onClick={onAdd}>Add plan</Button>
+          {onReport ? <Button variant="secondary" icon={reportIcon} onClick={onReport}>Budget report</Button> : null}
         </div>
       </div>
     </section>

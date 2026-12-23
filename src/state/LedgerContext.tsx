@@ -10,8 +10,8 @@ import type { SchemaCheck } from "../domain/contract";
 import { appendTransactions, clearSheetLink, createFreyaSheet, deletePlan as deleteSheetPlan, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writePayment, writePlan, writeSheetLink } from '../data/googleSheet';
 import { newPlanId } from '../domain/money';
 import { monthKey, newBudgetId } from '../data/budgets';
-import { monthStartDay } from '../data/localLedger';
-import { budgetFrom, budgetShifts, shiftedPlans, upsertPayment, type PaymentRecord, type PlanRecord } from '../data/plans';
+import { monthStartDay, setCalendarMonth } from '../data/localLedger';
+import { budgetFrom, upsertPayment, type PaymentRecord, type PlanRecord } from '../data/plans';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
 import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransactionRow, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
 import type { LedgerSnapshot } from '../data/localLedger';
@@ -80,6 +80,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [gate, setGate] = useState<Gate>(initialGate);
+  // Set while rendering, so every page below already reads the right month.
+  setCalendarMonth(gate === "simulation");
   const [choices, setChoices] = useState<Array<LedgerCandidate>>([]);
   const writeEpoch = useRef(0);
   const pullNotBefore = useRef(0);
@@ -186,6 +188,23 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gate, sheet, session]);
 
+  useEffect(() => {
+    if (gate !== "simulation") {return;}
+    let day = todayISO();
+    const refresh = () => {
+      if (day === todayISO()) {return;}
+      day = todayISO();
+      setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
+    };
+    // A new day reveals that day's sample rows.
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [gate]);
+
   const api = useMemo<LedgerState>(() => {
     return {
       ...snapshot,
@@ -264,7 +283,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           const previous = current.find((item) => item.id === plan.id);
           const planId = previous?.planId || (plan.kind === "once" || plan.kind === "recurring" ? newPlanId(new Set(current.map((item) => item.planId ?? ""))) : undefined);
           const payments = (previous?.payments ?? []).map((item) => plan.kind === "once" ? { ...item, period: plan.date, dueDate: plan.date } : item);
-          writeSimulationPlans(shiftedPlans([{ ...plan, planId, payments }, ...kept], budgetShifts(previous, plan)));
+          writeSimulationPlans([{ ...plan, planId, payments }, ...kept]);
           setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
           return;
         }
@@ -298,7 +317,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           const left = plan.kind === "budget"
             ? current.map((item) => item.id === plan.id ? { ...budgetFrom(item, monthKey(new Date(), monthStartDay()), 0), active: false } : item)
             : current.filter((item) => item.id !== plan.id);
-          writeSimulationPlans(shiftedPlans(left, budgetShifts(plan, null)));
+          writeSimulationPlans(left);
           setSnapshot(simulationSnapshot(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS)));
           return;
         }
@@ -326,6 +345,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       addTransaction: async (input: NewTransaction | Array<NewTransaction>) => {
         const inputs = Array.isArray(input) ? input : [input];
         if (gate === "simulation") {
+          // Fake a slow save, so the processing button shows.
+          await new Promise((resolve) => window.setTimeout(resolve, 5000));
           const next = inputs.reduce((rows, item) => appendTransaction(rows, item), readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
           writeSimulation(SIMULATION_REVISION, next);
           setSnapshot(simulationSnapshot(next));
