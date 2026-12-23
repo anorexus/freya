@@ -33,6 +33,7 @@ const NAV = [
   { id: "accounts", label: "Accounts", icon: walletIcon, key: "W" },
   { id: "planner", label: "Monthly planner", icon: plannerIconDuotone, key: "P" },
   { id: "budgets", label: "Budget report", icon: ledgerIcon, key: "B" },
+  { id: "import", label: "Import statements", icon: addOutline, key: "I" },
   { id: "system", label: "Library", icon: libraryIcon, key: "L" },
 ];
 

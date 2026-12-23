@@ -11,7 +11,7 @@ function when(row, index) {
   return Number.isFinite(time) ? time : index;
 }
 
-/** What still counts. A later opposite line reduces the earliest line. Anything left over counts on that later line, as income when the money came in. */
+/** What still counts. A later opposite line reduces the receipt's other lines, earliest first. Anything left over counts on that later line, as income when the money came in. */
 export function netting(transactions) {
   const spend = transactions.map((row) => (
     row.type === "INCOME" || row.type === "EXPENSE" ? Math.abs(signedAmount(row)) : 0
@@ -31,18 +31,19 @@ export function netting(transactions) {
     const base = ordered[0];
     const baseSign = Math.sign(signedAmount(transactions[base]));
     if (baseSign === 0) {continue;}
-    let remaining = spend[base];
+    const debits = ordered.filter((index) => Math.sign(signedAmount(transactions[index])) === baseSign);
     for (const index of ordered.slice(1)) {
       const sign = Math.sign(signedAmount(transactions[index]));
       if (sign === 0 || sign === baseSign) {continue;}
-      const size = Math.abs(signedAmount(transactions[index]));
-      const used = Math.min(remaining, size);
-      remaining -= used;
-      const extra = size - used;
+      let extra = Math.abs(signedAmount(transactions[index]));
+      for (const debit of debits) {
+        const used = Math.min(spend[debit], extra);
+        spend[debit] -= used;
+        extra -= used;
+      }
       spend[index] = extra;
       if (extra > 0) {type[index] = sign > 0 ? "INCOME" : "EXPENSE";}
     }
-    spend[base] = remaining;
   }
   return { spend, type };
 }
@@ -63,6 +64,13 @@ const refundCheck = netSpend([
   { type: "EXPENSE", amount: 10, signed: -10, transaction_id: "int", date: "2026-12-01" },
 ]);
 if (refundCheck.join() !== "25,0,20,20,0,0,20,90,0") {throw new Error("refund net");}
+const planCheck = netSpend([
+  { type: "EXPENSE", amount: 30, signed: -30, transaction_id: "buy", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 20, signed: -20, transaction_id: "buy", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 30, signed: 30, transaction_id: "buy", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 20, signed: 20, transaction_id: "buy", date: "2026-12-01" },
+]);
+if (planCheck.join() !== "0,0,0,0") {throw new Error("installment plan nets every line of the purchase");}
 const overType = netting([
   { type: "EXPENSE", amount: 40, signed: -40, transaction_id: "over", date: "2026-12-01" },
   { type: "EXPENSE", amount: 60, signed: 60, transaction_id: "over", date: "2026-12-02" },

@@ -222,16 +222,12 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--liq-body);
+  color: var(--liq-text);
   font-family: var(--liq-font-ui);
   font-size: 16px;
   font-weight: 500;
   line-height: 24px;
   letter-spacing: 0;
-}
-
-.side-search:focus-within input {
-  color: var(--liq-text);
 }
 
 .side-search input::placeholder {

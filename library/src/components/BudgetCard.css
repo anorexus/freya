@@ -167,7 +167,7 @@
 
 .bgt-rows li {
   display: grid;
-  grid-template-columns: 16px 1fr auto;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 12px;
   color: var(--typography-title);
@@ -178,8 +178,26 @@
   letter-spacing: var(--type-body-m-tracking);
 }
 
+/* A subcategory budget lines up with its parent's name. */
+.bgt-rows li.is-sub {
+  padding-left: 28px;
+}
+
 .bgt-name {
+  min-width: 0;
   color: var(--typography-tertiary);
+}
+
+/* One line per budget: a wrapped name would push the grip out of the fixed height. */
+.bgt-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bgt-name i,
+.bgt-share {
+  flex: none;
 }
 
 /* Same type as the spending chart's legend rows. */
@@ -194,6 +212,18 @@
 
 .bgt-share {
   color: var(--typography-body);
+}
+
+.bgt-total {
+  color: var(--typography-tertiary);
+}
+
+/* A narrow list gives the room to the name. The bar and the amount already show what is left. */
+@container bgtlist (width < 440px) {
+  .bgt-name i,
+  .bgt-share {
+    display: none;
+  }
 }
 
 .bgt-mark {
@@ -247,9 +277,20 @@
   display: none;
 }
 
+/* Same body height as the expense chart card, however long the list is. */
 .bgt.is-wide .bgt-fold {
-  align-self: start;
+  height: 400px;
   margin-top: 0;
+}
+
+.bgt-list {
+  container: bgtlist / inline-size;
+  display: flex;
+  flex-direction: column;
+}
+
+.bgt-grip {
+  align-items: center;
 }
 
 .bgt-gauge {

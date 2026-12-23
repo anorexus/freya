@@ -17,7 +17,7 @@ import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readS
 import type { LedgerSnapshot } from '../data/localLedger';
 import { SIMULATION_REVISION, SIMULATION_ROWS, readSimulationPlans, resetSimulationPlans, simulationSnapshot, writeSimulationPlans } from "../data/simulationLedger";
 
-export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner" | "budgets";
+export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner" | "budgets" | "import";
 export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "app";
 
 type LedgerState = LedgerSnapshot & {
@@ -36,12 +36,13 @@ type LedgerState = LedgerSnapshot & {
   setLogOpen: (open: boolean) => void;
   sync: () => void;
   addTransaction: (input: NewTransaction | Array<NewTransaction>) => Promise<void>;
+  importRows: (rows: Array<StoredRow>) => Promise<void>;
   /** With a payment, only that Payments row is written; the plan stays as it is. */
   savePlan: (plan: PlanRecord, payment?: PaymentRecord) => Promise<void>;
   deletePlan: (plan: PlanRecord) => Promise<void>;
   deleteTransaction: (transactionId: string) => Promise<void>;
-  /** Replaces one purchase with its monthly installment receipts. New rows are written before the original is removed. */
-  convertTransaction: (transactionId: string, inputs: Array<NewTransaction>) => Promise<void>;
+  /** Adds installment receipts, and removes the receipts they replace (none for a new plan, whose purchase stays). New rows are written before the old ones are removed. */
+  convertTransaction: (transactionIds: Array<string>, inputs: Array<NewTransaction>) => Promise<void>;
   updateTransaction: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>;
   clearLedger: () => void;
   loadSample: () => void;
@@ -354,8 +355,30 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         const next = inputs.reduce((rows, item) => saveTransaction(rows, item), stored.rows);
         setSnapshot(snapshotFrom(next, false));
       },
-      convertTransaction: async (transactionId: string, inputs: Array<NewTransaction>) => {
-        const swap = (rows: Array<StoredRow>) => inputs.reduce((current, item) => appendTransaction(current, item), dropTransaction(rows, transactionId));
+      // Imported rows already carry their ids, so they are written as they are.
+      importRows: async (rows: Array<StoredRow>) => {
+        if (gate === "simulation") {
+          const next = [...readSimulation(SIMULATION_REVISION, SIMULATION_ROWS), ...rows];
+          writeSimulation(SIMULATION_REVISION, next);
+          setSnapshot(simulationSnapshot(next));
+          return;
+        }
+        if (!sheet) {throw new Error("Choose a ledger first.");}
+        if (!snapshot.schema.ok) {throw new Error("Fix your Google Sheet before adding transactions.");}
+        if (!session) {throw new Error("Your sign-in expired. Sign in again to add these.");}
+        writeEpoch.current += 1;
+        setBusy(true);
+        try {
+          await appendTransactions(session.accessToken, sheet.id, rows);
+        } finally {
+          writeEpoch.current += 1;
+          setBusy(false);
+        }
+        // The rows are saved; a failed re-read must not invite a second write.
+        await pullSheet(session.accessToken, sheet).catch(() => undefined);
+      },
+      convertTransaction: async (transactionIds: Array<string>, inputs: Array<NewTransaction>) => {
+        const swap = (rows: Array<StoredRow>) => inputs.reduce((current, item) => appendTransaction(current, item), transactionIds.reduce(dropTransaction, rows));
         if (gate === "simulation") {
           const next = swap(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
           writeSimulation(SIMULATION_REVISION, next);
@@ -368,8 +391,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             setAuthError("Sign in again before converting.");
             throw new Error("Sign in again before converting.");
           }
-          const rowNumbers = snapshot.rows.filter((row) => row.transactionId === transactionId).map((row) => row.rowNumber);
-          if (!rowNumbers.length) {throw new Error("That transaction is not on the sheet.");}
+          const old = snapshot.rows.filter((row) => transactionIds.includes(row.transactionId));
+          const needed = [...transactionIds, ...inputs.flatMap((item) => item.transactionId ?? [])];
+          if (needed.some((id) => !snapshot.rows.some((row) => row.transactionId === id))) {throw new Error("That transaction is not on the sheet.");}
+          const rowNumbers = old.map((row) => row.rowNumber);
           writeEpoch.current += 1;
           setBusy(true);
           setAuthError(null);
@@ -378,7 +403,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             try {
               await deleteSheetRows(session.accessToken, sheet.id, rowNumbers);
             } catch {
-              throw new Error("Installments were added, but the original was not removed. Delete the original by hand.");
+              throw new Error("The new installments were added, but the old rows were not removed. Delete the old rows by hand.");
             }
           } catch (error: unknown) {
             setAuthError(error instanceof Error ? error.message : "Could not convert the transaction.");

@@ -78,14 +78,14 @@ if (kept.length !== 2 || kept[0].amount !== "-50" || kept[1].amount !== "70" || 
   throw new Error("edit keeps the other line");
 }
 
-export function appendTransaction(current: Array<StoredRow>, input: NewTransaction, transactionId: string = newTransactionId(input.date)): Array<StoredRow> {
+export function appendTransaction(current: Array<StoredRow>, input: NewTransaction, transactionId: string = input.transactionId ?? newTransactionId(input.date)): Array<StoredRow> {
   return [
     ...current,
     ...input.lines.map((line) => ({
       transaction_id: transactionId,
       date: input.date,
       type: input.type,
-      amount: storedAmount(input.type, line.amount),
+      amount: storedAmount(input.type, line.amount, line.signed),
       category_l1: line.categoryL1,
       category_l2: line.categoryL2 ?? "",
       item_name: line.itemName,

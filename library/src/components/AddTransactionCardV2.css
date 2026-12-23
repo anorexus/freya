@@ -1521,6 +1521,7 @@ div.at2-row {
   flex: 1;
   border: 0;
   background: transparent;
+  color: var(--typography-title);
   font-family: var(--type-body-m-medium-family);
   font-size: var(--type-body-m-medium-size);
   font-weight: var(--type-body-m-medium-weight);

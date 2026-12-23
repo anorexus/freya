@@ -1,0 +1,111 @@
+.imp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 24px 24px 16px 16px;
+  background: var(--background-secondary);
+  box-shadow: var(--liq-glow-bottom-low);
+  color: var(--typography-title);
+  font-family: var(--type-body-s-family);
+  font-size: var(--type-body-s-size);
+  line-height: var(--type-body-s-line);
+}
+
+.imp-copy {
+  flex: 1;
+  margin: 0;
+  color: var(--typography-tertiary);
+}
+
+.imp-actions,
+.imp-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.imp-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.imp-problem {
+  flex-basis: 100%;
+  color: var(--typography-warning);
+}
+
+.imp-screen input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--typography-title);
+}
+
+.imp-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imp-row {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--outline-low);
+}
+
+.imp-row > :not(input[type="checkbox"]) {
+  grid-column: 2;
+}
+
+.imp-row.is-off {
+  opacity: 0.5;
+}
+
+.imp-date {
+  color: var(--typography-tertiary);
+  font-family: var(--type-numeric-xs-family);
+  font-size: var(--type-numeric-xs-size);
+}
+
+.imp-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--outline-low);
+  border-radius: 8px;
+  background: var(--background-primary);
+  color: var(--typography-title);
+  font: inherit;
+}
+
+.imp-amount {
+  font-family: var(--type-numeric-s-family);
+  text-align: right;
+}
+
+.imp-flag {
+  justify-self: start;
+}
+
+@container dash (width >= 800px) {
+  .imp-row {
+    grid-template-columns: 16px 112px minmax(0, 2fr) 112px minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .imp-row > :not(input[type="checkbox"]) {
+    grid-column: auto;
+  }
+
+  .imp-row > .imp-flag {
+    grid-column: 3 / -1;
+  }
+}

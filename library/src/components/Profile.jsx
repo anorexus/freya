@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { arrowLeft, category, logout, reset, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
+import { addOutline, arrowLeft, category, logout, reset, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
 import expenseSvg from "../assets/iconography/category/variants=expense.svg?raw";
 import googleMark from "../assets/login/google.png";
 import "./Profile.css";
@@ -20,7 +20,7 @@ if (!guestCheck.includes("scale(0.5)") || !guestCheck.includes("linearGradient")
   throw new Error("guest avatar keeps a 16px user glyph on the category container");
 }
 
-export function Profile({ user = null, onBack = () => {}, onCategory = null, onSignOut = null, onResetLedger = null, onLogIn = null, loginDisabled = false }) {
+export function Profile({ user = null, onBack = () => {}, onCategory = null, onImport = null, onSignOut = null, onResetLedger = null, onLogIn = null, loginDisabled = false }) {
   const uid = useId().replaceAll(":", "");
   const name = user?.name || "Profile";
   const email = user?.email || "";
@@ -58,6 +58,10 @@ export function Profile({ user = null, onBack = () => {}, onCategory = null, onS
             <button type="button" className="profile-row" onClick={onCategory ?? undefined} disabled={!onCategory}>
               <Icon svg={category} uid={uid} />
               Category
+            </button>
+            <button type="button" className="profile-row" onClick={onImport ?? undefined} disabled={!onImport}>
+              <Icon svg={addOutline} uid={uid} />
+              Import statements
             </button>
             <button type="button" className="profile-row" disabled>
               <Icon svg={settings} uid={uid} />

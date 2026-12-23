@@ -1,4 +1,4 @@
-import { formatSynced } from "../domain/money";
+import { formatSynced, todayISO } from "../domain/money";
 import type { WalletOption } from "../data/wallets";
 import type { NewTransaction, ParsedRow } from "../domain/types";
 import { issueSummary, useLedger } from "../state/LedgerContext";
@@ -18,7 +18,7 @@ const LibraryDashboard = RawDashboard as (props: {
   onShowAll?: (filter: TxFilter) => void;
   onSave?: (draft: LibraryDraft) => Promise<boolean> | boolean;
   onDelete?: (id: string) => void;
-  onInstallment?: (row: LibraryRow, months: Array<InstallmentMonth>) => Promise<void>;
+  onInstallment?: (row: LibraryRow, months: Array<InstallmentMonth>, ids: Array<string> | undefined, purchase: Array<LibraryRow>) => Promise<void>;
   addDisabled?: boolean;
   loggedIn?: boolean;
   onLogIn?: () => void;
@@ -28,6 +28,7 @@ const LibraryDashboard = RawDashboard as (props: {
   plans?: unknown;
   onSignOut?: (() => void) | null;
   onCategory?: (() => void) | null;
+  onImport?: (() => void) | null;
   onResetLedger?: (() => void) | null;
   onPlanner?: () => void;
   onSavePlan?: (plan: never) => Promise<void>;
@@ -77,7 +78,7 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
       onSeeMore={onSeeMore ?? (() => ledger.setView("transactions"))}
       onSave={(draft: LibraryDraft) => saveOrPreview(ledger.gate, ledger.addTransaction, draft, ledger.updateTransaction)}
       onDelete={ledger.deleteTransaction}
-      onInstallment={(row: LibraryRow, months: Array<InstallmentMonth>) => ledger.convertTransaction(row.transaction_id, installmentInputs(row, months))}
+      onInstallment={(row: LibraryRow, months: Array<InstallmentMonth>, ids: Array<string> | undefined, purchase: Array<LibraryRow>) => ledger.convertTransaction(ids ?? [], [...(ids ? [] : [planCredit(row, purchase)]), ...installmentInputs(row, months)])}
       addDisabled={!ledger.schema.ok || ledger.busy}
       loggedIn={Boolean(ledger.session) || ledger.gate === "simulation"}
       onLogIn={ledger.signIn}
@@ -90,6 +91,7 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
       onSignOut={ledger.session ? ledger.signOut : null}
       onResetLedger={ledger.gate === "simulation" ? ledger.resetSimulation : null}
       onCategory={() => ledger.setView("categories")}
+      onImport={() => ledger.setView("import")}
       onPlanner={() => slideTabs("dashboard", "planner", () => ledger.setView("planner"))}
     />
   );
@@ -166,18 +168,31 @@ function walletName(id: string) {
   return id;
 }
 
-export type InstallmentMonth = { date: string; lines: Array<{ amount: number; name: string; categoryL1: string; categoryL2: string }> };
+export type InstallmentMonth = { label: string; date: string; lines: Array<{ amount: number; name: string; categoryL1: string; categoryL2: string }> };
 export type LibraryRow = ReturnType<typeof toLibraryRow>;
 
-/** One receipt per month, each with its own id. The note links back to the purchase. */
-export function installmentInputs(row: LibraryRow, months: Array<InstallmentMonth>): Array<NewTransaction> {
-  return months.map((month, index) => ({
-    date: ledgerStamp(month.date, row.time),
-    type: "EXPENSE" as const,
-    notes: `Installment ${index + 1}/${months.length} · ${row.transaction_id}${row.note ? ` · ${row.note}` : ""}`,
+/** Cancels a purchase that becomes an installment: the same lines with the opposite sign, under the purchase's id so they net to zero like a refund. */
+export function planCredit(row: LibraryRow, purchase: Array<LibraryRow>): NewTransaction {
+  return {
+    transactionId: row.transaction_id,
+    date: ledgerStamp(todayISO(row.date), row.time),
+    type: "EXPENSE",
+    notes: `Installment plan · ${row.transaction_id}`,
     walletId: row.wallet_id,
     beneficiary: row.beneficiary,
-    lines: month.lines.map((line) => ({ amount: line.amount, categoryL1: line.categoryL1, categoryL2: line.categoryL2, itemName: line.name })),
+    lines: purchase.map((line) => ({ amount: -line.signed, signed: true, categoryL1: line.category_l1, categoryL2: line.category_l2, itemName: "New Retail Payment Plan" })),
+  };
+}
+
+/** One receipt per month plus one for the admin fee, each with its own id. The note links them to the purchase's id and date. */
+export function installmentInputs(row: LibraryRow, months: Array<InstallmentMonth>): Array<NewTransaction> {
+  return months.map((month) => ({
+    date: ledgerStamp(month.date, row.time),
+    type: "EXPENSE" as const,
+    notes: `Installment ${month.label} · ${row.transaction_id} · bought ${todayISO(row.date)}${row.note ? ` · ${row.note}` : ""}`,
+    walletId: row.wallet_id,
+    beneficiary: row.beneficiary,
+    lines: month.lines.map((line) => ({ amount: -line.amount, signed: true, categoryL1: line.categoryL1, categoryL2: line.categoryL2, itemName: line.name })),
   }));
 }
 

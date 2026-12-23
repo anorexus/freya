@@ -315,6 +315,8 @@
   --outline-low: #FFFFFF14;
   --outline-medium: #FFFFFF3D;
   --outline-high: #FFFFFF7A;
+  --outline-low-hover: #FFFFFF29;
+  --outline-medium-hover: #FFFFFF52;
   --typography-title: #E8E8E8;
   --typography-body: #8C8C8D;
   --typography-tertiary: #5D5D5F;

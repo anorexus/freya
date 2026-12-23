@@ -68,12 +68,12 @@ export function sheetUrl(id: string): string {
   return `https://docs.google.com/spreadsheets/d/${id}`;
 }
 
-export function transactionRows(input: NewTransaction, transactionId: string = newTransactionId(input.date)): Array<StoredRow> {
+export function transactionRows(input: NewTransaction, transactionId: string = input.transactionId ?? newTransactionId(input.date)): Array<StoredRow> {
   return input.lines.map((line) => ({
     transaction_id: transactionId,
     date: input.date,
     type: input.type,
-    amount: storedAmount(input.type, line.amount),
+    amount: storedAmount(input.type, line.amount, line.signed),
     category_l1: line.categoryL1,
     category_l2: line.categoryL2 ?? "",
     item_name: line.itemName,
@@ -507,7 +507,7 @@ function cellValue(header: keyof StoredRow, row: StoredRow) {
   return { stringValue: row[header] ?? "" };
 }
 
-/** Plain values so Sheets copies column dropdowns onto the new row. Numbers stay numbers. */
+/** Plain values so Sheets copies the row format onto the new row. Numbers stay numbers. */
 function ledgerAppendValues(row: StoredRow): Array<string | number> {
   return TRANSACTION_HEADERS.map((header) => {
     if (header === "amount") {return Number(row.amount);}
@@ -628,6 +628,42 @@ export async function appendTransactions(accessToken: string, spreadsheetId: str
       body: JSON.stringify({ values: rows.map(ledgerAppendValues) }),
     },
   );
+  // The rows are saved; an error here must not invite a second write. The next append repairs the column.
+  await restoreDropdowns(accessToken, spreadsheetId, sheetId).catch(() => undefined);
+}
+
+type RuleRow = { values?: Array<{ dataValidation?: object }> };
+
+/** Sheets drops the dropdown on appended cells that are blank, so each column's own rule goes back on every row. */
+async function restoreDropdowns(accessToken: string, spreadsheetId: string, sheetId: number) {
+  // shortcut: reads rules from the first 100 rows, revisit if a column has none there.
+  const range = encodeURIComponent(`Transactions!A2:${columnLetter(TRANSACTION_HEADERS.length)}101`);
+  const body = await googleJson<{ sheets?: Array<{ data?: Array<{ rowData?: Array<RuleRow> }> }> }>(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?ranges=${range}&fields=sheets.data.rowData.values.dataValidation`,
+  );
+  const requests = dropdownRequests(sheetId, body.sheets?.[0]?.data?.[0]?.rowData ?? []);
+  if (!requests.length) {return;}
+  await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+    method: "POST",
+    body: JSON.stringify({ requests }),
+  });
+}
+
+function dropdownRequests(sheetId: number, rows: Array<RuleRow>) {
+  return TRANSACTION_HEADERS.flatMap((_, column) => {
+    const rule = rows.find((row) => row.values?.[column]?.dataValidation)?.values?.[column]?.dataValidation;
+    if (!rule) {return [];}
+    return [{ setDataValidation: { range: { sheetId, startRowIndex: 1, startColumnIndex: column, endColumnIndex: column + 1 }, rule } }];
+  });
+}
+
+{
+  const rule = { strict: true };
+  const requests = dropdownRequests(7, [{}, { values: [{}, {}, { dataValidation: rule }] }]);
+  if (requests.length !== 1 || requests[0]?.setDataValidation.range.startColumnIndex !== 2 || requests[0].setDataValidation.rule !== rule) {
+    throw new Error("dropdown rules: first rule in each column, none for columns without one");
+  }
 }
 
 function columnLetter(count: number): string {

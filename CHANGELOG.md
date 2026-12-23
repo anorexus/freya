@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — PDF import and installments (0.1.40)
+
+- Add an import page that reads bank and wallet PDF statements, using pdfjs-dist.
+- Rework installments and the installment card.
+- Add an iOS shortcut that logs a receipt from the phone.
+- Update the budget card, transactions, ledger data, and shared styles.
+
 ## 2026-12-22 — Early December payday (0.1.39)
 
 - Set the December 2026 payday to the 22nd, the day the company paid. December runs 25 Nov – 21 Dec and January opens on 22 Dec.
