@@ -435,7 +435,7 @@ export function Transactions({
           setToast("Deleted !");
         }}
         onEdit={() => {
-          setEditDraft(draftFromRow(detail, beneficiaries));
+          setEditDraft(draftFromRow(detail, beneficiaries, linesFor(detail, transactions)));
           setDetail(null);
           setLogOpen(true);
         }}
