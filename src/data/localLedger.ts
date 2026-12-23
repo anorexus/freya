@@ -10,6 +10,7 @@ import type { WalletOption } from './wallets';
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, validateSheet } from '../domain/contract';
 import type { SchemaCheck } from '../domain/contract';
 import { buildSeed } from "../domain/seed";
+import { DEFAULT_PAYDAYS, setHolidayMoving, setPaydayOverrides } from "../../library/src/period.js";
 import { newTransactionId, storedAmount, todayISO } from "../domain/money";
 import { placeRows } from "../domain/placeRows";
 import { parseAmount, parseLedger, withRowNumbers } from "../domain/parse";
@@ -45,10 +46,151 @@ export function monthStartDay(): number {
 export function setMonthStartDay(day: number) {
   const next = Math.trunc(Number(day));
   if (!Number.isInteger(next) || next < 1 || next > 28) {return;}
-  localStorage.setItem(MONTH_START_KEY, String(next));
+  saveSetting("month_start_day", String(next));
 }
 
-/** Whether free to spend counts savings wallets. Kept on this device. */
+const UNSYNCED_KEY = "freya.settingsUnsynced.v1";
+
+/** `Settings` tab key to the device key that caches it. */
+const SETTINGS = {
+  include_savings: SAVINGS_KEY,
+  projected_income: INCOME_KEY,
+  projected_extras: EXTRAS_KEY,
+  projected_expenses: EXPENSES_KEY,
+  month_start_day: MONTH_START_KEY,
+  payday_overrides: "freya.paydayOverrides.v1",
+  holiday_moving: "freya.holidayMoving.v1",
+  month_mode: "freya.monthMode.v1",
+} as const;
+
+function loadPaydayOverrides() {
+  try {
+    // A custom date starts on that date; only the payday cycle moves it.
+    const fixed = customDate();
+    setPaydayOverrides(fixed ? "{}" : localStorage.getItem(SETTINGS.payday_overrides) ?? "");
+    setHolidayMoving(!fixed && holidayMoves());
+  } catch {
+    // No storage, so no overrides.
+  }
+}
+loadPaydayOverrides();
+
+/** Whether a start day after the 1st is a fixed date rather than a payday. */
+export function customDate(): boolean {
+  try {
+    return localStorage.getItem(SETTINGS.month_mode) === "custom";
+  } catch {
+    return false;
+  }
+}
+
+export function setCustomDate(on: boolean) {
+  saveSetting("month_mode", on ? "custom" : "payday");
+  loadPaydayOverrides();
+}
+
+/** `month` is `YYYY-MM`; a null day goes back to the automatic payday. */
+export function setPaydayOverride(month: string, day: number | null) {
+  let saved: Record<string, number> = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(SETTINGS.payday_overrides) || DEFAULT_PAYDAYS) as Record<string, number>;
+  } catch {
+    // Unreadable text is replaced.
+  }
+  if (day === null) {delete saved[month];}
+  else {saved[month] = day;}
+  saveSetting("payday_overrides", JSON.stringify(saved));
+  loadPaydayOverrides();
+}
+
+/** Whether payday moves earlier off weekends and national holidays. */
+export function holidayMoves(): boolean {
+  try {
+    return localStorage.getItem(SETTINGS.holiday_moving) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function setHolidayMoves(on: boolean) {
+  saveSetting("holiday_moving", on ? "1" : "0");
+  loadPaydayOverrides();
+}
+
+/** Months with a payday set by hand, oldest first. */
+export function paydayOverrides(): Array<[string, number]> {
+  try {
+    return Object.entries(JSON.parse(localStorage.getItem(SETTINGS.payday_overrides) || DEFAULT_PAYDAYS) as Record<string, number>).sort();
+  } catch {
+    return [];
+  }
+}
+
+export type SettingKey = keyof typeof SETTINGS;
+
+const settingKeys =Object.keys(SETTINGS) as Array<SettingKey>;
+let settingListener: (() => void) | null = null;
+
+export function onSettingChange(listener: (() => void) | null) {
+  settingListener = listener;
+}
+
+function unsynced(): Array<SettingKey> {
+  try {
+    return JSON.parse(localStorage.getItem(UNSYNCED_KEY) || "[]") as Array<SettingKey>;
+  } catch {
+    return [];
+  }
+}
+
+function saveSetting(key: SettingKey, value: string) {
+  localStorage.setItem(SETTINGS[key], value);
+  // The simulation shares this device's settings but never writes them to the ledger.
+  if (calendarMonth) {return;}
+  localStorage.setItem(UNSYNCED_KEY, JSON.stringify([...new Set([...unsynced(), key])]));
+  settingListener?.();
+}
+
+/** Settings changed here that the ledger does not have yet. */
+export function unsyncedSettings(): Array<{ key: SettingKey; value: string }> {
+  return unsynced().map((key) => ({ key, value: localStorage.getItem(SETTINGS[key]) ?? "" }));
+}
+
+export function markSettingsSynced(written: Array<{ key: SettingKey; value: string }>) {
+  // A value changed again while it was being written stays unsynced.
+  const done = new Set(written.filter(({ key, value }) => localStorage.getItem(SETTINGS[key]) === value).map(({ key }) => key));
+  localStorage.setItem(UNSYNCED_KEY, JSON.stringify(unsynced().filter((key) => !done.has(key))));
+}
+
+/** What a sync takes from the ledger, and what this device still has to write to it. */
+export function mergeSettings(sheet: Map<string, string>, local: Array<SettingKey>, pending: Array<SettingKey>) {
+  return {
+    take: settingKeys.filter((key) => sheet.has(key) && !pending.includes(key)),
+    give: [...new Set([...pending, ...local.filter((key) => !sheet.has(key))])],
+  };
+}
+
+/** Rows of the `Settings` tab, header row first. */
+export function applySheetSettings(grid: Array<Array<string>>) {
+  const headers = (grid[0] ?? []).map((cell) => cell.trim().toLowerCase());
+  const keyColumn = headers.indexOf("key");
+  const valueColumn = headers.indexOf("value");
+  const rows = keyColumn < 0 || valueColumn < 0 ? [] : grid.slice(1);
+  const sheet = new Map(rows.map((row) => [(row[keyColumn] ?? "").trim(), row[valueColumn] ?? ""]));
+  const { take, give } = mergeSettings(sheet, settingKeys.filter((key) => localStorage.getItem(SETTINGS[key]) !== null), unsynced());
+  for (const key of take) {localStorage.setItem(SETTINGS[key], sheet.get(key) ?? "");}
+  localStorage.setItem(UNSYNCED_KEY, JSON.stringify(give));
+  loadPaydayOverrides();
+}
+
+{
+  const merged = mergeSettings(new Map([["include_savings", "1"], ["projected_income", "5"]]), ["include_savings", "projected_expenses"], ["projected_income"]);
+  if (merged.take.join() !== "include_savings" || merged.give.join() !== "projected_income,projected_expenses") {
+    throw new Error("settings: the ledger wins, except over an unsaved change; what it lacks is copied up");
+  }
+}
+
+/** Whether free to spend counts savings wallets. */
 export function includeSavings(): boolean {
   try {
     return localStorage.getItem(SAVINGS_KEY) === "1";
@@ -58,7 +200,7 @@ export function includeSavings(): boolean {
 }
 
 export function setIncludeSavings(on: boolean) {
-  localStorage.setItem(SAVINGS_KEY, on ? "1" : "0");
+  saveSetting("include_savings", on ? "1" : "0");
 }
 
 /** Monthly income typed for the projection; null means use the 12-month median. */
@@ -71,10 +213,8 @@ export function projectedIncome(): number | null {
   }
 }
 
-// shortcut: kept on this device only, move to a sheet tab if the projection must match across devices.
 export function setProjectedIncome(amount: number | null) {
-  if (amount === null) {localStorage.removeItem(INCOME_KEY);}
-  else {localStorage.setItem(INCOME_KEY, String(amount));}
+  saveSetting("projected_income", amount === null ? "" : String(amount));
 }
 
 /** Yearly income on top of salary, such as THR; `month` is 1-12. */
@@ -90,7 +230,7 @@ export function projectedExtras(): Array<ExtraIncome> {
 }
 
 export function setProjectedExtras(extras: Array<ExtraIncome>) {
-  localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras));
+  saveSetting("projected_extras", JSON.stringify(extras));
 }
 
 /** What the projection takes as monthly spending: the planner, or the average of the last 6 or 12 months. */
@@ -106,7 +246,7 @@ export function projectedExpenses(): ExpenseBasis {
 }
 
 export function setProjectedExpenses(basis: ExpenseBasis) {
-  localStorage.setItem(EXPENSES_KEY, basis);
+  saveSetting("projected_expenses", basis);
 }
 
 export type LedgerSnapshot = {

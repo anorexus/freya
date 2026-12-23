@@ -82,12 +82,11 @@
 .bgt-meta {
   display: flex;
   justify-content: space-between;
-  color: var(--typography-body);
-  font-family: var(--type-caption-l-family);
-  font-weight: var(--type-caption-l-weight);
-  font-size: var(--type-caption-l-size);
-  line-height: var(--type-caption-l-line);
-  letter-spacing: var(--type-caption-l-tracking);
+  color: var(--typography-tertiary);
+  font-family: var(--type-body-s-family);
+  font-weight: var(--type-body-s-weight);
+  font-size: var(--type-body-s-size);
+  line-height: var(--type-body-s-line);
 }
 
 .bgt-meta span,

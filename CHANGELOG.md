@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — Settings and categories (0.1.42)
+
+- Add a Settings page. Settings are saved to a Settings tab in the ledger, so they survive a new device.
+- Add, rename, and delete categories in the app; a rename updates matching rows.
+- Replace the safe to spend card with a free to spend card, and add pull to refresh.
+- Update the iOS shortcut, import page, and navigation. Remove the old shell and categories pages.
+
 ## 2026-12-23 — Faster pages, projection settings, and free to spend (0.1.41)
 
 - Speed up month changes, chart hover, and the transactions list, and lock page zoom on phones.

@@ -1,13 +1,15 @@
-import { CATEGORIES } from "./categories";
+import { CATEGORIES, type CategoryOption } from "./categories";
+import { renamedCells, type CategoryDraft } from "./categoryEdits";
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, WALLET_HEADERS } from "../domain/contract";
 import { newPlanId, newTransactionId, parseLedgerStamp, storedAmount } from "../domain/money";
 import type { NewTransaction, StoredRow } from "../domain/types";
-import { monthStartDay } from "./localLedger";
+import { applySheetSettings, markSettingsSynced,monthStartDay, unsyncedSettings } from "./localLedger";
 import { BUDGET_HEADERS, BUDGET_MONTH_HEADERS, budgetMonthsFromSheet, budgetsFromSheet, monthKey, newBudgetId, planBudgetMigration, upsertBudgetMonth, type BudgetMonthRecord } from "./budgets";
 import { PAYMENT_HEADERS, PLAN_HEADERS, RECURRING_HEADERS, paymentDraft, paymentValues, paymentsFromSheet, planMigration, planValues, upsertPayment, type PaymentRecord, type PlanRecord, type PlanTab } from "./plans";
 
 const SHEET_KEY = "freya.sheet.v1";
 const LEDGER_MARK = { freya: "ledger", schema: "v1" };
+const SETTINGS_HEADERS = ["key", "value"] as const;
 
 export type SheetLink = {
   id: string;
@@ -43,6 +45,8 @@ export type SheetGrid = {
   budgetRows: Array<string>[];
   budgetMonthHeaders: Array<string>;
   budgetMonthRows: Array<string>[];
+  /** The whole `Settings` tab, header row first. */
+  settingsGrid: Array<string>[];
 };
 
 export function readSheetLink(): SheetLink | null {
@@ -257,7 +261,7 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string,
   if (peopleTab) {ranges.push(peopleTab);}
   if (tabs.includes("Plans")) {ranges.push("Plans");}
   if (tabs.includes("Recurring")) {ranges.push("Recurring");}
-  const extra = ["Payments", "Budgets", "BudgetMonths"].filter((tab) => tabs.includes(tab));
+  const extra = ["Payments", "Budgets", "BudgetMonths", "Settings"].filter((tab) => tabs.includes(tab));
   ranges.push(...extra);
   const batch = await googleJson<{ valueRanges?: Array<{ values?: string[][] }> }>(
     accessToken,
@@ -281,6 +285,8 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string,
       needsPaymentMigration(tabs, plans, recurring, payments) ? migratePayments : null,
       needsBudgetMigration(budgets, budgetMonths) ? migrateBudgets : null,
     ].filter((task) => task !== null);
+    // Migrations split history by month, so a new device needs the saved start day first.
+    if (pending.length) {applySheetSettings(extraGrid("Settings"));}
     let moved = false;
     for (const task of pending) {
       try {
@@ -315,7 +321,81 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string,
     budgetRows: bodyRows(budgets),
     budgetMonthHeaders: headerCells(budgetMonths[0]),
     budgetMonthRows: bodyRows(budgetMonths),
+    settingsGrid: extraGrid("Settings"),
   };
+}
+
+/** Writes the settings this device has not saved to the ledger yet. */
+export async function writeSettings(accessToken: string, spreadsheetId: string) {
+  await oneAtATime(async () => {
+    const pending = unsyncedSettings();
+    if (!pending.length) {return;}
+    await ensureTab(accessToken, spreadsheetId, "Settings", SETTINGS_HEADERS);
+    const grid = await readTab(accessToken, spreadsheetId, "Settings");
+    const headers = await ensureColumns(accessToken, spreadsheetId, "Settings", grid[0] ?? [], [...SETTINGS_HEADERS]);
+    const keyColumn = headers.findIndex((header) => header.toLowerCase() === "key");
+    const added: Array<Record<string, string>> = [];
+    for (const setting of pending) {
+      const index = grid.findIndex((row, at) => at > 0 && cellAt(row, keyColumn) === setting.key);
+      if (index > 0) {await putRow(accessToken, spreadsheetId, "Settings", index + 1, headers, grid[index] ?? [], setting);}
+      else {added.push(setting);}
+    }
+    await appendRecords(accessToken, spreadsheetId, "Settings", headers, added);
+    markSettingsSynced(pending);
+  });
+}
+
+/** Adds, changes (`previous` and `next`) or deletes one category in Config_Categories. */
+export async function writeCategory(accessToken: string, spreadsheetId: string, previous: CategoryOption | null, next: CategoryDraft | null) {
+  await oneAtATime(async () => {
+    const tab = "Config_Categories";
+    const grid = await readTab(accessToken, spreadsheetId, tab);
+    const headers = headerCells(grid[0]).map((header) => header.toLowerCase());
+    const column = (name: string) => headers.indexOf(name);
+    if (["type", "category_l1", "category_l2", "icon", "color"].some((name) => column(name) < 0)) {
+      throw new Error("Config_Categories needs the columns type, category_l1, category_l2, icon and color.");
+    }
+    const append = (draft: CategoryDraft) => appendRecords(accessToken, spreadsheetId, tab, headers, [{ type: draft.type, category_l1: draft.l1, icon: draft.icon, color: draft.color }]);
+    if (!previous) {
+      if (next) {await append(next);}
+      return;
+    }
+    const found = grid.flatMap((row, index) => index > 0 && cellAt(row, column("type")) === previous.type && cellAt(row, column("category_l1")) === previous.l1 ? [index] : []);
+    if (!found.length) {throw new Error("This category isn't in your ledger anymore. Sync and try again.");}
+    if (!next) {
+      const sheetId = await tabSheetId(accessToken, spreadsheetId, tab);
+      await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+        method: "POST",
+        body: JSON.stringify({ requests: [...found].reverse().map((index) => ({ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: index, endIndex: index + 1 } } })) }),
+      });
+      return;
+    }
+    const data: Array<{ range: string; values: Array<Array<string>> }> = [];
+    const put = (title: string, row: number, at: number, value: string) => data.push({ range: `${title}!${columnLetter(at + 1)}${row}`, values: [[value]] });
+    const parent = found.find((index) => !cellAt(grid[index], column("category_l2")));
+    if (parent !== undefined) {
+      put(tab, parent + 1, column("icon"), next.icon);
+      put(tab, parent + 1, column("color"), next.color);
+    }
+    if (next.l1 !== previous.l1) {
+      for (const index of found) {put(tab, index + 1, column("category_l1"), next.l1);}
+      const tabs = await tabTitles(accessToken, spreadsheetId);
+      // Budgets and plans only spend, so an income rename leaves them alone.
+      const others = [SHEET_TABS[0], ...(previous.type === "EXPENSE" ? ["Budgets", "Recurring", "Plans"] : [])];
+      for (const title of others.filter((item) => tabs.includes(item))) {
+        const cells = renamedCells(await readTab(accessToken, spreadsheetId, title), previous.l1, next.l1, title === SHEET_TABS[0] ? previous.type : undefined);
+        for (const cell of cells) {put(title, cell.row, cell.column, cell.value);}
+      }
+    }
+    // One request, so the new name lands everywhere or nowhere.
+    if (data.length) {
+      await googleJson(accessToken, `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`, {
+        method: "POST",
+        body: JSON.stringify({ valueInputOption: "RAW", data }),
+      });
+    }
+    if (parent === undefined) {await append(next);}
+  });
 }
 
 let planQueue: Promise<unknown> = Promise.resolve();

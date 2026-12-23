@@ -440,6 +440,15 @@
   border-radius: 16px;
   background: var(--liq-panel);
   box-shadow: var(--liq-shadow-high), var(--liq-glow-top-low);
+  animation: side-menu-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes side-menu-in {
+  from { opacity: 0; transform: translateY(8px); filter: blur(var(--transition-blur-side)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-menu { animation: none; }
 }
 
 .side.is-collapsed:not(.is-drawer) .side-menu {

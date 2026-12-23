@@ -8,6 +8,7 @@ import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
 import "./PlanComposer.css";
 import "./InstallmentCard.css";
+import { startSheetDrag } from "../sheetDrag.js";
 
 function isoOf(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -123,8 +124,9 @@ export function InstallmentCard({ row, lines, categories = [], plan = null, onCl
 
   return createPortal(
     <div className="at2-overlay" onPointerDown={(event) => event.stopPropagation()} onMouseDown={() => { if (!busy) {onClose();} }}>
-      <section className="at2 is-install" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.stopPropagation()}>
+      <section className="at2 is-install" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.stopPropagation()} onPointerDown={(event) => { if (!busy) {startSheetDrag(event, () => window.setTimeout(onClose, 200));} }}>
         <header className="at2-nav">
+          <div className="at2-handle" aria-hidden="true" />
           <h2 id={titleId}>{plan ? "Edit installment" : "Convert to installment"}</h2>
           <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" disabled={busy} onClick={onClose} />
         </header>

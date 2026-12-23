@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Categories } from "./pages/Categories";
+import { CategoriesPage } from "../library/src/components/CategoriesPage.jsx";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Accounts } from "../library/src/components/Accounts.jsx";
@@ -10,20 +10,21 @@ import { formatSynced } from "./domain/money";
 import { saveDraft, toLibraryRow } from './pages/Dashboard';
 import type { LibraryDraft } from './pages/Dashboard';
 import { ImportPage } from "../library/src/components/ImportPage.jsx";
+import { SettingsPage } from "../library/src/components/SettingsPage.jsx";
 import { LogDialog } from "./components/LogDialog";
-import { Shell } from "./components/Shell";
 import { Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
 import { DesignSystem } from "../library/src/components/DesignSystem.jsx";
 import { dashboardSub, goBack, popMoves, recordPage } from "../library/src/navHistory.js";
 import { AuthCard } from "../library/src/components/AuthCard.jsx";
 import { blockTextSelection, onNumericCopy } from "../library/src/numericCopy.js";
+import { PullToRefresh } from "../library/src/components/PullToRefresh.jsx";
 import "../library/src/tokens.css";
 
 const Sidebar = LibrarySidebar as (props: {
   page?: string;
   mobileOpen?: boolean;
   onClose?: () => void;
-  onNavigate?: (id: string) => void;
+  onNavigate?: (id: string, how?: { still?: boolean }) => void;
   onLogIn?: () => void;
   canAdd?: boolean;
   onSignOut?: () => void;
@@ -68,7 +69,7 @@ function Frame() {
   }, []);
 
   useEffect(() => {
-    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system" || ledger.view === "import");
+    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system" || ledger.view === "import" || ledger.view === "settings" || ledger.view === "categories");
     document.documentElement.classList.toggle("is-library", library);
     return () => document.documentElement.classList.remove("is-library");
   }, [inside, ledger.view]);
@@ -188,31 +189,26 @@ function Frame() {
     );
   }
 
-  if (ledger.view === "categories") {
-    return (
-      <Shell>
-        <PageSwitch />
-      </Shell>
-    );
-  }
-
   return (
     <div className="lib-shell">
       <Sidebar
-        page={ledger.view}
+        page={ledger.view === "categories" ? "settings" : ledger.view}
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
-        onNavigate={(target: string) => {
+        onNavigate={(target: string, how?: { still?: boolean }) => {
           // Desktop opens the Dashboard itself; only the phone layout returns to Planner.
           const reopen = plannerKept.current && ledger.view !== "planner" && window.matchMedia("(width < 1024px)").matches;
           const id = target === "dashboard" && reopen ? "planner" : target;
-          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets" || id === "import") {
-            slideTabs(ledger.view, id, () => {
+          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets" || id === "import" || id === "settings") {
+            const open = () => {
               if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}
               ledger.setView(id);
               // The login gate reads the path on the next render, so a path change is recorded here, not in the effect.
               if (window.location.pathname !== viewUrl(id)) {recordPage(id, { url: viewUrl(id) });}
-            });
+            };
+            // Tab bar taps swap the page without the slide.
+            if (how?.still) {open();}
+            else {slideTabs(ledger.view, id, open);}
           }
           setMenuOpen(false);
         }}
@@ -223,6 +219,12 @@ function Frame() {
         user={ledger.session ? { name: ledger.session.name, email: ledger.session.email, picture: ledger.session.picture } : null}
         showCreateLedger={Boolean(ledger.session) && !ledger.sheet}
         onCreateLedger={ledger.createSheet}
+      />
+      <PullToRefresh
+        onRefresh={ledger.sync}
+        busy={ledger.busy}
+        // Only the pages that have a Sync button.
+        disabled={!["dashboard", "transactions", "accounts", "analytics", "planner", "budgets"].includes(ledger.view)}
       />
       <div className="lib-page">
       {ledger.view === "transactions" ? (
@@ -309,6 +311,24 @@ function Frame() {
           canWrite={ledger.gate === "simulation" || (Boolean(ledger.sheet && ledger.session) && ledger.schema.ok)}
           onWrite={ledger.importRows}
         />
+      ) : ledger.view === "settings" ? (
+        <SettingsPage
+          onMenu={() => setMenuOpen(true)}
+          onBack={(how?: { still?: boolean }) => backTo("dashboard", how?.still)}
+          transactions={ledger.rows.map(toLibraryRow)}
+          plans={ledger.plans}
+          simulation={ledger.gate === "simulation"}
+          onCategories={() => ledger.setView("categories")}
+        />
+      ) : ledger.view === "categories" ? (
+        <CategoriesPage
+          onMenu={() => setMenuOpen(true)}
+          onBack={(how?: { still?: boolean }) => backTo("settings", how?.still)}
+          categories={ledger.categories}
+          transactions={ledger.rows}
+          canWrite={ledger.gate === "simulation" || (Boolean(ledger.sheet && ledger.session) && ledger.schema.ok)}
+          onSave={ledger.saveCategory}
+        />
       ) : ledger.view === "system" ? (
         <DesignSystem onMenu={() => setMenuOpen(true)} />
       ) : (
@@ -333,11 +353,4 @@ function editedLabel(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {return "Last edited unknown";}
   return `Edited ${date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
-}
-
-function PageSwitch() {
-  const { view } = useLedger();
-  if (view === "transactions") {return <Transactions />;}
-  if (view === "categories") {return <Categories />;}
-  return <Dashboard />;
 }

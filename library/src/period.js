@@ -100,17 +100,44 @@ export function useHolidayYears() {
   return useSyncExternalStore(subscribeHolidays, () => EXTRA_HOLIDAYS.size, () => EXTRA_HOLIDAYS.size);
 }
 
-// Months the company paid on a day the rule below can't predict, as `YYYY-MM`: day.
-const ACTUAL_PAYDAYS = { "2026-12": 22 };
+// Paydays set by hand, `YYYY-MM`: day. They win over the rule. The default is a month the company paid early.
+export const DEFAULT_PAYDAYS = '{"2026-12":22}';
+let overrides = JSON.parse(DEFAULT_PAYDAYS);
+let holidayMoving = true;
 
-/** Company payday is the 25th, walked back over weekends and Indonesian national holidays. Other start days stay put. */
+/** Off keeps payday on its date, weekends and holidays included. */
+export function setHolidayMoving(on) {
+  holidayMoving = on;
+  monthBounds = {};
+}
+let overridesText = "";
+
+/** Takes the saved JSON; entries that are not a month and a day in it are dropped. */
+export function setPaydayOverrides(text) {
+  if (text === overridesText) {return;}
+  let saved = {};
+  try {
+    saved = JSON.parse(text || DEFAULT_PAYDAYS) || {};
+  } catch {
+    // A hand-edited cell that is not JSON means no overrides.
+  }
+  overridesText = text;
+  overrides = Object.fromEntries(Object.entries(saved).filter(([month, day]) => {
+    const [year, number] = month.split("-").map(Number);
+    return /^\d{4}-\d{2}$/.test(month) && Number.isInteger(day) && day >= 1 && day <= new Date(year, number, 0).getDate();
+  }));
+  monthBounds = {};
+}
+
+/** Payday is the start day, walked back over weekends and Indonesian national holidays. Day 1 is the calendar month. */
 export function paydayDate(year, monthIndex, startDay = PERIOD_START_DAY) {
   const day = clampDay(startDay);
   const date = new Date(year, monthIndex, day);
-  if (day !== PERIOD_START_DAY) {return date;}
-  const actual = ACTUAL_PAYDAYS[isoDay(date).slice(0, 7)];
+  if (day === 1) {return date;}
+  const month = isoDay(date).slice(0, 7);
+  const actual = overrides[month];
   if (actual) {return new Date(year, monthIndex, actual);}
-  while (isDayOff(date)) {date.setDate(date.getDate() - 1);}
+  while (holidayMoving && isDayOff(date)) {date.setDate(date.getDate() - 1);}
   return date;
 }
 
@@ -132,7 +159,10 @@ export function periodForMonth(year, monthIndex, startDay = PERIOD_START_DAY) {
 export function activeMonth(now, startDay = PERIOD_START_DAY) {
   const day = clampDay(startDay);
   const payday = paydayDate(now.getFullYear(), now.getMonth(), day);
-  const shift = day > 1 && utcDay(now) >= utcDay(payday) ? 1 : 0;
+  // A start day early in the month can walk back into this one, so the next payday counts too.
+  const next = paydayDate(now.getFullYear(), now.getMonth() + 1, day);
+  let shift = 0;
+  if (day > 1 && utcDay(now) >= utcDay(payday)) {shift = utcDay(now) >= utcDay(next) ? 2 : 1;}
   return new Date(now.getFullYear(), now.getMonth() + shift, 1);
 }
 
@@ -159,7 +189,7 @@ export function inLabeledMonth(date, today, startDay = PERIOD_START_DAY) {
 
 /**
  * Default period runs from one payday through the day before the next.
- * The 25th walks back over Saturday, Sunday, and Indonesian national holidays.
+ * The start day walks back over Saturday, Sunday, and Indonesian national holidays.
  * startDay 1 is the calendar month.
  */
 export function liquidityPeriod(today = new Date(), startDay = PERIOD_START_DAY, monthEnd = null) {
@@ -249,3 +279,13 @@ const may = periodForMonth(2026, 4);
 if (april.end.getMonth() !== 3 || april.end.getDate() !== 23 || may.start.getMonth() !== 3 || may.start.getDate() !== 24 || may.end.getDate() !== 24) {
   throw new Error("Saturday 25 Apr pays Friday 24 Apr; Monday 25 May stays the 25th");
 }
+
+// 10 May 2026 is a Sunday; 2 May 2026 is a Saturday after the 1 May holiday, so it pays 30 Apr.
+if (paydayDate(2026, 4, 10).getDate() !== 8 || paydayDate(2026, 4, 2).getDate() !== 30 || activeMonth(new Date(2026, 3, 30), 2).getMonth() !== 5) {
+  throw new Error("any start day walks back over days off, even into the month before");
+}
+setPaydayOverrides('{"2026-07":20,"2026-08":40}');
+if (paydayDate(2026, 6).getDate() !== 20 || paydayDate(2026, 7).getDate() !== 24 || periodForMonth(2026, 7).start.getDate() !== 20) {
+  throw new Error("a payday set by hand wins and moves the next period; an impossible day is ignored");
+}
+setPaydayOverrides("");

@@ -4,7 +4,7 @@ import { TransactionRow } from "./TransactionListCard.jsx";
 import { netting } from "../expense.js";
 import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple, billerYoutube, billerGrokBuild, billerMyRepublic, billerPln, billerGoogle, billerGrab, check, add as plus } from "../assets/iconography/index.js";
 import { Button, buttonIcons } from "./Button.jsx";
-import { startSheetDrag } from "./TransactionDetails.jsx";
+import { startSheetDrag } from "../sheetDrag.js";
 import { formatRupiah } from "../money.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { isPlanSettled } from "../../../src/data/plans.ts";
@@ -234,10 +234,7 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
       <header className="cal-head">
         <h2>{title || (compact ? "Upcoming payment" : "Calendar")}</h2>
         {compact && !planner ? (
-          <Button variant="nude" onClick={onSeeMore}>
-            See more
-            <span className="cal-more-glyph" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arrowRight }} />
-          </Button>
+          <Button variant="nude" rightIcon={arrowRight} onClick={onSeeMore}>See more</Button>
         ) : (
           <Button
             variant="secondary"

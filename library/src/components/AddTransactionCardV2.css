@@ -1735,6 +1735,14 @@ div.at2-row {
     background: transparent;
     touch-action: none;
     cursor: grab;
+    position: relative;
+  }
+
+  /* The bar stays 4px; the finger gets 28px. Centred only, so it can't cover the nav buttons. */
+  .at2-handle::after {
+    content: "";
+    position: absolute;
+    inset: -12px 25%;
   }
 
   .at2-handle::before {

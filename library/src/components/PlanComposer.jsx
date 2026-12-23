@@ -1,3 +1,4 @@
+import { startSheetDrag } from "../sheetDrag.js";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CATEGORIES } from "../../../src/data/categories.ts";
@@ -519,6 +520,7 @@ export function PlanComposer({
       aria-labelledby={titleId}
       onSubmit={submit}
       onMouseDown={(event) => event.stopPropagation()}
+      onPointerDown={dialog ? (event) => { if (!saving) {startSheetDrag(event, () => onClose?.());} } : undefined}
     >
       <DistortionWave
         className="at2-wave"
