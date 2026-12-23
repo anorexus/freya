@@ -6,7 +6,7 @@ import "./AddTransactionCardV2.css";
 import "./InstallmentCard.css";
 import "./IncomeCard.css";
 
-const SOURCES = [["typed", "Set amount"], ["median", "12-month median"]];
+const SOURCES = [["typed", "Set amount"], ["median", "Typical salary"]];
 const BASES = [["planned", "Planned"], ["6", "6-month avg"], ["12", "12-month avg"]];
 
 const digits = (text) => text.replaceAll(/\D/g, "").replace(/^0+/, "").slice(0, 12);
@@ -107,7 +107,7 @@ export function IncomeCard({ income, extras, median, months, expenseBasis, plann
               <p className="install-hint">
                 {typed
                   ? "Your normal take-home pay. Add bonuses below."
-                  : months ? `The middle value of your salary over the last ${months} full ${months === 1 ? "month" : "months"}. It updates as you log.` : "No full month of history yet, so the median is zero."}
+                  : months ? `The middle value of your salary over the last ${months} full ${months === 1 ? "month" : "months"}. It updates as you log.` : "No full month logged yet. Set an amount instead."}
               </p>
               <div className="install-line" />
               {rows.map((row) => (
@@ -152,7 +152,7 @@ export function IncomeCard({ income, extras, median, months, expenseBasis, plann
                   ? planned
                     ? `Budgets, allowances and bills in your planner. Your 6-month average is ${formatRupiah(Math.round(averages[6]))}.`
                     : "No monthly plans yet, so this uses your 6-month average."
-                  : months ? `Average spending over your last ${averaged} full ${averaged === 1 ? "month" : "months"}, one-time purchases included.` : "No full month of history yet, so the average is zero."}
+                  : months ? `Average spending over your last ${averaged} full ${averaged === 1 ? "month" : "months"}, one-time purchases included.` : "No full month logged yet, so there's no average."}
               </p>
             </div>
           </div>

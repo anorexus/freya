@@ -65,6 +65,7 @@ def branch(group, mode, source=None, condition=None, value=None):
 
 IS, BEGINS_WITH, CONTAINS, HAS_VALUE = 4, 8, 99, 100
 CONFIRM = "✅ Confirm"
+SAVE_ANYWAY = "Save anyway"
 
 def when(source, condition, value):
     """If only offers a text comparison for input it knows is text, so the source goes through a Text action."""
@@ -89,13 +90,13 @@ def show_failure(reply, prefix):
 url = add("gettext", WFTextActionText="")
 secret = add("gettext", WFTextActionText="")
 
-# Shared image, or the newest screenshot when run from Back Tap, the Action button or the app.
+# Shared image, or a screenshot of the app on screen when run from Back Tap or the Action button.
 group = str(uuid.uuid4()).upper()
 shared = {"Type": "ExtensionInput"}
 branch(group, 0, shared, HAS_VALUE)
 set_var("Image", shared)
 branch(group, 1)
-set_var("Image", add("getlastscreenshot", WFGetLatestPhotoCount=1))
+set_var("Image", add("takescreenshot"))
 branch(group, 2)
 
 ocr = add("extracttextfromimage", WFImage=attach(var("Image")))
@@ -133,6 +134,14 @@ def ask(variable, prompt):
     set_var(variable, add("ask", WFAskActionPrompt=prompt, WFInputType="Text", WFAskActionDefaultAnswer=text(var(variable))))
 
 
+def save(**extra):
+    set_var("Reply", add("gettext", WFTextActionText=text(post(
+        secret=secret, parsed_json=parsed_json, amount=var("Amount"), date=var("Date"), type=var("Type"),
+        item_name=var("Name"), category=var("Category"), wallet_id=var("Wallet"), beneficiary=var("Beneficiary"),
+        origin_wallet=var("From"), destination_wallet=var("To"), **extra,
+    ))))
+
+
 def on_tap(name):
     return when(picked, BEGINS_WITH, label(name).strip())
 
@@ -149,17 +158,21 @@ branch(group, 2)
 picked = choose(add("text.split", text=attach(var("Lines")), WFTextSeparator="New Lines"), "Is this right?")
 
 group = when(picked, IS, CONFIRM)
-reply = add("gettext", WFTextActionText=text(post(
-    secret=secret, parsed_json=parsed_json, amount=var("Amount"), date=var("Date"), type=var("Type"),
-    item_name=var("Name"), category=var("Category"), wallet_id=var("Wallet"), beneficiary=var("Beneficiary"),
-    origin_wallet=var("From"), destination_wallet=var("To"),
-)))
+save()
+duplicate = when(var("Reply"), CONTAINS, '"status":"duplicate"')
+options = add("text.split", text=attach(add("gettext", WFTextActionText=f"{SAVE_ANYWAY}\nDon't save")), WFTextSeparator="New Lines")
+answer = when(choose(options, text(get(dictionary(var("Reply")), "message"))), IS, SAVE_ANYWAY)
+save(force="yes")
+branch(answer, 1)
+add("exit")
+branch(answer, 2)
+branch(duplicate, 2)
 # Only a saved entry has a summary. After anything else the list comes back.
-saved = when(reply, CONTAINS, '"summary"')
-add("showresult", Text=text("Saved: ", get(dictionary(reply), "summary")))
+saved = when(var("Reply"), CONTAINS, '"summary"')
+add("showresult", Text=text("Saved: ", get(dictionary(var("Reply")), "summary")))
 add("exit")
 branch(saved, 2)
-show_failure(reply, "Not saved: ")
+show_failure(var("Reply"), "Not saved: ")
 branch(group, 2)
 
 for name, prompt in {"Amount": "Amount?", "Date": "Date and time? Write it as 2026-12-31 18:30", "Name": "Name?"}.items():

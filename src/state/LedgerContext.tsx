@@ -7,18 +7,20 @@ import { buildSeed } from "../domain/seed";
 import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
-import { appendTransactions, clearSheetLink, createFreyaSheet, deletePlan as deleteSheetPlan, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writePayment, writePlan, writeSheetLink } from '../data/googleSheet';
+import { appendTransactions, clearSheetLink, createFreyaSheet, deletePlan as deleteSheetPlan, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writePayment, writePlan, writeCategory, writeSettings, writeSheetLink } from '../data/googleSheet';
 import { newPlanId, newTransactionId } from '../domain/money';
 import { placeRows } from '../domain/placeRows';
 import { monthKey, newBudgetId } from '../data/budgets';
-import { monthStartDay, setCalendarMonth } from '../data/localLedger';
+import { applySheetSettings, monthStartDay, onSettingChange, setCalendarMonth } from '../data/localLedger';
 import { budgetFrom, upsertPayment, type PaymentRecord, type PlanRecord } from '../data/plans';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
 import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransaction, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
 import type { LedgerSnapshot } from '../data/localLedger';
-import { SIMULATION_REVISION, SIMULATION_ROWS, readSimulationPlans, resetSimulationPlans, simulationSnapshot, writeSimulationPlans } from "../data/simulationLedger";
+import { SIMULATION_REVISION, SIMULATION_ROWS, readSimulationPlans, resetSimulationPlans, simulationSnapshot, writeSimulationPlans, saveSimulationCategory } from "../data/simulationLedger";
+import type { CategoryDraft } from "../data/categoryEdits";
+import type { CategoryOption } from "../data/categories";
 
-export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner" | "budgets" | "import";
+export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner" | "budgets" | "import" | "settings";
 export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "app";
 
 type LedgerState = LedgerSnapshot & {
@@ -42,6 +44,8 @@ type LedgerState = LedgerSnapshot & {
   savePlan: (plan: PlanRecord, payment?: PaymentRecord) => Promise<void>;
   deletePlan: (plan: PlanRecord) => Promise<void>;
   deleteTransaction: (transactionId: string) => Promise<void>;
+  /** Adds (`previous` null), changes, or deletes (`next` null) a category. */
+  saveCategory: (previous: CategoryOption | null, next: CategoryDraft | null) => Promise<void>;
   /** Adds installment receipts, and removes the receipts they replace (none for a new plan, whose purchase stays). New rows are written before the old ones are removed. */
   convertTransaction: (transactionIds: Array<string>, inputs: Array<NewTransaction>) => Promise<void>;
   updateTransaction: (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => Promise<void>;
@@ -97,6 +101,9 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     writeSheetLink(nextLink);
     setSheet((current) => (current?.id === nextLink.id && current.title === nextLink.title ? current : nextLink));
     writeCategoryCache(grid.categoryHeaders, grid.categoryRows);
+    // Before the snapshot, so the render it causes reads the new settings.
+    applySheetSettings(grid.settingsGrid);
+    void writeSettings(accessToken, link.id).catch((error: unknown) => console.warn("Settings not saved to the ledger.", error));
     setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows, grid.dataRowNumbers, grid.planHeaders, grid.planRows, grid.recurringHeaders, grid.recurringRows, grid.paymentHeaders, grid.paymentRows, grid.budgetHeaders, grid.budgetRows, grid.budgetMonthHeaders, grid.budgetMonthRows));
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }
@@ -187,6 +194,19 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     };
     // Re-read the linked sheet while the app is open. pullSheet only writes state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate, sheet, session]);
+
+  useEffect(() => {
+    if (gate !== "app" || !sheet || !session) {return;}
+    onSettingChange(() => {
+      writeEpoch.current += 1;
+      writeSettings(session.accessToken, sheet.id)
+        .catch(() => setAuthError("Your setting is saved on this device, but not in your ledger yet. Sync to try again."))
+        .finally(() => {
+          writeEpoch.current += 1;
+        });
+    });
+    return () => onSettingChange(null);
   }, [gate, sheet, session]);
 
   useEffect(() => {
@@ -378,6 +398,26 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         const stored = readStored();
         const next = inputs.reduce((rows, item) => saveTransaction(rows, item, transactionId), stored.rows);
         setSnapshot(snapshotFrom(next, false));
+      },
+      saveCategory: async (previous: CategoryOption | null, next: CategoryDraft | null) => {
+        if (gate === "simulation") {
+          const rows = saveSimulationCategory(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS), previous, next);
+          writeSimulation(SIMULATION_REVISION, rows);
+          setSnapshot(simulationSnapshot(rows));
+          return;
+        }
+        if (!sheet) {throw new Error("Choose a ledger first.");}
+        if (!session) {throw new Error("Your sign-in expired. Sign in again to save.");}
+        writeEpoch.current += 1;
+        setBusy(true);
+        try {
+          await writeCategory(session.accessToken, sheet.id, previous, next);
+        } finally {
+          writeEpoch.current += 1;
+          setBusy(false);
+        }
+        // The change is saved; a failed re-read must not invite a second write.
+        await pullSheet(session.accessToken, sheet).catch(() => setAuthError("Your category is saved, but Freya couldn't refresh. Sync to see it."));
       },
       // Imported rows already carry their ids, so they are written as they are.
       importRows: async (rows: Array<StoredRow>) => {

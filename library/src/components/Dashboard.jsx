@@ -8,7 +8,7 @@ const NO_PLANS = [];
 import { dashboard as dashboardIcon, scopeSvg } from "../assets/iconography/index.js";
 import logomarkNav from "../assets/nav/logomark-nav.svg";
 import wordmarkNav from "../assets/nav/wordmark-nav.svg";
-import { includeSavings, monthStartDay, setIncludeSavings } from "../../../src/data/localLedger.ts";
+import { includeSavings, monthStartDay, setIncludeSavings, } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
 import { dashboardSub, goBack, keepDashboardSub, popMoves, recordPage } from "../navHistory.js";
@@ -16,6 +16,7 @@ import { adoptMonth, chooseMonth, stepMonth, useViewMonth } from "../viewMonth.j
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor, turnPage } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
+import { slidePage } from "./Sidebar.jsx";
 import { MonthPicker } from "./MonthPicker.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
 import { CashflowCard } from "./CashflowCard.jsx";
@@ -28,7 +29,7 @@ import { PlanComposer } from "./PlanComposer.jsx";
 import { PlanPayCard, paidWith } from "./PlanPayCard.jsx";
 import { AffordPage } from "./AffordPage.jsx";
 import { InsightsPage } from "./InsightsPage.jsx";
-import { SafeToSpendCard } from "./SafeToSpendCard.jsx";
+import { FreeToSpendCard } from "./FreeToSpendCard.jsx";
 import { BudgetCard } from "./BudgetCard.jsx";
 import { Notification } from "./Notification.jsx";
 import { Profile, guestUserMark } from "./Profile.jsx";
@@ -152,8 +153,9 @@ export function Dashboard({
   beneficiaries = NO_PEOPLE,
   plans = NO_PLANS,
   onSignOut = null,
-  onCategory = null,
   onImport = null,
+  onSettings = null,
+  onLibrary = null,
   onResetLedger = null,
   onPlanner = undefined,
   onSavePlan = undefined,
@@ -203,7 +205,9 @@ export function Dashboard({
   const [profileOpen, setProfileOpen] = useState(() => dashboardSub() === "profile");
   const [profileDir, setProfileDir] = useState("");
   const profileTimer = useRef(0);
-  const [withSavings, setWithSavings] = useState(includeSavings);
+  // Read on every render, so a value synced from the ledger shows.
+  const withSavings = includeSavings();
+  const [, setSettingsTick] = useState(0);
   const now = new Date();
   const startDay = monthStartDay();
   const transactions = transactionsProp ?? sampleTransactions(now);
@@ -244,6 +248,13 @@ export function Dashboard({
         after?.();
       }, 450);
     }
+  }
+  // Profile's links go further in, so the next page comes from the right, over Profile.
+  function leaveProfile(open) {
+    slidePage(true, () => {
+      showProfile(false, undefined, true);
+      open();
+    });
   }
   function showSub(next, still = false) {
     window.clearTimeout(subTimer.current);
@@ -330,7 +341,6 @@ export function Dashboard({
       <InsightsPage
         wallets={liveBalances ? wallets.map((wallet) => ({ ...wallet, balance: liveBalances.get(wallet.id) ?? 0 })) : wallets}
         transactions={transactions}
-        startDay={startDay}
         onBack={closePage}
       />
     ) : null}
@@ -395,11 +405,11 @@ export function Dashboard({
         <section className="dash-grid" aria-label="Summary">
           <div className="dash-balance">
             <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} monthEnd={monthEnd} />
-            <SafeToSpendCard
+            <FreeToSpendCard
               wallets={keepWallets}
               cash={liveCash}
               withSavings={withSavings}
-              onWithSavings={(on) => { setIncludeSavings(on); setWithSavings(on); }}
+              onWithSavings={(on) => { setIncludeSavings(on); setSettingsTick((tick) => tick + 1); }}
               today={closed ? rangeEnd : liveToday}
               closed={closed}
               periodStartDay={startDay}
@@ -430,7 +440,6 @@ export function Dashboard({
             categories={categories}
             wallets={wallets}
             today={today}
-            startDay={startDay}
             onSeeMore={onSeeMore ?? (() => { window.location.hash = "transactions"; })}
             onOpen={setDetail}
           />
@@ -468,7 +477,6 @@ export function Dashboard({
             transactions={transactions}
             categories={categories}
             wallets={wallets}
-            startDay={startDay}
             takenIds={linkedReceipts(plans)}
             onPick={async (transactionId) => {
               await onSavePlan(paying, paymentDraft(paying, "paid", new Date(), startDay, transactionId));
@@ -543,8 +551,9 @@ export function Dashboard({
       <Profile
         user={user}
         onBack={closePage}
-        onCategory={onCategory ? () => showProfile(false, onCategory) : null}
-        onImport={onImport ? () => showProfile(false, onImport) : null}
+        onImport={onImport ? () => leaveProfile(onImport) : null}
+        onSettings={onSettings ? () => leaveProfile(onSettings) : null}
+        onLibrary={onLibrary ? () => leaveProfile(onLibrary) : null}
         onSignOut={onSignOut}
         onResetLedger={onResetLedger}
         onLogIn={onLogIn}

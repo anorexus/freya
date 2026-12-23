@@ -80,12 +80,14 @@ export default function App() {
     };
   }, []);
 
-  const navigate = useCallback((id) => {
-    slideTabs(page, id, () => {
+  const navigate = useCallback((id, how) => {
+    const open = () => {
       const next = id === "dashboard" ? "#dashboard" : `#${id}`;
       if (window.location.hash !== next) {window.history.pushState(null, "", next);}
       setPage(id);
-    });
+    };
+    if (how?.still) {open();}
+    else {slideTabs(page, id, open);}
     setMenuOpen(false);
   }, [page]);
 

@@ -1,0 +1,85 @@
+.ptr {
+  display: none;
+}
+
+@media (width < 1024px) {
+  .ptr {
+    position: fixed;
+    z-index: 5;
+    top: 16px;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--outline-low);
+    border-radius: 50%;
+    background: var(--background-primary);
+    color: var(--typography-body);
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(-50%, var(--ptr-y));
+    filter: blur(var(--transition-blur-center));
+    transition: transform 0.25s ease-out, opacity 0.25s ease-out, filter 0.25s ease-out, visibility 0s 0.25s;
+  }
+
+  .ptr.is-shown {
+    visibility: visible;
+    opacity: 1;
+    filter: none;
+    transition: transform 0.25s ease-out, opacity 0.25s ease-out, filter 0.25s ease-out;
+  }
+
+  /* Follows the finger, so no easing while it is down. */
+  .ptr.is-dragging {
+    transition: color 0.15s;
+  }
+
+  .ptr.is-ready,
+  .ptr.is-spinning {
+    color: var(--typography-title);
+  }
+
+  .ptr-icon,
+  .ptr-icon svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+
+  .ptr-icon {
+    transform: rotate(var(--ptr-turn));
+  }
+
+  .ptr.is-spinning .ptr-icon {
+    animation: ptr-spin 0.8s linear infinite;
+  }
+
+  .ptr-label {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@keyframes ptr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptr,
+  .ptr.is-shown {
+    filter: none;
+    transition: none;
+  }
+
+  .ptr.is-spinning .ptr-icon {
+    animation: none;
+  }
+}

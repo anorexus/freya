@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { addOutline, arrowLeft, category, logout, reset, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
+import { arrowLeft, arrowRight, importStatements, library, logout, reset, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
 import expenseSvg from "../assets/iconography/category/variants=expense.svg?raw";
 import googleMark from "../assets/login/google.png";
 import { startSwipeBack } from "../swipeBack.js";
@@ -21,7 +21,7 @@ if (!guestCheck.includes("scale(0.5)") || !guestCheck.includes("linearGradient")
   throw new Error("guest avatar keeps a 16px user glyph on the category container");
 }
 
-export function Profile({ user = null, onBack = () => {}, onCategory = null, onImport = null, onSignOut = null, onResetLedger = null, onLogIn = null, loginDisabled = false }) {
+export function Profile({ user = null, onBack = () => {}, onImport = null, onSignOut = null, onResetLedger = null, onLogIn = null, loginDisabled = false, onSettings = null, onLibrary = null }) {
   const uid = useId().replaceAll(":", "");
   const name = user?.name || "Profile";
   const email = user?.email || "";
@@ -56,17 +56,20 @@ export function Profile({ user = null, onBack = () => {}, onCategory = null, onI
               </span>
             </div>
             <div className="profile-rule" />
-            <button type="button" className="profile-row" onClick={onCategory ?? undefined} disabled={!onCategory}>
-              <Icon svg={category} uid={uid} />
-              Category
-            </button>
             <button type="button" className="profile-row" onClick={onImport ?? undefined} disabled={!onImport}>
-              <Icon svg={addOutline} uid={uid} />
+              <Icon svg={importStatements} uid={uid} />
               Import statements
+              <span className="profile-chevron" aria-hidden="true" dangerouslySetInnerHTML={{ __html: scopeSvg(arrowRight, `${uid}-Import statements`.replaceAll(" ", "-")) }} />
             </button>
-            <button type="button" className="profile-row" disabled>
+            <button type="button" className="profile-row" onClick={onSettings ?? undefined} disabled={!onSettings}>
               <Icon svg={settings} uid={uid} />
               Settings
+              <span className="profile-chevron" aria-hidden="true" dangerouslySetInnerHTML={{ __html: scopeSvg(arrowRight, `${uid}-Settings`.replaceAll(" ", "-")) }} />
+            </button>
+            <button type="button" className="profile-row" onClick={onLibrary ?? undefined} disabled={!onLibrary}>
+              <Icon svg={library} uid={uid} />
+              Library
+              <span className="profile-chevron" aria-hidden="true" dangerouslySetInnerHTML={{ __html: scopeSvg(arrowRight, `${uid}-Library`.replaceAll(" ", "-")) }} />
             </button>
             {onResetLedger ? (
               <button type="button" className="profile-row" onClick={() => {

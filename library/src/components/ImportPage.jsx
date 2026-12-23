@@ -2,7 +2,7 @@ import { useId, useRef, useState } from "react";
 import { buildDrafts, storedRow, toCsv } from "../../../src/import/drafts.ts";
 import { parseStatement } from "../../../src/import/parsers.ts";
 import { readPdf } from "../../../src/import/readPdf.ts";
-import { addOutline, scopeSvg } from "../assets/iconography/index.js";
+import { importStatements, scopeSvg } from "../assets/iconography/index.js";
 import { Checkbox } from "./AddTransactionCardV2.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
 import { Notification } from "./Notification.jsx";
@@ -39,6 +39,7 @@ export function ImportPage({ onMenu, rows: known = [], categories = [], wallets 
   const [errors, setErrors] = useState([]);
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
 
   // Drafts are built only on these two actions, so a background sync can't reshuffle ids mid-review.
   function rebuild(nextFiles, match) {
@@ -64,6 +65,22 @@ export function ImportPage({ onMenu, rows: known = [], categories = [], wallets 
     setErrors(failed);
     rebuild(next, matchGopay);
     setBusy(false);
+  }
+
+  // Also stops a file dropped beside the zone from replacing the app with the PDF.
+  function drag(event) {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    const inside = Boolean(event.target.closest(".imp-drop")) && !busy;
+    event.dataTransfer.dropEffect = inside ? "copy" : "none";
+    setOver(inside);
+  }
+
+  function drop(event) {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    setOver(false);
+    if (event.target.closest(".imp-drop") && !busy) void add([...event.dataTransfer.files]);
   }
 
   const drafts = base.filter((row) => !done.has(row.key)).map((row) => ({ ...row, ...edits[row.key] }));
@@ -111,25 +128,27 @@ export function ImportPage({ onMenu, rows: known = [], categories = [], wallets 
   }
 
   return (
-    <main className="dash imp-screen">
+    <main className="dash imp-screen" onDragOver={drag} onDrop={drop} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(false); }}>
       <header className="dash-bar">
         <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
-          <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(addOutline, iconUid) }} />
+          <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(importStatements, iconUid) }} />
           Import statements
         </h1>
       </header>
       <div className="dash-content">
-        <section className="imp-card">
-          <p className="imp-copy">Add PDF statements from GoPay, BCA, BSI, Jago or Jenius. They are read in your browser and never uploaded.</p>
+        <section className="imp-card imp-intake">
           <input ref={input} type="file" accept="application/pdf" multiple hidden onChange={(event) => { void add([...event.target.files]); event.target.value = ""; }} />
-          <div className="imp-actions">
-            <Button variant="primary" icon={buttonIcons.addOutline} disabled={busy} onClick={() => input.current?.click()}>Add PDF</Button>
-            <button type="button" role="checkbox" aria-checked={matchGopay} className="imp-check" onClick={() => rebuild(files, !matchGopay)}>
-              <Checkbox checked={matchGopay} />
-              <span>Match GoPay card payments with the card statement</span>
-            </button>
-          </div>
+          <button type="button" className={over ? "imp-drop is-over" : "imp-drop"} disabled={busy} aria-describedby={`${iconUid}-note`} onClick={() => input.current?.click()}>
+            <span className="imp-drop-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: scopeSvg(importStatements, `${iconUid}drop`) }} />
+            <span className="imp-drop-title">{busy ? "Reading…" : "Drop PDFs here"}</span>
+            <span className="imp-drop-hint">or click to choose files</span>
+          </button>
+          <p className="imp-note" id={`${iconUid}-note`}>GoPay, BCA, BSI, Jago or Jenius statements. Read in your browser, never uploaded.</p>
+          <button type="button" role="checkbox" aria-checked={matchGopay} className="imp-check" onClick={() => rebuild(files, !matchGopay)}>
+            <Checkbox checked={matchGopay} />
+            <span>Match GoPay card payments with the card statement</span>
+          </button>
           {files.map((file) => (
             <p className="imp-file" key={file.name}>
               <span>{file.name}</span>

@@ -1,0 +1,125 @@
+.cat-add {
+  margin-left: auto;
+}
+
+.cat-row {
+  min-height: 68px;
+}
+
+.cat-row:disabled {
+  cursor: default;
+}
+
+.cat-row:not(:disabled):hover,
+.cat-row:focus-visible {
+  background: var(--background-secondary);
+}
+
+.cat-mark,
+.cat-mark svg {
+  flex: none;
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+.at2.is-install .at2-shell.is-form.cat-form {
+  gap: 16px;
+  overflow-y: auto;
+  padding: 16px 16px 34px;
+}
+
+.cat-form > * {
+  flex: none;
+}
+
+.cat-types,
+.cat-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cat-types > *,
+.cat-actions > * {
+  flex: 1;
+}
+
+.cat-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cat-name input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--outline-low);
+  border-radius: 12px;
+  background: var(--background-secondary);
+  color: var(--typography-title);
+  font-family: var(--type-body-l-family);
+  font-size: var(--type-body-l-size);
+}
+
+.cat-name input:disabled {
+  color: var(--typography-body);
+}
+
+.cat-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cat-picks legend,
+.cat-note,
+.cat-error {
+  margin: 0 0 8px;
+  color: var(--typography-body);
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  line-height: var(--type-body-s-medium-line);
+}
+
+.cat-error {
+  color: var(--typography-negative);
+}
+
+.cat-pick {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cat-pick[aria-pressed="true"] {
+  border-color: var(--outline-high);
+  background: var(--background-secondary);
+}
+
+.cat-pick.is-color span {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cat-row,
+  .cat-pick {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+  }
+
+  .dash.is-categories .set-card {
+    animation: set-mode-in 0.2s ease-out;
+  }
+}

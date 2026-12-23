@@ -18,6 +18,7 @@ import {
   logout as logoutIcon,
   add as plusIcon,
   addOutline,
+  importStatements,
   hamburger as hamburgerIcon,
   category as categoryIcon,
 } from "../assets/iconography/index.js";
@@ -33,9 +34,13 @@ const NAV = [
   { id: "accounts", label: "Accounts", icon: walletIcon, key: "W" },
   { id: "planner", label: "Monthly planner", icon: plannerIconDuotone, key: "P" },
   { id: "budgets", label: "Budget report", icon: ledgerIcon, key: "B" },
-  { id: "import", label: "Import statements", icon: addOutline, key: "I" },
+  { id: "import", label: "Import statements", icon: importStatements, key: "I" },
+  { id: "settings", label: "Settings", icon: settingsIcon, key: "S" },
   { id: "system", label: "Library", icon: libraryIcon, key: "L" },
 ];
+
+// Signed in, these live in the profile menu. Signed out there is no menu, so the nav keeps them.
+const IN_PROFILE_MENU = ["import", "settings", "system"];
 
 const TABS = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon },
@@ -80,8 +85,16 @@ function scrollActivePage() {
 export function slideTabs(from, to, apply) {
   const start = TAB_ORDER.indexOf(from);
   const end = TAB_ORDER.indexOf(to);
-  const phone = window.matchMedia("(width < 1024px)").matches;
-  if (start < 0 || end < 0 || start === end || !phone) {
+  if (start < 0 || end < 0 || start === end) {
+    apply();
+    return;
+  }
+  slidePage(end > start, apply);
+}
+
+/** Phone only: the current page slides out while the one `apply` renders slides in. */
+export function slidePage(forward, apply) {
+  if (!window.matchMedia("(width < 1024px)").matches) {
     apply();
     return;
   }
@@ -93,10 +106,11 @@ export function slideTabs(from, to, apply) {
     return;
   }
 
-  const forward = end > start;
   const ghost = pageEl.cloneNode(true);
   ghost.setAttribute("aria-hidden", "true");
   ghost.setAttribute("inert", "");
+  // A cloned element restarts its CSS animations, so a finished sub-page slide would replay.
+  ghost.querySelectorAll("[data-dir]").forEach((node) => node.removeAttribute("data-dir"));
   ghost.style.position = "absolute";
   ghost.style.inset = "0";
   ghost.style.width = "100%";
@@ -167,7 +181,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
     lastTab.current = { id, at: now };
     if (action === "go") {
       window.clearTimeout(tabWait.current);
-      onNavigate(id);
+      onNavigate(id, { still: true });
       return;
     }
     if (action === "top") {
@@ -181,7 +195,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
       window.dispatchEvent(new CustomEvent("freya-tab-root", { detail: id }));
     }, 280);
   }
-  const items = NAV.filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()));
+  const items = NAV.filter((item) => !(user && IN_PROFILE_MENU.includes(item.id)) && item.label.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => {
     function onKey(event) {
@@ -309,6 +323,28 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
               >
                 <Icon svg={settingsIcon} />
                 <span>Settings</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigate("import");
+                }}
+              >
+                <Icon svg={importStatements} />
+                <span>Import statements</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigate("system");
+                }}
+              >
+                <Icon svg={libraryIcon} />
+                <span>Library</span>
               </button>
               {showCreateLedger ? (
                 <button

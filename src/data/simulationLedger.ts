@@ -1,5 +1,6 @@
 import file from "../../simulation/ledger.json";
-import { CATEGORIES } from './categories';
+import { CATEGORIES, type CategoryOption } from './categories';
+import { applyCategory, renamedCells, type CategoryDraft } from './categoryEdits';
 import { snapshotFrom } from './localLedger';
 import type { LedgerSnapshot } from './localLedger';
 import type { BeneficiaryOption } from './beneficiaries';
@@ -12,6 +13,7 @@ import { SAMPLE_PAYMENTS, samplePlans, showcaseRows } from "./simulationShowcase
 
 // v9: payments are keyed by calendar month, not payday month.
 const SIM_PLANS_KEY = "freya.simulation.plans.v9";
+const SIM_CATEGORIES_KEY = "freya.simulation.categories.v1";
 
 const fileRows = file.rows as Array<StoredRow>;
 const rows = showcaseRows([...fileRows, ...upcomingRows(fileRows)]);
@@ -112,6 +114,29 @@ export function writeSimulationPlans(plans: Array<PlanRecord>) {
 
 export function resetSimulationPlans() {
   localStorage.removeItem(SIM_PLANS_KEY);
+  localStorage.removeItem(SIM_CATEGORIES_KEY);
+}
+
+function simulationCategories(): Array<CategoryOption> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SIM_CATEGORIES_KEY) || "") as Array<CategoryOption>;
+    if (Array.isArray(parsed)) {return parsed;}
+  } catch {
+    /* Nothing saved yet. */
+  }
+  return CATEGORIES;
+}
+
+/** Returns the rows with a renamed category carried over; the caller stores them. */
+export function saveSimulationCategory(rows: Array<StoredRow>, previous: CategoryOption | null, next: CategoryDraft | null): Array<StoredRow> {
+  localStorage.setItem(SIM_CATEGORIES_KEY, JSON.stringify(applyCategory(simulationCategories(), previous, next)));
+  if (!previous || !next || previous.l1 === next.l1) {return rows;}
+  if (previous.type === "EXPENSE") {
+    writeSimulationPlans(readSimulationPlans().map((plan) => plan.category === previous.l1 ? { ...plan, category: next.l1 } : plan));
+  }
+  const grid = [["type", "category_l1"], ...rows.map((row) => [row.type, row.category_l1])];
+  const renamed = new Set(renamedCells(grid, previous.l1, next.l1, previous.type).map((cell) => cell.row - 2));
+  return rows.map((row, index) => renamed.has(index) ? { ...row, category_l1: next.l1 } : row);
 }
 
 export function simulationSnapshot(rows: Array<StoredRow>): LedgerSnapshot {
@@ -123,7 +148,7 @@ export function simulationSnapshot(rows: Array<StoredRow>): LedgerSnapshot {
   return {
     ...snapshot,
     rows: shown,
-    categories: CATEGORIES,
+    categories: simulationCategories(),
     wallets: SIMULATION_WALLETS.map((option) => ({ ...option, currentValue: balance(option.id) })),
     beneficiaries: beneficiariesFromRows(rows),
     plans: readSimulationPlans(),

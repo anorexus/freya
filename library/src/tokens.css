@@ -549,3 +549,9 @@ body::-webkit-scrollbar,
   width: 0;
   height: 0;
 }
+
+/* The page scrolls inside .dash, not body, so lock the scrollers while anything floats over them. */
+:root:has(.at2-overlay, .log-overlay, .side-backdrop, .fy-wallet-menu, .mp-menu, .side-menu, .at2-date-pop)
+  :is(body, main.dash, main.docs, .dash-content, .docs-body, .tx-mainscroll) {
+  overflow: hidden !important;
+}

@@ -1,3 +1,4 @@
+import { startSheetDrag } from "../sheetDrag.js";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CATEGORIES } from "../../../src/data/categories.ts";
@@ -14,16 +15,6 @@ import { transferName } from "../transfer.js";
 import { TransactionDetails } from "./TransactionDetails.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
-
-function sheetDismiss(dy, height) {
-  return height > 0 && dy >= height * 0.3;
-}
-function sheetCanDrag(scrollTop) {
-  return scrollTop <= 0;
-}
-if (sheetDismiss(29, 100) || !sheetDismiss(30, 100) || !sheetCanDrag(0) || sheetCanDrag(1)) {
-  throw new Error("sheet dismisses after a drag of at least 30% of its height");
-}
 
 const TYPES = [
   { id: "EXPENSE", label: "Expense", icon: buttonIcons.expense },
@@ -563,7 +554,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   function leavePicker(next) {
     setQuery("");
     setPickIndex(0);
-    focusKey.current = next || openerKey.current;
+    // Phones stay put: focusing the next field would open its list unasked.
+    focusKey.current = window.matchMedia("(width < 1024px)").matches || wellRef.current?.closest(".docs-phone") ? "" : next || openerKey.current;
     movePage("form");
   }
 
@@ -850,7 +842,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                 event.preventDefault();
                 if (open && comboText.trim() && active) {onPick(active);}
                 closeCombo();
-                focusField(next);
+                if (phonePicker()) {event.currentTarget.blur();} else {focusField(next);}
               }}
             />
             </span>
@@ -1033,59 +1025,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       onSubmit={submit}
       aria-busy={phase !== "form"}
       onMouseDown={(event) => event.stopPropagation()}
-      onPointerDown={(event) => {
-        if (phaseRef.current !== "form" || event.button) {return;}
-        if (!window.matchMedia("(width < 1024px)").matches) {return;}
-        if (event.target.closest("input, textarea, select")) {return;}
-        const card = event.currentTarget;
-        const scroller = event.target.closest(".at2-well, .at2-list, .at2-shell");
-        if (scroller && !sheetCanDrag(scroller.scrollTop)) {return;}
-        const startY = event.clientY;
-        let dragging = false;
-        function finish(dismiss) {
-          window.removeEventListener("pointermove", move);
-          window.removeEventListener("pointerup", finishUp);
-          window.removeEventListener("pointercancel", finishUp);
-          if (!dragging) {return;}
-          if (dismiss) {
-            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            card.classList.add("is-drag-out");
-            card.style.animation = "none";
-            const dy = Number(/translateY\(([-\d.]+)px\)/.exec(card.style.transform)?.[1] || 0);
-            card.style.transition = reduce ? "opacity 0.2s ease-out" : "transform 0.2s ease-out, opacity 0.2s ease-out";
-            if (!reduce) {card.style.transform = `translateY(${Math.max(dy + 48, card.offsetHeight)}px)`;}
-            card.style.opacity = "0";
-            card.classList.remove("is-dragging");
-            onCloseRef.current?.();
-            return;
-          }
-          card.style.animation = "none";
-          card.classList.remove("is-dragging");
-          card.style.transition = "transform 0.15s ease-out";
-          card.style.transform = "";
-        }
-        function finishUp(pointer) {
-          finish(dragging && sheetDismiss(pointer.clientY - startY, card.getBoundingClientRect().height));
-        }
-        function move(pointer) {
-          const dy = pointer.clientY - startY;
-          if (!dragging) {
-            if (dy < -4 || (scroller && !sheetCanDrag(scroller.scrollTop))) {
-              finish(false);
-              return;
-            }
-            if (dy < 8) {return;}
-            dragging = true;
-            card.classList.add("is-dragging");
-            card.style.transition = "none";
-          }
-          pointer.preventDefault();
-          card.style.transform = `translateY(${dy}px)`;
-        }
-        window.addEventListener("pointermove", move, { passive: false });
-        window.addEventListener("pointerup", finishUp);
-        window.addEventListener("pointercancel", finishUp);
-      }}
+      onPointerDown={(event) => { if (phaseRef.current === "form") {startSheetDrag(event, () => onCloseRef.current?.());} }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || dialog) {return;}
         if (dateOpen) {

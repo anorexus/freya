@@ -38,7 +38,7 @@ export function MonthlyPlanCard({ income = 0, total = 0, onAdd, onReport }) {
         </div>
         <div className="mpc-actions">
           <Button variant="secondary" icon={buttonIcons.addOutline} onClick={onAdd}>Add plan</Button>
-          {onReport ? <Button variant="secondary" icon={reportIcon} onClick={onReport}>Budget report</Button> : null}
+          {onReport ? <Button className="mpc-report" variant="secondary" icon={reportIcon} onClick={onReport}>Budget report</Button> : null}
         </div>
       </div>
     </section>

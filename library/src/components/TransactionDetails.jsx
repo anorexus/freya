@@ -1,3 +1,4 @@
+import { startSheetDrag } from "../sheetDrag.js";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import "./CopyAmount.css";
@@ -98,63 +99,6 @@ function peopleNames(value) {
     .split(",")
     .map((name) => name.trim())
     .filter((name) => name && name.toLowerCase() !== "self");
-}
-
-// Swipe-down-to-dismiss for bottom sheets under 1024px; shared by the details card and the calendar day sheet.
-export function startSheetDrag(event, onClose) {
-  if (event.button) {return;}
-  if (!window.matchMedia("(width < 1024px)").matches) {return;}
-  if (event.target.closest("input, textarea, select, button")) {return;}
-  const card = event.currentTarget;
-  const scroller = event.target.closest(".at2-well, .at2-shell");
-  if (scroller && scroller.scrollTop > 0) {return;}
-  const startY = event.clientY;
-  let dragging = false;
-  function finish(dismiss) {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", finishUp);
-    window.removeEventListener("pointercancel", finishUp);
-    if (!dragging) {return;}
-    if (dismiss) {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      card.classList.add("is-drag-out");
-      card.style.animation = "none";
-      const dy = Number(/translateY\(([-\d.]+)px\)/.exec(card.style.transform)?.[1] || 0);
-      card.style.transition = reduce ? "opacity 0.2s ease-out" : "transform 0.2s ease-out, opacity 0.2s ease-out";
-      if (!reduce) {card.style.transform = `translateY(${Math.max(dy + 48, card.offsetHeight)}px)`;}
-      card.style.opacity = "0";
-      card.classList.remove("is-dragging");
-      onClose?.();
-      return;
-    }
-    card.style.animation = "none";
-    card.classList.remove("is-dragging");
-    card.style.transition = "transform 0.15s ease-out";
-    card.style.transform = "";
-  }
-  function finishUp(pointer) {
-    const height = card.getBoundingClientRect().height;
-    const dy = pointer.clientY - startY;
-    finish(dragging && height > 0 && dy >= height * 0.3);
-  }
-  function move(pointer) {
-    const dy = pointer.clientY - startY;
-    if (!dragging) {
-      if (dy < -4 || (scroller && scroller.scrollTop > 0)) {
-        finish(false);
-        return;
-      }
-      if (dy < 8) {return;}
-      dragging = true;
-      card.classList.add("is-dragging");
-      card.style.transition = "none";
-    }
-    pointer.preventDefault();
-    card.style.transform = `translateY(${dy}px)`;
-  }
-  window.addEventListener("pointermove", move, { passive: false });
-  window.addEventListener("pointerup", finishUp);
-  window.addEventListener("pointercancel", finishUp);
 }
 
 export function ActionToast({ children, onDone }) {
@@ -376,7 +320,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
         aria-modal={preview ? undefined : "true"}
         aria-labelledby={titleId}
         onMouseDown={(event) => event.stopPropagation()}
-        onPointerDown={preview || page ? undefined : (event) => { if (!deletingRef.current && !markingRef.current) {startSheetDrag(event, () => onCloseRef.current?.());} }}
+        onPointerDown={preview ? undefined : (event) => { if (!deletingRef.current && !markingRef.current && !event.currentTarget.querySelector(".at2-shell[inert]")) {startSheetDrag(event, () => onCloseRef.current?.());} }}
       >
         {page || <>
         {/* Phones hide the details header unless asked; with it, the handle sits inside. */}

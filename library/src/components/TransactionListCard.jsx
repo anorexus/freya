@@ -22,6 +22,9 @@ const CATEGORY_SVGS = Object.fromEntries(
   ),
 );
 
+/** Names a category can pick as its icon. */
+export const CATEGORY_ICONS = Object.keys(CATEGORY_SVGS).filter((key) => key !== "unknown").sort();
+
 const ICON_ALIAS = {
   food: "consumables",
   groceries: "shopping",

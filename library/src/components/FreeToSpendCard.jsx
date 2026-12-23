@@ -7,7 +7,7 @@ import { Button } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
-import "./SafeToSpendCard.css";
+import "./FreeToSpendCard.css";
 
 function daysLabel(daysLeft) {
   if (daysLeft <= 0) {return "Last day";}
@@ -39,9 +39,9 @@ const NOTHING_HELD = { reserved: 0, categoryRemaining: 0, allowanceRemaining: 0,
 
 /**
  * Mobile summary of the cash no bill, budget, or plan needs before payday.
- * A closed month holds nothing back: what its budgets did not use was kept.
+ * A closed month holds nothing back: it shows cash minus card debt on its last day.
  */
-export function SafeToSpendCard({
+export function FreeToSpendCard({
   cash,
   wallets = [],
   periodStartDay = PERIOD_START_DAY,
@@ -55,7 +55,7 @@ export function SafeToSpendCard({
   const [open, setOpen] = useState(false);
   const period = liquidityPeriod(today, periodStartDay);
   const { reserved, categoryRemaining, allowanceRemaining, recurringUnpaid, plansUnpaid } = closed ? NOTHING_HELD : cash;
-  const title = closed ? "Kept" : "Free to spend";
+  const title = closed ? "Ending balance" : "Free to spend";
   const { cash: everyday, savings, debt, base, free } = freeToSpend(wallets, reserved, withSavings);
   const rows = [
     ["Card debt", debt],
@@ -74,8 +74,8 @@ export function SafeToSpendCard({
       </div>
       <div className="sts-well">
         <div className="sts-days">
-          <p>{period.calendarMonth ? "Days left this month" : "Days to payday"}</p>
-          <Pill tone={level(period.daysLeft)}>{closed ? "Passed" : daysLabel(period.daysLeft)}</Pill>
+          <p>{closed ? "Month" : period.calendarMonth ? "Days left this month" : "Days to payday"}</p>
+          <Pill tone={level(period.daysLeft)}>{closed ? "Ended" : daysLabel(period.daysLeft)}</Pill>
         </div>
         <div className="sts-track" aria-hidden="true">
           <ProgressBar level={level(period.daysLeft)} value={(period.elapsedDays / period.totalDays) * 100} />

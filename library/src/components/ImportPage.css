@@ -13,6 +13,85 @@
   line-height: var(--type-body-s-line);
 }
 
+.imp-intake {
+  padding: 8px 8px 16px;
+}
+
+.imp-intake > :not(.imp-drop, input) {
+  margin-inline: 8px;
+}
+
+.imp-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 240px;
+  padding: 24px 16px;
+  border: 1px dashed var(--outline-medium);
+  border-radius: 16px;
+  background: var(--background-primary);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.imp-drop:hover:not(:disabled),
+.imp-drop.is-over {
+  border-color: var(--outline-high);
+}
+
+.imp-drop.is-over {
+  background: var(--background-tertiary);
+}
+
+.imp-drop:focus-visible {
+  outline: 1px solid var(--outline-high);
+  outline-offset: 2px;
+}
+
+.imp-drop:disabled {
+  cursor: progress;
+}
+
+.imp-drop-icon,
+.imp-drop-icon svg {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.imp-drop-icon {
+  margin-bottom: 8px;
+}
+
+.imp-drop-title {
+  font-family: var(--type-title-l-family);
+  font-size: var(--type-title-l-size);
+  font-weight: var(--type-title-l-weight);
+  line-height: var(--type-title-l-line);
+}
+
+.imp-drop-hint,
+.imp-note {
+  color: var(--typography-tertiary);
+}
+
+.imp-note {
+  margin-block: 0;
+  text-align: center;
+  font-size: var(--type-body-xs-size);
+  line-height: var(--type-body-xs-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imp-drop {
+    transition: none;
+  }
+}
+
 .imp-copy {
   flex: 1;
   margin: 0;
