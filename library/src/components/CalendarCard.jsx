@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { TransactionRow } from "./TransactionListCard.jsx";
 import { netting } from "../expense.js";
-import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple, billerYoutube, billerGrokBuild, billerMyRepublic, billerPln, billerGoogle, billerGrab, check, add as plus } from "../assets/iconography/index.js";
+import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple, billerYoutube, billerGrokBuild, billerMyRepublic, billerPln, billerGoogle, billerGrab, billerFigma, check, add as plus } from "../assets/iconography/index.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { startSheetDrag } from "../sheetDrag.js";
 import { formatRupiah } from "../money.js";
@@ -25,6 +25,7 @@ const BILLER_LOGOS = {
   pln: svgUrl(billerPln),
   google: svgUrl(billerGoogle),
   grab: svgUrl(billerGrab),
+  figma: svgUrl(billerFigma),
 };
 const logoFor = (name) => BILLER_LOGOS[name.toLowerCase().replaceAll(/[^a-z]/g, "")];
 
