@@ -1,0 +1,145 @@
+/* Figma: Freya / 818:13850 */
+.at2.is-install .at2-well > * { flex: none; }
+
+.at2.is-install .install-line {
+  width: 100%;
+  height: 1px;
+  background: var(--background-secondary);
+}
+
+.at2.is-install .at2-title-row,
+.at2.is-install .at2-title-row input,
+.at2.is-install .at2-row > span:first-child {
+  font-family: var(--type-body-m-family);
+  font-size: var(--type-body-m-size);
+  font-weight: var(--type-body-m-weight);
+  line-height: var(--type-body-m-line);
+}
+
+.at2.is-install .at2-well .at2-date.at2-row { padding: 0 0 0 12px; }
+
+.at2.is-install .at2-well .at2-date .at2-value {
+  gap: 12px;
+  padding: 12px;
+}
+
+.at2.is-install .at2-date .at2-value > .at2-chevron:first-child { color: var(--typography-body); }
+
+.at2.is-install .at2-combo-more .at2-chevron,
+.at2.is-install .at2-combo-more .at2-chevron svg {
+  width: 24px;
+  height: 24px;
+}
+
+.install-schedule { padding: 12px; }
+
+.install-schedule dl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--outline-low);
+  border-radius: 12px;
+}
+
+.install-schedule dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.install-schedule dl > .is-total {
+  padding-top: 20px;
+  border-top: 1px solid var(--background-secondary);
+}
+
+.install-schedule dt,
+.install-schedule dd {
+  margin: 0;
+  font-family: var(--type-body-s-family);
+  font-size: var(--type-body-s-size);
+  font-weight: var(--type-body-s-weight);
+  line-height: var(--type-body-s-line);
+}
+
+.install-schedule dt { color: var(--typography-body); }
+
+.install-schedule dd {
+  color: var(--typography-title);
+  text-align: right;
+}
+
+.install-schedule dd,
+.install-schedule .is-total dt {
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  font-weight: var(--type-body-s-medium-weight);
+  line-height: var(--type-body-s-medium-line);
+}
+
+.install-hint,
+.install-error {
+  margin: 0;
+  padding: 0 12px 12px;
+  font-family: var(--type-body-s-family);
+  font-size: var(--type-body-s-size);
+  line-height: var(--type-body-s-line);
+}
+
+.install-hint { color: var(--typography-body); }
+
+.install-error { color: var(--typography-negative); }
+
+/* The footer here is in the flow, so the shell needs no room reserved for it. */
+.at2.is-install .at2-shell.is-form { padding-bottom: 8px; }
+
+.at2.is-install .at2-footer {
+  position: static;
+  width: 100%;
+  padding: 4px;
+}
+
+.at2.is-install .plan-pick { white-space: nowrap; }
+
+@media (width < 1024px) {
+  .at2.is-install .at2-shell.is-form { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+
+@media (width < 480px) {
+  .at2.is-install .at2-date.at2-row > span:first-child { flex: 0 1 auto; }
+
+  .at2.is-install .at2-date .at2-value > .at2-chevron:first-child { display: none; }
+
+  .at2.is-install .at2-well .at2-date .at2-value {
+    flex: none;
+    gap: 8px;
+    font-size: var(--type-body-s-size);
+    line-height: var(--type-body-s-line);
+  }
+}
+
+.at2.is-install .at2-well .install-interest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.install-unit {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--outline-low);
+  border-radius: 4px;
+  background: var(--background-primary);
+  color: var(--typography-body);
+  font-family: var(--type-caption-l-family);
+  font-size: var(--type-caption-l-size);
+  font-weight: var(--type-caption-l-weight);
+  line-height: var(--type-caption-l-line);
+}

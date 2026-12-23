@@ -56,9 +56,13 @@ export type NewLine = {
   categoryL1: string;
   categoryL2: string;
   itemName: string;
+  /** `amount` already has the sheet's sign, so an expense can be positive (money back). */
+  signed?: boolean;
 };
 
 export type NewTransaction = {
+  /** Adds the lines to this existing receipt instead of a new id. */
+  transactionId?: string;
   date: string;
   type: "INCOME" | "EXPENSE" | "TRANSFER";
   notes: string;

@@ -159,6 +159,7 @@ export function Dashboard({
   plans = NO_PLANS,
   onSignOut = null,
   onCategory = null,
+  onImport = null,
   onResetLedger = null,
   onPlanner = undefined,
   onSavePlan = undefined,
@@ -411,6 +412,7 @@ export function Dashboard({
       <TransactionDetails
         row={detail}
         lines={linesFor(detail, transactions)}
+        transactions={transactions}
         categories={categories}
         wallets={wallets}
         onClose={() => setDetail(null)}
@@ -425,9 +427,9 @@ export function Dashboard({
           setDetail(null);
           setLogOpen(true);
         }}
-        onInstallment={onInstallment ? async (row, months) => {
-          await onInstallment(row, months);
-          setToast("Converted !");
+        onInstallment={onInstallment ? async (row, months, ids, purchase) => {
+          await onInstallment(row, months, ids, purchase);
+          setToast(ids ? "Updated !" : "Converted !");
         } : undefined}
       />
       {/* Edit and delete live in the planner; both hand off there. */}
@@ -515,6 +517,7 @@ export function Dashboard({
         user={user}
         onBack={() => showProfile(false)}
         onCategory={onCategory ? () => showProfile(false, onCategory) : null}
+        onImport={onImport ? () => showProfile(false, onImport) : null}
         onSignOut={onSignOut}
         onResetLedger={onResetLedger}
         onLogIn={onLogIn}

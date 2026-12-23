@@ -26,7 +26,7 @@
 
 @media (hover: hover) and (width >= 1024px) {
   .fy-btn:hover {
-    border-color: var(--outline-medium);
+    border-color: var(--outline-low-hover);
   }
 }
 
@@ -45,7 +45,7 @@
 
 @media (hover: hover) and (width >= 1024px) {
   .fy-btn.is-primary:hover {
-    border-color: var(--outline-high);
+    border-color: var(--outline-medium-hover);
   }
 }
 

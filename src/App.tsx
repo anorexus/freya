@@ -9,6 +9,7 @@ import { Analytics } from "../library/src/components/Analytics.jsx";
 import { formatSynced } from "./domain/money";
 import { saveOrPreview, toLibraryRow } from './pages/Dashboard';
 import type { LibraryDraft } from './pages/Dashboard';
+import { ImportPage } from "../library/src/components/ImportPage.jsx";
 import { LogDialog } from "./components/LogDialog";
 import { Shell } from "./components/Shell";
 import { Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
@@ -60,7 +61,7 @@ function Frame() {
   }, []);
 
   useEffect(() => {
-    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system");
+    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system" || ledger.view === "import");
     document.documentElement.classList.toggle("is-library", library);
     return () => document.documentElement.classList.remove("is-library");
   }, [inside, ledger.view]);
@@ -173,7 +174,7 @@ function Frame() {
           // Desktop opens the Dashboard itself; only the phone layout returns to Planner.
           const reopen = plannerKept.current && ledger.view !== "planner" && window.matchMedia("(width < 1024px)").matches;
           const id = target === "dashboard" && reopen ? "planner" : target;
-          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets") {
+          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets" || id === "import") {
             slideTabs(ledger.view, id, () => {
               if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}
               ledger.setView(id);
@@ -267,6 +268,15 @@ function Frame() {
           onLogIn={ledger.signIn}
           categories={ledger.categories}
           beneficiaries={ledger.beneficiaries}
+        />
+      ) : ledger.view === "import" ? (
+        <ImportPage
+          onMenu={() => setMenuOpen(true)}
+          rows={ledger.rows}
+          categories={ledger.categories}
+          wallets={ledger.wallets}
+          canWrite={ledger.gate === "simulation" || (Boolean(ledger.sheet && ledger.session) && ledger.schema.ok)}
+          onWrite={ledger.importRows}
         />
       ) : ledger.view === "system" ? (
         <DesignSystem onMenu={() => setMenuOpen(true)} />

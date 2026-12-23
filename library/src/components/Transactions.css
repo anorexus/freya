@@ -172,9 +172,13 @@
   opacity: 1;
 }
 
+.tx-search:has(input:not(:placeholder-shown)) {
+  opacity: 1;
+}
+
 @media (hover: hover) and (width >= 1024px) {
-  .tx-search:hover {
-    border-color: var(--outline-high);
+  .tx-search:hover:not(:focus-within) {
+    border-color: var(--outline-medium-hover);
   }
 }
 
@@ -222,7 +226,7 @@
   height: 100%;
   border: 0;
   background: transparent;
-  color: var(--typography-body);
+  color: var(--typography-title);
   font-family: var(--font-family-sans);
   font-size: 16px;
   font-weight: 500;

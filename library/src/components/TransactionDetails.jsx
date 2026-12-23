@@ -10,6 +10,7 @@ import { formatRupiah } from "../money.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { InstallmentCard } from "./InstallmentCard.jsx";
+import { installmentPlan } from "../installment.js";
 import { ProgressBar } from "./ProgressBar.jsx";
 import { TransactionRow, categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import "./AddTransactionCardV2.css";
@@ -210,7 +211,7 @@ export function turnPage(direction, update) {
   document.startViewTransition(() => flushSync(update));
 }
 
-export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo, breakdown, allocation, subpage = null, showHeader = false }) {
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, transactions = [], onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo, breakdown, allocation, subpage = null, showHeader = false }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   const trackRef = useRef(null);
@@ -222,6 +223,8 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const [deleting, setDeleting] = useState(false);
   const [marking, setMarking] = useState(false);
   const [converting, setConverting] = useState(false);
+  const convertingRef = useRef(false);
+  convertingRef.current = converting;
   const [showAll, setShowAll] = useState(false);
   onCloseRef.current = onClose;
   const held = useRef(row);
@@ -288,7 +291,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   useEffect(() => {
     if (!present || preview) {return undefined;}
     function onKey(event) {
-      if (event.key === "Escape" && !deletingRef.current && !markingRef.current && !pageRef.current) {onCloseRef.current?.();}
+      if (event.key === "Escape" && !deletingRef.current && !markingRef.current && !pageRef.current && !convertingRef.current) {onCloseRef.current?.();}
     }
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -315,8 +318,9 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const people = peopleNames(view.beneficiary);
   const total = shownTotal(view, receipt);
   const skus = receipt.length > 1 ? receipt : [];
-  // Only a card purchase that is not already an installment can be converted.
-  const canInstall = Boolean(onInstallment) && type === "EXPENSE" && String(account?.assetClass ?? "").toLowerCase().includes("credit") && !String(view.note || "").startsWith("Installment ");
+  // Only a card purchase that is not already an installment, or already on a plan, can be converted.
+  const canInstall = Boolean(onInstallment) && type === "EXPENSE" && String(account?.assetClass ?? "").toLowerCase().includes("credit") && !receipt.some((line) => String(line.note || "").startsWith("Installment "));
+  const plan = onInstallment && type === "EXPENSE" ? installmentPlan(view.note, transactions) : null;
 
   const again = slideAgainHint(window.matchMedia("(width < 1024px)").matches);
   const hint = phase === 0 ? "Slide to delete" : again;
@@ -534,14 +538,20 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             {canInstall ? (
               <Button variant="secondary" onClick={() => setConverting(true)}>Convert to installment</Button>
             ) : null}
+            {plan && !plan.broken ? (
+              <Button variant="secondary" onClick={() => setConverting(true)}>Edit installment</Button>
+            ) : null}
+            {plan?.broken ? <p className="install-hint">This plan can't be edited as a whole because a payment is missing, repeated, or has different items.</p> : null}
           </div>
           {converting ? (
             <InstallmentCard
-              row={view}
-              lines={receipt}
+              row={plan?.row ?? view}
+              lines={plan?.lines ?? receipt}
+              categories={categories}
+              plan={plan}
               onClose={() => setConverting(false)}
               onConfirm={async ({ months }) => {
-                await onInstallment(view, months);
+                await onInstallment(plan?.row ?? view, months, plan?.ids, receipt);
                 setConverting(false);
                 onClose?.();
               }}

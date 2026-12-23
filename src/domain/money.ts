@@ -145,8 +145,9 @@ export function formatAmount(value: number): string {
   }).format(value);
 }
 
-/** Expense is stored negative. Income stays positive. A transfer keeps the sign you pass: negative leaves the wallet, positive arrives. */
-export function storedAmount(type: string, amount: number): string {
+/** Expense is stored negative. Income stays positive. A transfer keeps the sign you pass: negative leaves the wallet, positive arrives. `signed` keeps the sign for every type. */
+export function storedAmount(type: string, amount: number, signed = false): string {
+  if (signed) {return String(amount);}
   const size = Math.abs(amount);
   if (type === "EXPENSE") {return String(-size);}
   if (type === "TRANSFER") {return String(amount < 0 ? -size : size);}
