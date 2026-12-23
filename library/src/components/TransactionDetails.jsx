@@ -7,6 +7,7 @@ import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
 import { netSpend } from "../expense.js";
 import { formatRupiah } from "../money.js";
+import { transferSides } from "../transfer.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { InstallmentCard } from "./InstallmentCard.jsx";
@@ -51,6 +52,18 @@ function WalletMark({ id, icon, color }) {
     <span className="at2-mark is-cash" style={style}>
       <img src={cashMark} alt="" />
     </span>
+  );
+}
+
+function AccountRow({ label, id, wallet }) {
+  return (
+    <div className="at2-row">
+      <span>{label}</span>
+      <span className="at2-value">
+        <WalletMark id={wallet?.id ?? "unknown"} icon={wallet?.icon ?? "unknown"} color={wallet?.color ?? ""} />
+        {wallet?.name || id || "Unknown"}
+      </span>
+    </div>
   );
 }
 
@@ -156,7 +169,7 @@ export function ActionToast({ children, onDone }) {
   );
 }
 
-export function draftFromRow(row, beneficiaries = []) {
+export function draftFromRow(row, beneficiaries = [], lines = []) {
   const names = String(row?.beneficiary || "")
     .split(",")
     .map((name) => name.trim())
@@ -164,6 +177,7 @@ export function draftFromRow(row, beneficiaries = []) {
   const people = names
     .map((name) => beneficiaries.find((person) => person.name === name)?.id)
     .filter(Boolean);
+  const sides = row.type === "TRANSFER" ? transferSides(row, lines) : null;
   const date = row.date;
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
@@ -175,8 +189,8 @@ export function draftFromRow(row, beneficiaries = []) {
     name: row.name || "",
     categoryL1: row.category_l1 || "",
     categoryL2: row.category_l2 || "",
-    account: row.wallet_id || "",
-    toAccount: "",
+    account: (sides ? sides.from?.wallet_id : row.wallet_id) || "",
+    toAccount: sides?.to?.wallet_id || "",
     date: `${date.getFullYear()}-${month}-${day}`,
     time: row.time || "",
     notes: row.note || "",
@@ -310,9 +324,10 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const paint = categoryPaint(categoryName, categories, type);
   const title = view.name && view.name !== categoryName ? view.name : categoryName;
   const account = wallets.find((wallet) => wallet.id === view.wallet_id);
-  const accountMark = account
-    ? { id: account.id, icon: account.icon, color: account.color, name: account.name }
-    : { id: "unknown", icon: "unknown", color: "", name: view.wallet_id || "Unknown" };
+  const sides = type === "TRANSFER" ? transferSides(view, receipt) : null;
+  const accountRows = sides?.from && sides.to
+    ? [["From", sides.from.wallet_id], ["To", sides.to.wallet_id]]
+    : [["Account", view.wallet_id]];
   const categoryLabel = categoryName || (paint.icon === "unknown" ? "Unknown" : "Transaction");
   const people = peopleNames(view.beneficiary);
   const total = shownTotal(view, receipt);
@@ -404,40 +419,22 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 </div>
               </div>
             ) : null}
-            {type === "TRANSFER" ? (
+            {type !== "TRANSFER" && view.category_l2 ? (
               <div className="at2-row">
-                <span>Account</span>
+                <span>Subcategory</span>
                 <span className="at2-value">
-                  <WalletMark id={accountMark.id} icon={accountMark.icon} color={accountMark.color} />
-                  {accountMark.name}
+                  <span
+                    className="at2-swatch"
+                    style={{ "--swatch": paint.color }}
+                    dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, categoryName, paint.color, `${titleId}-sub`) }}
+                  />
+                  {view.category_l2}
                 </span>
               </div>
-            ) : (
-              <>
-                {view.category_l2 ? (
-                  <div className="at2-row">
-                    <span>Subcategory</span>
-                    <span className="at2-value">
-                      <span
-                        className="at2-swatch"
-                        style={{ "--swatch": paint.color }}
-                        dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, categoryName, paint.color, `${titleId}-sub`) }}
-                      />
-                      {view.category_l2}
-                    </span>
-                  </div>
-                ) : null}
-                {hideAccount ? null : (
-                <div className="at2-row">
-                  <span>Account</span>
-                  <span className="at2-value">
-                    <WalletMark id={accountMark.id} icon={accountMark.icon} color={accountMark.color} />
-                    {accountMark.name}
-                  </span>
-                </div>
-                )}
-              </>
-            )}
+            ) : null}
+            {hideAccount && type !== "TRANSFER" ? null : accountRows.map(([label, id]) => (
+              <AccountRow key={label} label={label} id={id} wallet={wallets.find((wallet) => wallet.id === id)} />
+            ))}
             {facts.map((fact) => (
               <div className="at2-row" key={fact.label}>
                 <span>{fact.label}</span>

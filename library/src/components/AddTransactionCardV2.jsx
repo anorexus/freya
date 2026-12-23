@@ -10,6 +10,7 @@ import { categoryMark } from "./TransactionListCard.jsx";
 import { accountMarkSvg } from "./accountMark.js";
 import { DistortionWave } from "distortion-waves";
 import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
+import { transferName } from "../transfer.js";
 import { TransactionDetails } from "./TransactionDetails.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
@@ -316,6 +317,16 @@ function rowFromDraft(draft) {
 const addedCheck = rowFromDraft({ date: "2026-11-26", time: "00:00", amount: "9,999,999", name: "GoFood", categoryL1: "Consumables", account: "bca", people: ["Ari"] });
 if (addedCheck.name !== "GoFood" || addedCheck.beneficiary !== "Ari" || addedCheck.amount !== 9999999 || addedCheck.date.getDate() !== 26) {
   throw new Error("added receipt keeps the draft");
+}
+
+/** A saved transfer has two rows, like the ledger. */
+function rowsFromDraft(draft) {
+  const row = rowFromDraft(draft);
+  if (row.type !== "TRANSFER") {return [row];}
+  return [
+    { ...row, signed: -row.amount, category_l1: "Transfer Out", row_number: 1 },
+    { ...row, signed: row.amount, category_l1: "Transfer In", wallet_id: draft.toAccount, row_number: 2 },
+  ];
 }
 
 function freshDraft(wallets, categories = CATEGORIES) {
@@ -656,7 +667,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     (dir === "forward" ? fields.current.notes : list[index - 1])?.focus();
   }
 
-  const account = wallets.find((wallet) => wallet.id === draft.account) ?? wallets[0];
+  const account = wallets.find((wallet) => wallet.id === draft.account) ?? (draft.type === "TRANSFER" && !draft.account ? undefined : wallets[0]);
   const toAccount = wallets.find((wallet) => wallet.id === draft.toAccount);
   const category = expenseCategories.find((item) => item.l1 === draft.categoryL1) ?? expenseCategories[0];
   const categoryLabel = draft.categoryL2 ? `${category?.l1 || draft.categoryL1} > ${draft.categoryL2}` : (category?.l1 || "Uncategorized");
@@ -719,6 +730,12 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     receipt: "Receipt details",
   };
 
+  function nameForTransfer() {
+    const sameSides = initial?.type === "TRANSFER" && initial.account === draft.account && initial.toAccount === draft.toAccount;
+    if (sameSides && draft.name) {return draft.name;}
+    return account && toAccount ? transferName(account, toAccount) : draft.name;
+  }
+
   function submit(event) {
     event.preventDefault();
     const picked = beneficiaries.filter((person) => draft.people.includes(person.id)).map((person) => person.name);
@@ -727,8 +744,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       ...draft,
       categoryL1: transfer ? categoryForType(categories, "TRANSFER") : draft.categoryL1,
       categoryL2: transfer ? "" : draft.categoryL2,
-      fromName: account?.name ?? "",
-      toName: toAccount?.name ?? "",
+      name: transfer ? nameForTransfer() : draft.name,
+      account: transfer ? draft.account : account?.id ?? "",
       people: picked,
     };
     saved.current = payload;
@@ -928,7 +945,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       id,
       label: target === "to" ? "To" : draft.type === "TRANSFER" ? "From" : "Account",
       field: id === "to" ? "to" : draft.type === "TRANSFER" ? "from" : "account",
-      placeholder: current?.name || "Account",
+      placeholder: current?.name || "Choose account",
+      empty: !current,
       matches: wallets.map((wallet) => ({ ...wallet, name: wallet.name })),
       onPick: (wallet) => patch(target === "to" ? { toAccount: wallet.id } : { account: wallet.id }),
       next: target === "to" || draft.type !== "TRANSFER" ? "date" : "to",
@@ -1476,10 +1494,12 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     </form>
   );
 
+  const savedRows = phase === "done" ? rowsFromDraft(saved.current || draft) : [];
   const shown = phase === "done" ? (
     <TransactionDetails
       embedded
-      row={rowFromDraft(saved.current || draft)}
+      row={savedRows[0]}
+      lines={savedRows}
       categories={categories}
       wallets={wallets}
       onClose={onClose}

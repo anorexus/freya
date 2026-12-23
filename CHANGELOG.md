@@ -16,6 +16,13 @@
 - Add an iOS shortcut that logs a receipt from the phone.
 - Update the budget card, transactions, ledger data, and shared styles.
 
+## 2026-12-23 — Transfers share one id (0.1.39)
+
+- Save both sides of an internal transfer under one transaction id, with a name that says what moved and which way, so the details show From and To.
+- Editing a transfer fills in both accounts and changes both rows. It used to leave the old Transfer In behind and add a new one.
+- An older transfer with only one side in the ledger can be edited without inventing the other side.
+- The id and import rules now ask for one id per transfer.
+
 ## 2026-12-22 — Early December payday (0.1.39)
 
 - Set the December 2026 payday to the 22nd, the day the company paid. December runs 25 Nov – 21 Dec and January opens on 22 Dec.
