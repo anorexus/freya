@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-23 — Transfers share one id
+## 2026-12-23 — Transfers share one id (0.1.39)
 
 - Save both sides of an internal transfer under one transaction id, with a name that says what moved and which way, so the details show From and To.
 - Editing a transfer fills in both accounts and changes both rows. It used to leave the old Transfer In behind and add a new one.
