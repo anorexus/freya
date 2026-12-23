@@ -1,0 +1,134 @@
+.dash-period-copy {
+  position: relative;
+}
+
+.mp-trigger {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.mp-trigger:focus-visible {
+  outline: 1px solid var(--outline-high);
+  outline-offset: 4px;
+}
+
+.mp-trigger .dash-month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mp-trigger .dash-range {
+  display: block;
+}
+
+.mp-trigger .fy-glyph {
+  flex: none;
+  color: var(--typography-tertiary);
+  transition: rotate 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mp-trigger .fy-glyph svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mp-trigger[aria-expanded="true"] .fy-glyph {
+  rotate: 180deg;
+}
+
+@media (hover: hover) and (width >= 1024px) {
+  .mp-trigger:hover .fy-glyph {
+    color: var(--typography-title);
+  }
+}
+
+.mp-menu {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 8px);
+  left: 0;
+  box-sizing: border-box;
+  width: 288px;
+  transform-origin: top center;
+  text-align: center;
+}
+
+.mp-menu[data-state="open"] {
+  animation: fy-menu-in 150ms ease;
+}
+
+.mp-menu[data-state="closed"] {
+  animation: fy-menu-out 150ms ease forwards;
+  pointer-events: none;
+}
+
+.mp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.mp-grid .dp-day {
+  width: 100%;
+  height: 44px;
+  font-family: var(--type-label-m-family);
+  font-size: var(--type-label-m-size);
+  font-weight: var(--type-label-m-weight);
+  line-height: var(--type-label-m-line);
+  letter-spacing: var(--type-label-m-tracking);
+}
+
+.mp-grid .dp-day.is-selected {
+  color: var(--typography-title);
+}
+
+.mp-grid .dp-day:disabled {
+  color: var(--typography-tertiary);
+  cursor: default;
+}
+
+.mp-grid .dp-day:focus-visible {
+  outline: 1px solid var(--outline-high);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (width >= 1024px) {
+  .mp-grid .dp-day:not(:disabled, .is-selected):hover {
+    background: var(--background-secondary);
+  }
+}
+
+@media (width < 1024px) {
+  .mp-trigger {
+    width: 100%;
+  }
+
+  .mp-trigger .dash-month {
+    justify-content: center;
+  }
+
+  .mp-trigger .fy-glyph svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .mp-menu {
+    left: 50%;
+    margin-left: -144px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-menu,
+  .mp-trigger .fy-glyph {
+    animation: none;
+    transition: none;
+  }
+}

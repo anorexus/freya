@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { arrowLeft, scopeSvg } from "../assets/iconography/index.js";
-import { availableLiquidity, countsTowardLiquidity, creditCardDebt, formatRupiah } from "../money.js";
+import { countsTowardLiquidity, formatRupiah, freeToSpend, isSavings } from "../money.js";
+import { startSwipeBack } from "../swipeBack.js";
 import { Button } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
@@ -37,18 +38,16 @@ function Row({ name, status, amount }) {
   );
 }
 
-/** "Can I afford it?" Tests one purchase against safe to spend before anything is logged. */
-export function AffordPage({ cash, wallets = [], onBack, onAddToPlan }) {
+/** "Can I afford it?" Tests one purchase against what is free to spend before anything is logged. */
+export function AffordPage({ cash, wallets = [], withSavings = false, onBack, onAddToPlan }) {
   const [amountText, setAmountText] = useState("");
   const [name, setName] = useState("");
   const [walletId, setWalletId] = useState(wallets[0]?.id ?? "");
   const amount = Number(amountText) || 0;
   const wallet = wallets.find((item) => item.id === walletId) ?? wallets[0];
   const onCard = wallet ? !countsTowardLiquidity(wallet) : false;
-  const cashNow = availableLiquidity(wallets);
-  const debt = creditCardDebt(wallets);
-  const free = cashNow - debt - cash.reserved;
-  // A card purchase adds to the debt, so it lowers safe to spend like a cash one.
+  const { cash: everyday, savings, debt, free } = freeToSpend(wallets, cash.reserved, withSavings);
+  // A card purchase adds to the debt, so it lowers what is left like a cash one.
   const after = free - amount;
   const result = verdict(after, free);
   const held = debt + cash.reserved;
@@ -56,7 +55,7 @@ export function AffordPage({ cash, wallets = [], onBack, onAddToPlan }) {
   const buy = free > 0 ? Math.min(100, (amount / free) * 100) : 0;
 
   return (
-    <main className="dash af">
+    <main className="dash af" onPointerDown={(event) => startSwipeBack(event, onBack)}>
       <SubpageBar title="Can I afford it?" onBack={onBack} />
       <div className="dash-content af-content">
         <section className="af-card">
@@ -95,25 +94,32 @@ export function AffordPage({ cash, wallets = [], onBack, onAddToPlan }) {
           <p className="af-figures">
             <s>{formatRupiah(free)}</s>
             <b><CopyAmount>{formatRupiah(after)}</CopyAmount></b>
-            <span>safe to spend</span>
+            <span>free to spend</span>
           </p>
-          <div className="af-track" role="img" aria-label={`Planned ${planned.toFixed(0)} percent, this purchase ${buy.toFixed(0)} percent`}>
+          <div className="af-track" role="img" aria-label={`Set aside ${planned.toFixed(0)} percent, this purchase ${buy.toFixed(0)} percent`}>
             <i className="af-planned" style={{ width: `${planned}%` }} />
             <i className="af-buy" style={{ width: `${Math.min(buy, 100 - planned)}%` }} />
           </div>
-          <p className="af-legend"><span className="is-planned">Planned</span><span className="is-buy">This purchase</span></p>
+          <p className="af-legend"><span className="is-planned">Set aside</span><span className="is-buy">This purchase</span></p>
         </section>
 
         <ul className="af-card af-rows">
-          <Row name="Budgets and allowances" status="still reserved" amount={cash.categoryOpen + cash.allowanceOpen} />
+          <Row name="Budgets and allowances" status="still reserved" amount={cash.categoryRemaining + cash.allowanceRemaining} />
           <Row name="Bills and plans" status="still covered" amount={cash.recurringUnpaid + cash.plansUnpaid} />
-          {debt > 0 ? <Row name="Credit card debt" amount={debt} /> : null}
-          <Row name="Cash across accounts" amount={cashNow} />
+          {debt > 0 ? <Row name="Card debt" amount={debt} /> : null}
+          <Row name="Cash" amount={everyday} />
+          {withSavings && savings !== 0 ? <Row name="Savings" amount={savings} /> : null}
         </ul>
 
         {onCard ? (
           <p className="af-note">
             On {wallet.name}: your cash stays the same today, but {formatRupiah(amount)} lands on the next statement.
+          </p>
+        ) : null}
+
+        {wallet && isSavings(wallet) && !withSavings ? (
+          <p className="af-note">
+            {wallet.name} is savings, which free to spend leaves out. This shows the purchase as if you paid from cash.
           </p>
         ) : null}
 

@@ -19,15 +19,21 @@ Frequency is `daily`, `weekly`, `monthly`, or `annually`. A blank frequency mean
 
 Weekdays are `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday`.
 
-Spendable cash sizes the payday month from the frequency:
+A budget or allowance limit for the payday month:
 
 - Daily: amount × days in the payday month.
 - Weekly: amount × days / 7.
 - Monthly: the amount.
-- Annually, budget or allowance: amount / 12.
-- Annually, recurring: the full amount in the month of `every`, and 0 in other months. `11-26` is due in November.
+- Annually: amount / 12.
 
-Weekday and day of month stay on the sheet so the card can show them again. They do not change the reserved amount.
+Free to spend holds back what is left of that limit. Daily and weekly ones hold at most the days left before payday.
+
+A recurring payment holds back what is still unpaid before payday:
+
+- Daily: amount × unpaid days left.
+- Weekly: amount × unpaid `every` weekdays left.
+- Monthly: the amount.
+- Annually: the full amount in the payday month that contains the `every` date, and 0 in others. `11-26` is held in the December payday month, which starts 25 Nov.
 
 ## Where it is written
 

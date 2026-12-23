@@ -32,15 +32,6 @@ function token(el, name, fallback) {
   return Number.isNaN(value) ? fallback : value;
 }
 
-function length(el, name, fallbackEm) {
-  const probe = document.createElement("span");
-  probe.style.cssText = `position:absolute;visibility:hidden;width:var(${name})`;
-  el.appendChild(probe);
-  const px = probe.getBoundingClientRect().width;
-  probe.remove();
-  return px || fallbackEm * (parseFloat(getComputedStyle(el).fontSize) || 16);
-}
-
 function bezier([x1, y1, x2, y2]) {
   const at = (a, b, t) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
   return (x) => {
@@ -72,24 +63,23 @@ const WAVE_TROUGH = (() => {
   return -low;
 })();
 
+let cachedTokens = null;
+
+/** The unitless settings are the same for every drum, so one read serves the page. Lengths stay in CSS: reading them back forced a layout per drum. */
 function readTokens(el) {
+  if (cachedTokens) {return cachedTokens;}
   const curve = getComputedStyle(el).getPropertyValue("--reel-ease").match(/cubic-bezier\(([^)]+)\)/);
-  return {
-    stepDur: token(el, "--reel-step-dur", 65),
-    stagger: token(el, "--reel-stagger", 45),
+  cachedTokens = {
     ease: bezier(curve ? curve[1].split(",").map(parseFloat) : [0.35, -0.02, 0.43, 1]),
-    offset: length(el, "--reel-side-offset", 0.52),
     sideScale: token(el, "--reel-side-scale", 0.7),
-    sideBlur: length(el, "--reel-side-blur", 0.083),
     sideOpacity: token(el, "--reel-side-opacity", 0.17),
     centerScale: token(el, "--reel-center-scale", 0.9),
-    centerBlur: length(el, "--reel-center-blur", 0.042),
     anticDur: token(el, "--reel-antic-dur", 50),
     anticScale: token(el, "--reel-antic-scale", 0.94),
-    anticLift: length(el, "--reel-antic-lift", 0.125),
     landDur: token(el, "--reel-land-dur", 370),
     landPeak: token(el, "--reel-land-peak", 1.03),
   };
+  return cachedTokens;
 }
 
 function buildColumns(el, text) {
@@ -143,7 +133,6 @@ function look(dist, middle, tokens) {
 }
 
 function place(col, pos, spread, middle, tokens, land) {
-  const radius = tokens.offset / Math.sin(STEP);
   col.cells.forEach((cell, digit) => {
     let slot = (((digit - pos) % 10) + 10) % 10;
     if (slot > 5) {slot -= 10;}
@@ -153,26 +142,29 @@ function place(col, pos, spread, middle, tokens, land) {
       return;
     }
     const view = look(dist, middle, tokens);
-    let y = (slot < 0 ? 1 : -1) * radius * Math.sin(view.angle);
-    const blur = (tokens.centerBlur + (tokens.sideBlur - tokens.centerBlur) * Math.min(dist, 1)) * spread;
+    let offset = ((slot < 0 ? 1 : -1) * Math.sin(view.angle)) / Math.sin(STEP);
+    let lift = 0;
+    const side = Math.min(dist, 1);
     const away = Math.max(0, Math.min(1, (dist - 0.3) / 0.5));
     let opacity = view.back * (1 - (1 - spread) * away);
     let scale = view.scale;
     let z = 100 - Math.round(dist * 10);
     if (land && digit === col.digit) {
-      y = y * land.arrive + land.lift;
+      offset *= land.arrive;
+      lift = land.lift;
       scale = land.scale;
       opacity = land.opacity;
       z = 200;
     }
-    cell.style.transform = `translateY(${y.toFixed(2)}px) scale(${scale.toFixed(4)})`;
-    cell.style.filter = blur > 0.01 ? `blur(${blur.toFixed(2)}px)` : "none";
+    cell.style.transform = `translateY(calc(var(--reel-side-offset) * ${offset.toFixed(4)} + var(--reel-antic-lift) * ${lift.toFixed(4)})) scale(${scale.toFixed(4)})`;
+    cell.style.filter = spread > 0.005 ? `blur(calc(var(--reel-center-blur) * ${((1 - side) * spread).toFixed(4)} + var(--reel-side-blur) * ${(side * spread).toFixed(4)}))` : "none";
     cell.style.opacity = opacity.toFixed(3);
     cell.style.zIndex = String(z);
   });
 }
 
-function roll(el, from, to, tail) {
+function roll(el, from, to, tail, pace) {
+  const stagger = Math.round(pace * (45 / 65));
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced) {
     buildColumns(el, to).forEach((col) => rest(col, col.digit));
@@ -197,13 +189,13 @@ function roll(el, from, to, tail) {
     let running = false;
     cols.forEach((col, index) => {
       if (col.done) {return;}
-      const local = elapsed - index * tokens.stagger;
+      const local = elapsed - index * stagger;
       if (local <= 0) {
         running = true;
         return;
       }
       const total = (col.digit - col.from + 10) % 10;
-      const pos = col.from + total * tokens.ease(local / (total * tokens.stepDur));
+      const pos = col.from + total * tokens.ease(local / (total * pace));
       const enter = Math.min(1, local / ENTER_MS);
       if (col.landAt === undefined && col.from + total - pos < LAND_AT) {col.landAt = elapsed;}
       const since = col.landAt === undefined ? -1 : elapsed - col.landAt;
@@ -223,7 +215,7 @@ function roll(el, from, to, tail) {
           const anticipation = smooth(since / tokens.anticDur);
           land = {
             scale: col.landFrom.scale + (tokens.anticScale - col.landFrom.scale) * anticipation,
-            lift: -tokens.anticLift * anticipation,
+            lift: -anticipation,
             opacity: col.landFrom.back + (1 - col.landFrom.back) * anticipation,
             arrive,
           };
@@ -232,7 +224,7 @@ function roll(el, from, to, tail) {
           const swing = wave(spring);
           land = {
             scale: spring < 1 / 6 ? 1 + (tokens.anticScale - 1) * swing : 1 - ((tokens.landPeak - 1) * swing) / WAVE_TROUGH,
-            lift: -tokens.anticLift * swing,
+            lift: -swing,
             opacity: 1,
             arrive,
           };
@@ -247,34 +239,42 @@ function roll(el, from, to, tail) {
   return () => cancelAnimationFrame(frame);
 }
 
-export function Odometer({ text, pace = 65, intro = false, tail = false }) {
+/** `base` is the resting amount under a hover preview. When given, only a change of `base` rolls; a preview shows at once. */
+export function Odometer({ text, base, pace = 65, intro = false, tail = false }) {
   const ref = useRef(null);
   const shown = useRef(null);
+  const settled = useRef(base);
   useLayoutEffect(() => {
     const el = ref.current;
-    el.style.setProperty("--reel-step-dur", `${pace}ms`);
-    el.style.setProperty("--reel-stagger", `${Math.round(pace * (45 / 65))}ms`);
     if (shown.current == null && intro && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const cancel = roll(el, text.replace(/\d/g, "0"), text, tail);
-      const commit = requestAnimationFrame(() => { shown.current = text; });
+      const cancel = roll(el, text.replace(/\d/g, "0"), text, tail, pace);
+      const commit = requestAnimationFrame(() => {
+        shown.current = text;
+        settled.current = base;
+      });
       return () => {
         cancelAnimationFrame(commit);
         cancel();
       };
     }
-    if (shown.current == null || shown.current === text) {
+    const preview = base !== undefined && settled.current === base;
+    if (shown.current == null || shown.current === text || preview) {
       buildColumns(el, text).forEach((col) => rest(col, col.digit));
       shown.current = text;
+      settled.current = base;
       return undefined;
     }
     const from = shown.current;
     // shortcut: a new value restarts from the last committed text, revisit if fast typing should continue mid-spin
-    const cancel = roll(el, from, text, tail);
-    const commit = requestAnimationFrame(() => { shown.current = text; });
+    const cancel = roll(el, from, text, tail, pace);
+    const commit = requestAnimationFrame(() => {
+      shown.current = text;
+      settled.current = base;
+    });
     return () => {
       cancelAnimationFrame(commit);
       cancel();
     };
-  }, [text, pace, intro, tail]);
+  }, [text, base, pace, intro, tail]);
   return <span ref={ref} className="odometer" aria-hidden="true" />;
 }

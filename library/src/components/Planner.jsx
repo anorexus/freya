@@ -1,10 +1,11 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
-import { currentDue, isPlanPaid, isPlanSettled, linkedReceipts, paymentDraft, planWhen, upsertPayment } from "../../../src/data/plans.ts";
+import { currentDue, dueBeforePayday, isPlanPaid, linkedReceipts, paymentDraft, planReceipts, planWhen, upsertPayment } from "../../../src/data/plans.ts";
 import { add as addIcon, arrowLeft, calendarDuotone, scopeSvg, user as userIcon } from "../assets/iconography/index.js";
 import { monthKey, plansForMonth } from "../../../src/data/budgets.ts";
 import { spendableCash } from "../spendable.js";
+import { startSwipeBack } from "../swipeBack.js";
 import { Button, DropMenu, buttonIcons, useDismiss } from "./Button.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
 import { MonthlyPlanCard } from "./MonthlyPlanCard.jsx";
@@ -91,38 +92,10 @@ if (mappedPlan.transaction_id !== "netflix" || mappedPlan.amount !== 50_000 || m
   throw new Error("plan details keep the plan id, amount, and category");
 }
 
-function dueMonth(plan) {
-  if (plan.frequency === "annually" && /^\d{2}-\d{2}$/.test(plan.every)) {return Number(plan.every.slice(0, 2));}
-  return plan.every;
-}
-
-/** Same thresholds as safe to spend, read from what is left. */
+/** Same thresholds as the free to spend card, read from what is left. */
 function usedLevel(used) {
   if (used <= 50) {return "positive";}
   return used <= 80 ? "warning" : "negative";
-}
-
-/** The budget or allowance a one-time or recurring plan draws from, shaped for the details sheet. */
-export function planAllocation(plan, plans, cash, people, onOpen) {
-  if (plan.kind !== "once" && plan.kind !== "recurring") {return undefined;}
-  const parent = plans.find((item) => (plan.personId
-    ? item.kind === "allowance" && item.personId === plan.personId
-    : item.kind === "budget" && item.category === plan.category && (item.categoryL2 ? item.categoryL2 === plan.categoryL2 : true)));
-  if (!parent) {return undefined;}
-  const figures = parent.kind === "budget"
-    ? cash.budgetFigures?.get(parent.categoryL2 ? `${parent.category}\0${parent.categoryL2}` : parent.category)
-    : cash.allowanceFigures?.get((people.find((item) => item.id === parent.personId)?.name ?? parent.name).toLowerCase());
-  const limits = figures ?? { spent: 0, limit: parent.amount };
-  const used = limits.limit ? (limits.spent / limits.limit) * 100 : 0;
-  return {
-    row: { ...planDetailRow(parent, people), name: KIND_LABEL[parent.kind], wallet_id: "", beneficiary: "" },
-    title: parent.name,
-    stamp: new Date().toLocaleDateString("en-GB", { month: "short" }),
-    progress: Math.max(0, 100 - used),
-    level: usedLevel(used),
-    figures: limits,
-    onOpen: onOpen ? () => onOpen(parent) : undefined,
-  };
 }
 
 export function plannerCash(plans, categories, beneficiaries, transactions, startDay, today = new Date()) {
@@ -145,25 +118,13 @@ export function plannerCash(plans, categories, beneficiaries, transactions, star
       frequency: plan?.frequency ?? person.allowanceFrequency ?? "monthly",
     };
   });
+  const due = (kind) => plans.filter((plan) => plan.kind === kind).map((plan) => ({ amount: dueBeforePayday(plan, today, startDay) }));
   return spendableCash({
     transactions,
     categories: cats,
-    recurring: plans.filter((plan) => plan.kind === "recurring").map((plan) => ({
-      amount: plan.amount,
-      frequency: plan.frequency,
-      paid: isPlanSettled(plan, currentDue(plan, today), startDay),
-      due_month: dueMonth(plan),
-      // Paid from an allowance, the category is reference only.
-      category: plan.personId ? "" : plan.category,
-      person: beneficiaries.find((item) => item.id === plan.personId)?.name,
-    })),
-    plans: plans.filter((plan) => plan.kind === "once").map((plan) => ({
-      amount: plan.amount,
-      paid: isPlanSettled(plan, today, startDay),
-      // Paid from an allowance, the category is reference only.
-      category: plan.personId ? "" : plan.category,
-      person: beneficiaries.find((item) => item.id === plan.personId)?.name,
-    })),
+    recurring: due("recurring"),
+    plans: due("once"),
+    planReceipts: planReceipts(plans, monthKey(today, startDay)),
     allowances,
     today,
     startDay,
@@ -250,27 +211,13 @@ export function Planner({
     return cash.allowanceFigures?.get(name.toLowerCase()) ?? { spent: 0, limit: plan.amount };
   }
 
-  /** One-time and recurring plans drawn from the open budget or allowance, with what is left of it. */
+  /** What is left of the open budget or allowance. */
   function breakdownFor(plan) {
     const figures = planFigures(plan);
     if (!figures) {return undefined;}
     const remaining = Math.max(0, figures.limit - figures.spent);
     const percent = figures.limit ? (remaining / figures.limit) * 100 : 0;
-    const inside = rows.filter((item) => (item.kind === "once" || item.kind === "recurring") && (plan.kind === "allowance"
-      ? item.personId === plan.personId
-      : !item.personId && item.category === plan.category && (!plan.categoryL2 || item.categoryL2 === plan.categoryL2)));
-    return {
-      remaining,
-      percent,
-      level: usedLevel(100 - percent),
-      rows: inside.map((item) => ({
-        row: { ...planDetailRow(item, people), name: kindLabel(item), wallet_id: item.walletId || "", beneficiary: "" },
-        title: item.name,
-        logo: planLogo(item),
-        stamp: planWhen(item),
-        onOpen: () => setDetailId(item.id),
-      })),
-    };
+    return { remaining, percent, level: usedLevel(100 - percent) };
   }
 
   // Full month of every plan. A budget with sub-budgets counts the larger of the two, like the reservation does.
@@ -317,7 +264,7 @@ export function Planner({
   }
 
   return (
-    <main className="dash is-planner">
+    <main className="dash is-planner" onPointerDown={(event) => startSwipeBack(event, onBack)}>
       <header className="dash-bar">
         <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
@@ -335,19 +282,10 @@ export function Planner({
             </p>
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
-          {onReport ? <Button variant="secondary" onClick={onReport}>Budget report</Button> : null}
-          <Button
-            className="plan-add"
-            variant="secondary"
-            icon={buttonIcons.addOutline}
-            onClick={() => openComposer(null)}
-          >
-            Add plan
-          </Button>
         </div>
       </header>
       <div className="dash-content">
-        <MonthlyPlanCard income={cash.income} total={planTotal} />
+        <MonthlyPlanCard income={cash.income} total={planTotal} onReport={onReport} onAdd={() => openComposer(null)} />
         <CalendarCard planner title="Calendar" categories={categories} wallets={accounts} planLogo={planLogo} transactions={txs} plans={rows} onSeeMore={() => document.querySelector(".plan-card")?.scrollIntoView({ behavior: "smooth" })} />
         <section className="plan-card" aria-label="Plans">
           <div className="plan-filters">
@@ -436,7 +374,6 @@ export function Planner({
         ] : []}
         row={detail ? planDetailRow(detail, people) : null}
         breakdown={detail ? breakdownFor(detail) : undefined}
-        allocation={detail ? planAllocation(detail, rows, cash, people, (parent) => setDetailId(parent.id)) : undefined}
         paid={detail ? settled(detail) : false}
         onTogglePaid={detail && (detail.kind === "once" || detail.kind === "recurring") ? () => togglePaid(detail) : undefined}
         categories={categories}

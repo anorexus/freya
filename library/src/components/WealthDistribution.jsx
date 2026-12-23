@@ -6,6 +6,7 @@ import { formatCompactRupiah } from "../trend.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
+import { useFirstDraw } from "../firstDraw.js";
 import { annulus, donutArcs, fitPieAmount, gaugeTip, PIE_DRAW_MS, ring, useResetPresence, wedge } from "./SpendingCard.jsx";
 import "./SpendingCard.css";
 import "./TransactionListCard.css";
@@ -111,8 +112,9 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
   const cardRef = useRef(null);
   const pieRef = useRef(null);
   const gaugeKey = `${view}|${compact ? "half" : "full"}|${drawn.map((account) => `${account.id}:${account.balance}`).join("|")}`;
-  const reduceMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const gaugeRef = useRef(reduceMotion ? 1 : 0);
+  const drawing = useFirstDraw("wealth-pie");
+  const [intro] = useState(drawing);
+  const gaugeRef = useRef(drawing ? 0 : 1);
   const paintGauge = useRef(() => {});
   const band = net ? (8 * 416) / (pieWidth || 240) : 0;
   const shape = ring(!compact, Math.min(band * 2, 88), net ? 0.75 : 1);
@@ -162,7 +164,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
     setTabPill((current) => (current && current.x === next.x && current.width === next.width ? current : next));
   });
   useEffect(() => {
-    if (reduceMotion) {
+    if (!drawing) {
       gaugeRef.current = 1;
       paintGauge.current();
       return undefined;
@@ -179,7 +181,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
     paintGauge.current();
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [gaugeKey, reduceMotion]);
+  }, [gaugeKey, drawing]);
   const [hover, setHover] = useState(null);
   const [pinned, setPinned] = useState(null);
   const [netOn, setNetOn] = useState(false);
@@ -209,6 +211,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
   const centerAmount = netOn
     ? formatSignedRupiah(netWorth)
     : formatRupiah(shown ? shown.balance : (net ? debt : total));
+  const restingAmount = netOn || pinned ? centerAmount : formatRupiah(net ? debt : total);
   useLayoutEffect(() => {
     fitPieAmount(pieRef.current);
   }, [centerAmount, pieWidth]);
@@ -372,7 +375,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
                 ) : null}
               </svg>
               <p className="spend-total">
-                <strong className={netOn ? (netWorth < 0 ? "is-deficit" : "is-surplus") : undefined}><CopyAmount odometer intro>{centerAmount}</CopyAmount></strong>
+                <strong className={netOn ? (netWorth < 0 ? "is-deficit" : "is-surplus") : undefined}><CopyAmount odometer intro={intro} base={restingAmount}>{centerAmount}</CopyAmount></strong>
                 <span>
                   {netOn ? worthLabel : shown ? `${shown.name} ${formatShare(shown.share)}` : net ? `${formatShare(debtShare)} from available liquidity` : "Total liquidity"}
                 </span>

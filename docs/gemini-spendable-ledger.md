@@ -2,7 +2,7 @@
 
 Prepare the active **Freya Ledger** sheet so spendable cash can reserve this month’s plans. Ignore backup copies. Do not edit `Dashboard`. Do not change the app.
 
-Spendable cash is income already received this payday month, minus remaining category budgets, remaining dependent allowances, unpaid recurring payments, unpaid one-time plans, and expenses already logged this month.
+Spendable cash (“Free to spend” in the app) is the balance of cash wallets today, minus card debt, unpaid recurring payments and one-time plans due before payday, and what category budgets and dependent allowances still need. Savings wallets count only when “Include savings” is ticked.
 
 Frequency and the schedule cell are `docs/gemini-plan-frequency.md`. Follow that file when writing `allowance_frequency`, `allowance_every`, or a recurring `every`.
 
@@ -12,7 +12,7 @@ Frequency and the schedule cell are `docs/gemini-plan-frequency.md`. Follow that
 - On `Config_Categories`, do not add columns. It holds no budget.
 - Do not edit existing `transaction_id` values. Follow `docs/gemini-transaction-id.md` only when adding a new receipt.
 - Do not invent amounts. Use figures already on the sheet, or figures the user gives you. Leave a cell blank when the amount is unknown.
-- Do not put the same obligation in two places. Rent as a recurring payment stays off the Housing budget. A dependent’s spending stays on that person’s allowance, not on a second personal budget.
+- Do not put the same obligation in two places. Rent as a recurring payment stays off the Housing budget, and a bill for a dependent stays off that person’s allowance. A dependent’s spending stays on that person’s allowance, not on a second personal budget.
 
 ## Already on the sheet
 
@@ -36,7 +36,7 @@ Create a tab only when it is missing. Header row first. One item per row.
 
 `name`, `amount`, `frequency`, `every`, `category_l1`, `paid_month`, `transaction_id`
 
-- Bills and subscriptions that must stay reserved until paid.
+- Bills and subscriptions that must stay reserved until paid, held on top of budgets.
 - `amount` is a positive plain number for one frequency period.
 - `frequency` is `daily`, `weekly`, `monthly`, or `annually`. Blank means `monthly`.
 - `every` is required for weekly, monthly, and annually. Leave it blank for daily. An annual bill due 26 Nov stores `11-26`.
@@ -49,7 +49,7 @@ Create a tab only when it is missing. Header row first. One item per row.
 
 `name`, `amount`, `date`, `category_l1`, `paid_month`, `transaction_id`
 
-- One-time planned purchases for the open month.
+- One-time planned purchases, held on top of budgets once they are due before payday.
 - `amount` is a positive plain number. Plans have no frequency and no `every` cell.
 - `date` is `YYYY-MM-DD`, the day on the plan card.
 - Same category, `paid_month`, and `transaction_id` rules as `Recurring`.

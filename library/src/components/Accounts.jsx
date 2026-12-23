@@ -14,6 +14,7 @@ import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast } from "./TransactionDetails.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
+import { MonthPicker } from "./MonthPicker.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { labeledPeriod, useHolidayYears, utcDay } from "../period.js";
 import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
@@ -46,10 +47,6 @@ function accountsFrom(wallets) {
     color: wallet.color || FALLBACK[index % FALLBACK.length],
     icon: wallet.icon || "",
   }));
-}
-
-function formatMonth(date) {
-  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
 
 function formatRange(start, end) {
@@ -165,10 +162,7 @@ export function Accounts({
             <span className="dash-prev">
               <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
             </span>
-            <div className="dash-period-copy">
-              <p className="dash-month">{formatMonth(view)}</p>
-              <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
-            </div>
+            <MonthPicker view={view} offset={monthOffset} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
         </div>

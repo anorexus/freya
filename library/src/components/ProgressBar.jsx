@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFirstDraw } from "../firstDraw.js";
 import "./ProgressBar.css";
 
 const LEVELS = {
@@ -10,14 +11,11 @@ const LEVELS = {
 export function ProgressBar({ value = 0, level = "positive" }) {
   const width = Math.min(100, Math.max(0, value));
   const tone = LEVELS[level] || LEVELS.positive;
-  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const [shown, setShown] = useState(reduce ? width : 0);
+  const drawing = useFirstDraw("progress-bar");
+  const [shown, setShown] = useState(0);
   const [meter, setMeter] = useState(false);
   useEffect(() => {
-    if (reduce) {
-      setShown(width);
-      return undefined;
-    }
+    if (!drawing) {return undefined;}
     setMeter(false);
     setShown(0);
     let second = 0;
@@ -29,11 +27,11 @@ export function ProgressBar({ value = 0, level = "positive" }) {
       cancelAnimationFrame(first);
       cancelAnimationFrame(second);
     };
-  }, [width, reduce]);
+  }, [width, drawing]);
 
   return (
     <div className="progress-bar">
-      <div className={`progress-bar-fill meter ${tone}${meter ? " is-meter" : ""}`} style={{ width: `${shown}%` }} />
+      <div className={`progress-bar-fill meter ${tone}${drawing && meter ? " is-meter" : ""}`} style={{ width: `${drawing ? shown : width}%` }} />
     </div>
   );
 }

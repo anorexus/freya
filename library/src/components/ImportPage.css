@@ -32,17 +32,29 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.imp-check:focus-visible {
+  outline: 1px solid var(--outline-high);
+  outline-offset: 2px;
+}
+
+/* The card shares the empty box's fill, so the box needs an edge here. */
+.imp-check .at2-check:not(.is-on) {
+  box-shadow: inset 0 0 0 1px var(--outline-high);
 }
 
 .imp-problem {
   flex-basis: 100%;
   color: var(--typography-warning);
-}
-
-.imp-screen input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--typography-title);
 }
 
 .imp-rows {
@@ -53,14 +65,14 @@
 
 .imp-row {
   display: grid;
-  grid-template-columns: 16px 1fr;
+  grid-template-columns: 24px 1fr;
   align-items: center;
   gap: 8px;
   padding: 8px 0;
   border-top: 1px solid var(--outline-low);
 }
 
-.imp-row > :not(input[type="checkbox"]) {
+.imp-row > :not(.imp-check) {
   grid-column: 2;
 }
 
@@ -98,10 +110,10 @@
 
 @container dash (width >= 800px) {
   .imp-row {
-    grid-template-columns: 16px 112px minmax(0, 2fr) 112px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: 24px 112px minmax(0, 2fr) 112px minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .imp-row > :not(input[type="checkbox"]) {
+  .imp-row > :not(.imp-check) {
     grid-column: auto;
   }
 

@@ -18,8 +18,20 @@ const STORAGE_KEY = "freya.ledger.v2";
 const CATEGORY_KEY = "freya.categories.v1";
 const SIMULATION_KEY = "freya.simulation.v1";
 const MONTH_START_KEY = "freya.monthStartDay.v1";
+const INCOME_KEY = "freya.projectedIncome.v1";
+const EXTRAS_KEY = "freya.projectedExtras.v1";
+const EXPENSES_KEY = "freya.projectedExpenses.v1";
+const SAVINGS_KEY = "freya.includeSavings.v1";
+
+let calendarMonth = false;
+
+/** The simulation reads in calendar months; the real ledger keeps the payday cycle. */
+export function setCalendarMonth(on: boolean) {
+  calendarMonth = on;
+}
 
 export function monthStartDay(): number {
+  if (calendarMonth) {return 1;}
   try {
     const day = Number(localStorage.getItem(MONTH_START_KEY));
     if (!Number.isInteger(day) || day < 1 || day > 28) {return 25;}
@@ -33,6 +45,67 @@ export function setMonthStartDay(day: number) {
   const next = Math.trunc(Number(day));
   if (!Number.isInteger(next) || next < 1 || next > 28) {return;}
   localStorage.setItem(MONTH_START_KEY, String(next));
+}
+
+/** Whether free to spend counts savings wallets. Kept on this device. */
+export function includeSavings(): boolean {
+  try {
+    return localStorage.getItem(SAVINGS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setIncludeSavings(on: boolean) {
+  localStorage.setItem(SAVINGS_KEY, on ? "1" : "0");
+}
+
+/** Monthly income typed for the projection; null means use the 12-month median. */
+export function projectedIncome(): number | null {
+  try {
+    const amount = Number(localStorage.getItem(INCOME_KEY));
+    return Number.isFinite(amount) && amount > 0 ? amount : null;
+  } catch {
+    return null;
+  }
+}
+
+// shortcut: kept on this device only, move to a sheet tab if the projection must match across devices.
+export function setProjectedIncome(amount: number | null) {
+  if (amount === null) {localStorage.removeItem(INCOME_KEY);}
+  else {localStorage.setItem(INCOME_KEY, String(amount));}
+}
+
+/** Yearly income on top of salary, such as THR; `month` is 1-12. */
+export type ExtraIncome = { name: string; month: number; amount: number };
+
+export function projectedExtras(): Array<ExtraIncome> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(EXTRAS_KEY) || "[]") as Array<ExtraIncome>;
+    return saved.filter((item) => typeof item.name === "string" && item.month >= 1 && item.month <= 12 && item.amount > 0);
+  } catch {
+    return [];
+  }
+}
+
+export function setProjectedExtras(extras: Array<ExtraIncome>) {
+  localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras));
+}
+
+/** What the projection takes as monthly spending: the planner, or the average of the last 6 or 12 months. */
+export type ExpenseBasis = "planned" | "6" | "12";
+
+export function projectedExpenses(): ExpenseBasis {
+  try {
+    const saved = localStorage.getItem(EXPENSES_KEY);
+    return saved === "6" || saved === "12" ? saved : "planned";
+  } catch {
+    return "planned";
+  }
+}
+
+export function setProjectedExpenses(basis: ExpenseBasis) {
+  localStorage.setItem(EXPENSES_KEY, basis);
 }
 
 export type LedgerSnapshot = {

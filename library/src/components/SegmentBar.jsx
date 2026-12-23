@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useFirstDraw } from "../firstDraw.js";
 import { ChartTip } from "./ChartTip.jsx";
 import "./ExpenseCard.css";
 
@@ -7,7 +8,8 @@ const TIP_DELAY = 280;
 export function SegmentBar({ slices, label = "Breakdown" }) {
   const key = slices.map((slice) => `${slice.name}:${slice.amount}`).join("|");
   const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const [shown, setShown] = useState(reduce);
+  const drawing = useFirstDraw("segment-bar");
+  const [shown, setShown] = useState(false);
   const [tip, setTip] = useState(null);
   const trackRef = useRef(null);
   const tipRef = useRef(null);
@@ -16,14 +18,11 @@ export function SegmentBar({ slices, label = "Breakdown" }) {
   const pending = useRef(null);
 
   useEffect(() => {
-    if (reduce) {
-      setShown(true);
-      return undefined;
-    }
+    if (!drawing) {return undefined;}
     setShown(false);
     const frame = requestAnimationFrame(() => setShown(true));
     return () => cancelAnimationFrame(frame);
-  }, [key, reduce]);
+  }, [key, drawing]);
 
   useEffect(() => () => window.clearTimeout(wait.current), []);
 
@@ -73,7 +72,7 @@ export function SegmentBar({ slices, label = "Breakdown" }) {
   return (
     <div
       ref={trackRef}
-      className={shown ? "ex-track is-shown" : "ex-track"}
+      className={!drawing || shown ? "ex-track is-shown" : "ex-track"}
       role="img"
       aria-label={label}
       onPointerOver={over}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 — Faster pages, projection settings, and free to spend (0.1.41)
+
+- Speed up month changes, chart hover, and the transactions list, and lock page zoom on phones.
+- Add projection settings to the trend card: monthly income, yearly bonuses, and the expense basis. No pay figures are built in.
+- Rework free to spend and plans: bills and one-time plans stand apart from budgets, and savings can be counted.
+- Keep browser history in step with the view, add swipe back, and add a month picker.
+- Fill the simulation with sample data for every feature.
+- Make the iOS shortcut review list clearer and show the reply when a save fails.
+
 ## 2026-12-23 — PDF import and installments (0.1.40)
 
 - Add an import page that reads bank and wallet PDF statements, using pdfjs-dist.

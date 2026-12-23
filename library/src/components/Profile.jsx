@@ -2,6 +2,7 @@ import { useId } from "react";
 import { addOutline, arrowLeft, category, logout, reset, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
 import expenseSvg from "../assets/iconography/category/variants=expense.svg?raw";
 import googleMark from "../assets/login/google.png";
+import { startSwipeBack } from "../swipeBack.js";
 import "./Profile.css";
 
 function Icon({ svg, uid }) {
@@ -27,7 +28,7 @@ export function Profile({ user = null, onBack = () => {}, onCategory = null, onI
   const initial = (user?.name || user?.email || "?").slice(0, 1);
 
   return (
-    <main className="profile">
+    <main className="profile" onPointerDown={(event) => startSwipeBack(event, onBack)}>
       <header className="profile-bar">
         <button type="button" className="profile-back" onClick={onBack}>
           <Icon svg={arrowLeft} uid={uid} />

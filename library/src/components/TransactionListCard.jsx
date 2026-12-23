@@ -9,7 +9,7 @@ import gopayMark from "../assets/wallets/gopay.png";
 import { netting } from "../expense.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
-import { accountMarkSvg } from "./accountMark.js";
+import { accountMarkUrl } from "./accountMark.js";
 import { ProgressBar } from "./ProgressBar.jsx";
 import "./Button.css";
 import "./TransactionListCard.css";
@@ -64,6 +64,19 @@ export function categoryMark(icon, name, color, id) {
       .replaceAll("0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.24 0", shadow),
     id,
   );
+}
+
+const markUrls = new Map();
+
+/** The same mark as one image shared by every row. Inline copies cost about 9 KB of markup and two filters a row. */
+function categoryMarkUrl(icon, name, color) {
+  const key = `${icon}|${name}|${color}`;
+  let url = markUrls.get(key);
+  if (!url) {
+    url = `data:image/svg+xml,${encodeURIComponent(categoryMark(icon, name, color, "mark"))}`;
+    markUrls.set(key, url);
+  }
+  return url;
 }
 
 export function categoryPaint(name, categories, type) {
@@ -152,9 +165,8 @@ function beneficiaryLabel(value) {
 }
 
 function AccountMark({ id, icon }) {
-  const uid = useId().replaceAll(':', "");
-  const svg = accountMarkSvg(icon, id, uid);
-  if (svg) {return <span className="tx-account-mark is-sheet" dangerouslySetInnerHTML={{ __html: svg }} />;}
+  const url = accountMarkUrl(icon, id);
+  if (url) {return <span className="tx-account-mark is-sheet"><img src={url} alt="" draggable={false} /></span>;}
   const kind = WALLET_MARKS[id] ? id : "cash";
   return (
     <span className={`tx-account-mark is-${kind}`}>
@@ -185,10 +197,12 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
           {logo ? (
             <span className="tx-mark is-logo" style={{ "--tx": "var(--typography-body)" }} dangerouslySetInnerHTML={{ __html: scopeSvg(logo, iconId) }} />
           ) : (
-            <span className="tx-mark" style={{ "--tx": color }} dangerouslySetInnerHTML={{ __html: categoryMark(paint.icon, category, color, iconId) }} />
+            <span className="tx-mark" style={{ "--tx": color }}><img src={categoryMarkUrl(paint.icon, category, color)} alt="" width="24" height="24" draggable={false} /></span>
           )}
-          {logo ? (
-            <span className="tx-badge" style={{ "--tx": color }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: beneficiary ? userIcon : categoryMark(paint.icon, category, color, `${iconId}-badge`) }} />
+          {/* An allowance is a person, not a category, so its mark takes no badge. */}
+          {logo === userIcon ? null : logo ? (
+            beneficiary ? <span className="tx-badge" style={{ "--tx": color }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: userIcon }} />
+              : <span className="tx-badge" style={{ "--tx": color }} aria-hidden="true"><img src={categoryMarkUrl(paint.icon, category, color)} alt="" draggable={false} /></span>
           ) : beneficiary ? <span className="tx-person is-badge" aria-hidden="true" dangerouslySetInnerHTML={{ __html: userIcon }} /> : null}
         </span>
         <span className="tx-copy">

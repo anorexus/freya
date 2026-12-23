@@ -58,13 +58,14 @@ export function upsertBudgetMonth(rows: Array<BudgetMonthRecord>, next: BudgetMo
 
 type SpendRow = { date: Date | string; type: string; amount: number; signed?: number; category_l1: string; category_l2?: string; transaction_id?: string };
 
-/** Expense in that payday month under the budget's category, refunds netted. Transfers stay out. Never stored. */
-export function spentFor(budget: { category: string; categoryL2: string }, month: string, transactions: ReadonlyArray<SpendRow>, startDay = 25): number {
+/** Expense in that payday month under the budget's category, refunds netted. Transfers stay out, and so do `skip` receipts, which paid a bill or one-time plan. Never stored. */
+export function spentFor(budget: { category: string; categoryL2: string }, month: string, transactions: ReadonlyArray<SpendRow>, startDay = 25, skip: ReadonlySet<string> = new Set()): number {
   const [year, index] = month.split("-").map(Number);
   const { start, end } = periodForMonth(year, index - 1, startDay);
   const settled = netting(transactions);
   return transactions.reduce((sum, row, at) => {
     if (settled.type[at] !== "EXPENSE" || row.category_l1 !== budget.category) {return sum;}
+    if (row.transaction_id && skip.has(row.transaction_id)) {return sum;}
     if (budget.categoryL2 && row.category_l2 !== budget.categoryL2) {return sum;}
     const date = row.date instanceof Date ? row.date : new Date(`${row.date}T00:00:00`);
     if (Number.isNaN(date.getTime()) || utcDay(date) < utcDay(start) || utcDay(date) > utcDay(end)) {return sum;}
@@ -172,6 +173,9 @@ export function planBudgetMigration(budgetGrid: Array<string>[], monthGrid: Arra
   ];
   if (spentFor({ category: "Food", categoryL2: "" }, "2026-12", spend) !== 50 || spentFor({ category: "Food", categoryL2: "Coffee" }, "2026-12", spend) !== 40) {
     throw new Error("spent counts that month's expenses in the category");
+  }
+  if (spentFor({ category: "Food", categoryL2: "" }, "2026-12", [...spend, { ...spend[0], amount: 900, transaction_id: "fy-plan" }], 25, new Set(["fy-plan"])) !== 50) {
+    throw new Error("a receipt that paid a one-time plan stays out of the budget");
   }
   const budget = { kind: "budget", id: "bg-aaaa", amount: 0, active: false, history: rows };
   if (plansForMonth([budget], "2026-11", "2026-12")[0]?.amount !== 100 || plansForMonth([budget], "2026-12", "2026-12").length !== 0) {

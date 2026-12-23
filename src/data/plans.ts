@@ -1,6 +1,6 @@
-import { activeMonth } from "../../library/src/period.js";
+import { activeMonth, labeledPeriod, utcDay } from "../../library/src/period.js";
 import { newPlanId, parseLedgerStamp } from "../domain/money";
-import { monthKey, upsertBudgetMonth, budgetAmountFor, type BudgetMonthRecord, type BudgetRecord } from "./budgets";
+import { upsertBudgetMonth, budgetAmountFor, type BudgetMonthRecord, type BudgetRecord } from "./budgets";
 
 /** Columns a writer needs; the sheet's own order wins, missing ones are appended. */
 export const PLAN_HEADERS = ["plan_id", "name", "amount", "date", "category_l1", "category_l2", "beneficiary", "biller"] as const;
@@ -43,15 +43,13 @@ export type PlanRecord = {
   walletId?: string;
   /** Set when the plan name is a known biller. */
   biller?: string;
-  /** Beneficiary name, for plans paid from an allowance. */
+  /** Beneficiary name. On a one-time or recurring plan it is only a label: the plan draws from no allowance. */
   beneficiary?: string;
 };
 
 export type PlanDraft = {
   id?: string;
   kind: PlanKind;
-  /** One-time and recurring plans draw from a budget category or a beneficiary's allowance. */
-  owner?: "budget" | "allowance";
   amount: string;
   name: string;
   categoryL1: string;
@@ -74,16 +72,12 @@ function personIdFor(people: Array<PersonRef>, label: string): string {
   return name ? people.find((person) => person.name.trim().toLowerCase() === name)?.id ?? "" : "";
 }
 
-export function paysFromAllowance(draft: Pick<PlanDraft, "kind" | "owner">): boolean {
-  return draft.kind === "allowance" || ((draft.kind === "once" || draft.kind === "recurring") && draft.owner === "allowance");
-}
-
 export function planIssue(draft: PlanDraft): string {
   const amount = Number(draft.amount);
   if (!Number.isFinite(amount) || amount <= 0) {return "Enter an amount.";}
   if ((draft.kind === "once" || draft.kind === "recurring") && !draft.name.trim()) {return "Enter a name.";}
   if (draft.kind !== "allowance" && !draft.categoryL1) {return "Choose a category.";}
-  if (paysFromAllowance(draft) && !draft.personId) {return "Choose a beneficiary.";}
+  if (draft.kind === "allowance" && !draft.personId) {return "Choose a beneficiary.";}
   return "";
 }
 
@@ -122,7 +116,6 @@ export function draftFromPlan(plan: PlanRecord): PlanDraft {
   return {
     id: plan.id,
     kind: plan.kind,
-    owner: plan.personId ? "allowance" : "budget",
     amount: plan.amount ? String(plan.amount) : "",
     name: plan.kind === "once" || plan.kind === "recurring" ? plan.name : "",
     categoryL1: plan.category,
@@ -261,42 +254,6 @@ export function allowancesFromPeople(people: Array<{ id: string; name: string; m
   });
 }
 
-export type BudgetShift = { personId: string; beneficiary: string; category: string; categoryL2: string; delta: number };
-
-function shiftKey(plan: PlanRecord): string {
-  if (plan.kind !== "once" && plan.kind !== "recurring") {return "";}
-  if (plan.personId) {return `a\0${plan.personId}`;}
-  return plan.category ? `b\0${plan.category}\0${plan.categoryL2}` : "";
-}
-
-/**
- * How saving or deleting a one-time or recurring plan moves the budget it draws from:
- * the plan's amount is added to its category (or L2) budget, or to its beneficiary's allowance.
- * Editing shifts by the difference. shortcut: the raw amount is added whatever the plan's frequency; revisit if weekly or daily plans need monthly conversion.
- */
-export function budgetShifts(previous: PlanRecord | null | undefined, next: PlanRecord | null): Array<BudgetShift> {
-  const shifts = new Map<string, BudgetShift>();
-  const add = (plan: PlanRecord | null | undefined, sign: number) => {
-    const key = plan ? shiftKey(plan) : "";
-    if (!plan || !key) {return;}
-    const found = shifts.get(key) ?? { personId: plan.personId, beneficiary: plan.beneficiary ?? "", category: plan.category, categoryL2: plan.categoryL2, delta: 0 };
-    found.delta += sign * plan.amount;
-    shifts.set(key, found);
-  };
-  add(previous, -1);
-  add(next, 1);
-  return [...shifts.values()].filter((shift) => shift.delta !== 0);
-}
-
-{
-  const base = { id: "x", kind: "once", name: "Lunch", amount: 100, category: "Food", categoryL2: "", personId: "", frequency: "", every: "", date: "", paidMonth: "", transactionId: "", rowNumber: 0 } as PlanRecord;
-  const moved = budgetShifts(base, { ...base, amount: 150 });
-  const swapped = budgetShifts(base, { ...base, category: "Bills", amount: 100 });
-  if (moved.length !== 1 || moved[0].delta !== 50 || swapped.length !== 2 || budgetShifts(base, null)[0].delta !== -100) {
-    throw new Error("budget shifts follow the difference between the old and new plan");
-  }
-}
-
 /** Values keyed by sheet header, so writers follow whatever column order the sheet has. */
 export function planValues(plan: PlanRecord): Record<string, string> {
   const recurring = plan.kind === "recurring";
@@ -314,14 +271,13 @@ export function planValues(plan: PlanRecord): Record<string, string> {
   };
 }
 
-if (planValues({ ...recordFromDraft({ kind: "once", owner: "allowance", amount: "5", name: "Lunch", categoryL1: "", categoryL2: "", personId: "p1", frequency: "daily", weekday: "Thursday", date: "2026-11-26" }, [{ id: "p1", name: "Ayu" }]) }).beneficiary !== "Ayu") {
-  throw new Error("an allowance-owned plan writes the beneficiary column");
+if (planValues({ ...recordFromDraft({ kind: "once", amount: "5", name: "Lunch", categoryL1: "", categoryL2: "", personId: "p1", frequency: "daily", weekday: "Thursday", date: "2026-11-26" }, [{ id: "p1", name: "Ayu" }]) }).beneficiary !== "Ayu") {
+  throw new Error("a plan for a person writes the beneficiary column");
 }
 
 export function recordFromDraft(draft: PlanDraft, people: Array<{ id: string; name: string }> = []): PlanRecord {
   const person = people.find((item) => item.id === draft.personId);
   const kind = draft.kind;
-  const fromAllowance = paysFromAllowance(draft);
   const name = kind === "budget" ? (draft.categoryL2 || draft.categoryL1) : kind === "allowance" ? (person?.name || "Allowance") : draft.name.trim();
   return {
     id: draft.id || `${kind}-${Date.now()}`,
@@ -330,8 +286,8 @@ export function recordFromDraft(draft: PlanDraft, people: Array<{ id: string; na
     amount: Number(draft.amount) || 0,
     category: kind === "allowance" ? "" : draft.categoryL1,
     categoryL2: kind === "allowance" ? "" : draft.categoryL2,
-    personId: fromAllowance ? draft.personId : "",
-    beneficiary: fromAllowance ? person?.name ?? "" : "",
+    personId: kind === "budget" ? "" : draft.personId,
+    beneficiary: kind === "budget" ? "" : person?.name ?? "",
     frequency: kind === "once" ? "" : draft.frequency,
     every: kind === "once" ? "" : everyFromDraft(draft),
     date: draft.date,
@@ -344,9 +300,9 @@ export function recordFromDraft(draft: PlanDraft, people: Array<{ id: string; na
   };
 }
 
-const allowanceOnce = recordFromDraft({ kind: "once", owner: "allowance", amount: "1", name: "Lunch", categoryL1: "Food", categoryL2: "", personId: "p1", frequency: "daily", weekday: "Thursday", date: "2026-11-26" }, [{ id: "p1", name: "Ayu" }]);
-if (allowanceOnce.category !== "Food" || budgetShifts(null, allowanceOnce).some((shift) => !shift.personId) || allowanceOnce.beneficiary !== "Ayu" || allowanceOnce.personId !== "p1" || personIdFor([{ id: "p1", name: "Ayu" }], "ayu") !== "p1") {
-  throw new Error("an allowance-owned plan moves only the allowance; its category is reference");
+const gift = recordFromDraft({ kind: "recurring", amount: "1", name: "Lunch", categoryL1: "Food", categoryL2: "", personId: "p1", frequency: "daily", weekday: "Thursday", date: "2026-11-26" }, [{ id: "p1", name: "Ayu" }]);
+if (gift.category !== "Food" || gift.beneficiary !== "Ayu" || gift.personId !== "p1" || personIdFor([{ id: "p1", name: "Ayu" }], "ayu") !== "p1") {
+  throw new Error("a plan keeps both its category and its beneficiary");
 }
 if (recordFromDraft({ kind: "allowance", amount: "50000", name: "", categoryL1: "Bills & Utilities", categoryL2: "", personId: "", frequency: "monthly", weekday: "Thursday", date: "2026-11-26" }).category !== "") {
   throw new Error("allowance plans keep no category");
@@ -391,41 +347,6 @@ export function budgetFrom(plan: PlanRecord, month: string, amount: number): Pla
   // A record with one amount for every month keeps it for the months before this one.
   const history = plan.history ?? [{ budgetId: plan.id, month: "2000-01", amount: plan.amount, note: "" }];
   return { ...plan, amount, history: upsertBudgetMonth(history, { budgetId: plan.id, month, amount, note: "" }) };
-}
-
-/** Applies budget shifts to the simulation's plan list, creating the budget or allowance row when it is missing. */
-export function shiftedPlans(plans: Array<PlanRecord>, shifts: Array<BudgetShift>): Array<PlanRecord> {
-  const next = [...plans];
-  for (const shift of shifts) {
-    const allowance = Boolean(shift.personId);
-    const index = next.findIndex((plan) => allowance
-      ? plan.kind === "allowance" && plan.personId === shift.personId
-      : plan.kind === "budget" && plan.active !== false && plan.category === shift.category && plan.categoryL2 === shift.categoryL2);
-    if (index >= 0) {
-      const month = monthKey(new Date());
-      const found = next[index];
-      const amount = found.history ? budgetAmountFor(found.history, found.id, month) ?? 0 : found.amount;
-      const moved = Math.max(0, amount + shift.delta);
-      next[index] = allowance ? { ...found, amount: moved } : budgetFrom(found, month, moved);
-    } else if (shift.delta > 0) {
-      next.push({
-        id: allowance ? `allowance-${shift.personId}` : shift.categoryL2 ? `budget-${shift.category}-${shift.categoryL2}` : `budget-${shift.category}`,
-        kind: allowance ? "allowance" : "budget",
-        name: allowance ? shift.beneficiary : shift.categoryL2 || shift.category,
-        amount: shift.delta,
-        category: allowance ? "" : shift.category,
-        categoryL2: allowance ? "" : shift.categoryL2,
-        personId: shift.personId,
-        frequency: "monthly",
-        every: "",
-        date: dateFromEvery("monthly", ""),
-        paidMonth: "",
-        transactionId: "",
-        rowNumber: 0,
-      });
-    }
-  }
-  return next;
 }
 
 function iso(date: Date): string {
@@ -473,6 +394,44 @@ export function isPlanSettled(plan: PlanRecord, date: Date, startDay = 25): bool
   return status === "paid" || status === "skipped";
 }
 
+const ANNUAL_DAY = /^(\d{2})-(\d{2})$/;
+
+/** First yearly due date on or after `from`. Null when the plan has no usable month and day. */
+function annualDue(plan: PlanRecord, from: Date): Date | null {
+  const match = ANNUAL_DAY.exec(plan.every);
+  if (!match) {return null;}
+  const at = (year: number) => new Date(year, Number(match[1]) - 1, Number(match[2]));
+  const due = at(from.getFullYear());
+  return utcDay(due) < utcDay(from) ? at(from.getFullYear() + 1) : due;
+}
+
+/**
+ * What a one-time or recurring plan still takes before the next payday. A plan with no usable due date counts in full.
+ * shortcut: missed weekly and daily payments are not counted, because the planner can only mark the next one paid; revisit if it can mark older ones.
+ */
+export function dueBeforePayday(plan: PlanRecord, today: Date, startDay = 25): number {
+  const { start, end } = labeledPeriod(today, 0, startDay);
+  const owed = (due: Date) => isPlanSettled(plan, due, startDay) ? 0 : plan.amount;
+  if (plan.kind === "once") {
+    return /^\d{4}-\d{2}-\d{2}$/.test(plan.date) && utcDay(dateFromIso(plan.date)) > utcDay(end) ? 0 : owed(today);
+  }
+  if (plan.frequency === "annually") {
+    const due = annualDue(plan, start);
+    if (!due) {return owed(today);}
+    return utcDay(due) > utcDay(end) ? 0 : owed(due);
+  }
+  const weekday = WEEKDAYS.indexOf(plan.every.toLowerCase());
+  if (plan.frequency === "daily" || (plan.frequency === "weekly" && weekday >= 0)) {
+    let total = 0;
+    for (const day = new Date(today.getFullYear(), today.getMonth(), today.getDate()); utcDay(day) <= utcDay(end); day.setDate(day.getDate() + 1)) {
+      if (plan.frequency === "daily" || day.getDay() === weekday) {total += owed(day);}
+    }
+    return total;
+  }
+  // Monthly plans have one payment per payday month, whichever day it falls on.
+  return owed(today);
+}
+
 /** Due date inside a payday month, which can start in the previous calendar month. Blank when unknown. */
 function dueDateIn(plan: PlanRecord, label: string, startDay: number): string {
   const [year, month] = label.split("-").map(Number);
@@ -502,6 +461,18 @@ export function upsertPayment(list: Array<PaymentRecord>, next: PaymentRecord, o
 /** Receipts that already paid a plan; one receipt pays one plan. */
 export function linkedReceipts(plans: Array<PlanRecord>): Set<string> {
   return new Set(plans.flatMap((plan) => (plan.payments ?? []).filter((item) => item.status === "paid" && item.transactionId).map((item) => item.transactionId)));
+}
+
+/** First payday month where bills and one-time plans stand apart from budgets. Earlier months keep the figures they were read with. */
+const STANDALONE_FROM = "2027-01";
+
+/** Receipts that paid a bill or one-time plan. In `month` they count against the plan, not a budget or allowance. */
+export function planReceipts(plans: Array<PlanRecord>, month: string): Set<string> {
+  return month < STANDALONE_FROM ? new Set() : linkedReceipts(plans);
+}
+
+if (planReceipts([{ ...gift, payments: [{ planId: "", period: "2027-01", dueDate: "", expectedAmount: 1, status: "paid", transactionId: "fy-bill" }] }], "2027-01").size !== 1 || planReceipts([gift], "2026-12").size) {
+  throw new Error("a bill's receipt stands apart from budgets");
 }
 
 export function paymentsFromSheet(headers: Array<string>, rows: Array<string>[]): Array<PaymentRecord> {
@@ -601,5 +572,27 @@ export function planMigration(grids: Partial<Record<PlanTab, Array<string>[]>>, 
   const second = planMigration({ Recurring: [[...grid[0], "plan_id"], [...grid[1], first.ids[0].id]] }, [[...PAYMENT_HEADERS], PAYMENT_HEADERS.map((header) => String(paymentValues(first.payments[0])[header]))], new Set());
   if (first.payments[0].period !== "2026-12" || first.payments[0].dueDate !== "2026-11-26" || first.payments[0].transactionId !== "fy-x" || second.ids.length || second.payments.length) {
     throw new Error("migration writes each paid month once");
+  }
+}
+
+{
+  // December 2026 runs 25 Nov to 21 Dec.
+  const plan = (kind: PlanKind, frequency: string, every: string, date = "") => ({ id: "rp-aaaa", planId: "rp-aaaa", name: "Bill", kind, frequency, every, date, amount: 100 }) as PlanRecord;
+  const paid = (item: PlanRecord, period: string) => ({ ...item, payments: [{ planId: "rp-aaaa", period, dueDate: "", expectedAmount: 100, status: "paid" as const, transactionId: "" }] });
+  const yearly = plan("recurring", "annually", "11-26");
+  if (dueBeforePayday(yearly, new Date(2026, 10, 20)) !== 0 || dueBeforePayday(yearly, new Date(2026, 10, 26)) !== 100 || dueBeforePayday(paid(yearly, "2026"), new Date(2026, 10, 26)) !== 0) {
+    throw new Error("a yearly bill is held in the payday month its due date falls in");
+  }
+  const newYear = plan("recurring", "annually", "01-05");
+  if (dueBeforePayday(newYear, new Date(2026, 11, 23)) !== 100) {throw new Error("a yearly bill is found across the new year");}
+  const weekly = plan("recurring", "weekly", "thursday");
+  if (dueBeforePayday(weekly, new Date(2026, 11, 8)) !== 200 || dueBeforePayday(paid(weekly, "2026-12-10"), new Date(2026, 11, 8)) !== 100 || dueBeforePayday(weekly, new Date(2026, 11, 20)) !== 0) {
+    throw new Error("a weekly bill counts each unpaid weekday left before payday");
+  }
+  if (dueBeforePayday(plan("recurring", "daily", ""), new Date(2026, 11, 20)) !== 200) {throw new Error("a daily bill counts the days left");}
+  const laptop = plan("once", "", "", "2027-06-01");
+  const overdue = plan("once", "", "", "2026-12-01");
+  if (dueBeforePayday(laptop, new Date(2026, 11, 20)) !== 0 || dueBeforePayday(overdue, new Date(2026, 11, 20)) !== 100 || dueBeforePayday(paid(overdue, "2026-12-01"), new Date(2026, 11, 20)) !== 0 || dueBeforePayday(plan("once", "", ""), new Date(2026, 11, 20)) !== 100) {
+    throw new Error("a one-time plan is held once it is due before payday, and stays held while overdue");
   }
 }

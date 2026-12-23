@@ -1,11 +1,14 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, DropMenu, buttonIcons, useDismiss } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
+import { IncomeCard } from "./IncomeCard.jsx";
 import { Pill } from "./Pill.jsx";
+import { StepTrack } from "./StepTrack.jsx";
 import { countsTowardLiquidity, formatRupiah, formatSignedRupiah } from "../money.js";
-import { monthStartDay } from "../../../src/data/localLedger.ts";
+import { monthStartDay, projectedExpenses, projectedExtras, projectedIncome, setProjectedExpenses, setProjectedExtras, setProjectedIncome } from "../../../src/data/localLedger.ts";
 import { activeMonth, periodForMonth } from "../period.js";
-import { earliestTrendDate, expenseTrend, monthsBefore } from "../trend.js";
+import { useFirstDraw } from "../firstDraw.js";
+import { earliestTrendDate, expenseTrend, formatCompactRupiah, monthsBefore } from "../trend.js";
 import { wealthOutlook } from "../outlook.js";
 import "./SpendingCard.css";
 import "./TrendCardV4.css";
@@ -232,6 +235,84 @@ const monthAxis = axisLabels(Array.from({ length: 30 }, (_, index) => ({ label: 
 const monthGaps = monthAxis.slice(1).map((item, index) => item.index - monthAxis[index].index);
 if (monthGaps.length === 0 || monthGaps.some((gap) => gap !== monthGaps[0])) {throw new Error("month axis gaps are uneven");}
 
+const LEGEND_PAGE = 4;
+
+/** Accounts behind the net worth line. A card counts only for what it owes, as in `wealthAt`. */
+function accountLegend(wallets) {
+  const held = wallets
+    .map((wallet) => ({ ...wallet, balance: isCard(wallet) ? Math.min(wallet.balance, 0) : wallet.balance }))
+    .filter((wallet) => wallet.balance)
+    .sort((a, b) => b.balance - a.balance);
+  const assets = held.reduce((sum, wallet) => sum + Math.max(wallet.balance, 0), 0);
+  return held.map((wallet) => ({
+    name: wallet.name,
+    note: wallet.balance < 0 ? "owed" : `${((wallet.balance / assets) * 100).toFixed(1)}%`,
+    amount: wallet.balance,
+    color: wallet.color || "var(--fill-tertiary)",
+  }));
+}
+
+const legendCheck = accountLegend([{ name: "Card", type: "Credit Card", balance: 40 }, { name: "Loan", type: "Cash", balance: -10 }, { name: "Cash", type: "Cash", balance: 100 }]);
+if (legendCheck.map((item) => `${item.name} ${item.note}`).join() !== "Cash 100.0%,Loan owed") {throw new Error("legend shares are of assets, and a card limit stays out");}
+
+function outlookLegend(outlook) {
+  const extras = outlook.months.flatMap((month) => month.extras.map((item) => ({ ...item, date: month.date })));
+  return [
+    { name: "Monthly salary", amount: outlook.salary, color: "var(--fill-positive)" },
+    { name: "Monthly expenses", amount: -outlook.expenses, color: "var(--fill-negative)" },
+    ...extras.map((item) => ({
+      name: `${item.name} in ${item.date.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}`,
+      amount: item.amount,
+      color: "var(--green-20)",
+    })),
+    ...(outlook.planned ? [{ name: outlook.expenseBasis === "planned" ? "Above budget, 1 year" : "Planned, next 12 months", amount: -outlook.planned, color: "var(--fill-warning)" }] : []),
+    { name: "Monthly savings", amount: outlook.saved, color: "var(--fill-primary)" },
+  ];
+}
+
+/** The category list of SpendingCard, under the line instead of beside a pie. */
+function Legend({ items, label }) {
+  const [page, setPage] = useState(0);
+  const pages = Array.from({ length: Math.ceil(items.length / LEGEND_PAGE) }, (_, index) => items.slice(index * LEGEND_PAGE, (index + 1) * LEGEND_PAGE));
+  const safePage = Math.max(0, Math.min(page, pages.length - 1));
+  return (
+    <div className="spend-rows st4-legend" role="group" aria-label={label}>
+      <div className="spend-pages">
+        <div className="spend-page-track" style={{ width: `${pages.length * 100}%`, transform: `translateX(-${(safePage * 100) / Math.max(1, pages.length)}%)` }}>
+          {pages.map((list, pageIndex) => (
+            <div className="spend-page" key={pageIndex} aria-hidden={pageIndex === safePage ? undefined : true}>
+              {Array.from({ length: Math.ceil(list.length / 2) }, (_, row) => (
+                <div key={row}>
+                  {row > 0 ? <div className="spend-rule" /> : null}
+                  <div className="spend-pair">
+                    {list.slice(row * 2, row * 2 + 2).map((item, column) => (
+                      <div className="spend-row" key={column}>
+                        <span className="spend-dot" style={{ "--seg": item.color }} />
+                        <span className="spend-meta">
+                          <span className="spend-name">{item.name}</span>
+                          {item.note ? <><i /><span className="spend-share">{item.note}</span></> : null}
+                        </span>
+                        <span className="spend-amt">{item.amount < 0 ? "-" : ""}{formatCompactRupiah(Math.abs(item.amount))}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      {pages.length > 1 ? (
+        <div className="spend-grip">
+          <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous items" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} />
+          <StepTrack steps={pages.length} index={safePage} label="List page" onChange={setPage} />
+          <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next items" disabled={safePage === pages.length - 1} onClick={() => setPage(safePage + 1)} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function TrendCardV4({ transactions, wallets = [], today = new Date(), focus = today, kind = "expense", detail = "", netWorth, plans }) {
   const [range, setRange] = useState("1Y");
   const [customStart, setCustomStart] = useState(() => startOfDay(new Date(focus.getFullYear(), focus.getMonth(), focus.getDate() - 29)));
@@ -275,9 +356,15 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
 
   const wealth = kind === "wealth";
   const metric = wealth ? "cashflow" : "expense";
+  const drawing = useFirstDraw(`trend-${kind}`);
+  const [intro] = useState(drawing);
   const [view, setView] = useState("actual");
   const tabsRef = useRef(null);
   const [tabPill, setTabPill] = useState(null);
+  const [income, setIncome] = useState(projectedIncome);
+  const [extras, setExtras] = useState(projectedExtras);
+  const [expenseBasis, setExpenseBasis] = useState(projectedExpenses);
+  const [incomeOpen, setIncomeOpen] = useState(false);
   useLayoutEffect(() => {
     const on = tabsRef.current?.querySelector(".spend-tab.is-on");
     if (!on) {return;}
@@ -292,7 +379,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const past = wealth
     ? series.map((point) => ({ ...point, value: wealthAt(transactions, wallets, asOf(point, window_, focus)) }))
     : series.map((point) => ({ ...point, value: point.amount }));
-  const outlook = ahead ? wealthOutlook({ transactions, plans, netWorth: worth, today: focus, startDay: monthStartDay() }) : null;
+  const outlook = ahead ? wealthOutlook({ transactions, plans, netWorth: worth, income, extras, expenseBasis, today: focus, startDay: monthStartDay() }) : null;
   const points = outlook
     ? [...past, ...outlook.months.map((month) => ({ ...month, label: month.date.toLocaleDateString("en-GB", { month: "short" }), projected: true }))]
     : past;
@@ -424,10 +511,11 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
       <div className="st4-shell">
         <div className="st4-panel">
           <div className="st4-summary">
+            {outlook ? <Button variant="secondary" className="st4-edit" icon={buttonIcons.edit} aria-label="Edit projection" onClick={() => setIncomeOpen(true)}>Edit</Button> : null}
             <p>{outlook ? "Projected net worth" : wealth ? "Total wealth" : "Total spending"} · {caption}{tabbed && !outlook && detail ? ` · ${detail}` : ""}</p>
             <div className="st4-amount">
               <p className="st4-value">
-                <CopyAmount odometer={wealth} intro={wealth}>{wealth ? (useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)) : formatRupiah(latest)}</CopyAmount>
+                <CopyAmount odometer={wealth} intro={wealth && intro}>{wealth ? (useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)) : formatRupiah(latest)}</CopyAmount>
               </p>
               {percent == null ? null : (
                 <Pill key={`${rose ? "down" : "up"}-${Math.abs(percent).toFixed(2)}`} tone={rose ? "negative" : "positive"}>
@@ -456,7 +544,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                 if (!dragRef.current) {setHover(null);}
               }}
             >
-              <svg key={ahead ? "outlook" : wealth ? range : "spend"} className={wealth && plotWidth > 0 ? "st4-svg is-draw" : "st4-svg"} viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={outlook ? `Net worth, last 6 months and projected to ${byLabel}` : wealth ? "Wealth over time" : "Spending over time"}>
+              <svg key={ahead ? "outlook" : wealth ? range : "spend"} className={wealth && drawing && plotWidth > 0 ? "st4-svg is-draw" : "st4-svg"} viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={outlook ? `Net worth, last 6 months and projected to ${byLabel}` : wealth ? "Wealth over time" : "Spending over time"}>
                 <defs>
                   <pattern id={dotId} patternUnits="userSpaceOnUse" width="5" height="5">
                     <rect width="5" height="5" fill={line} opacity="0.16" />
@@ -497,7 +585,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                       <span className="st4-pop-row">
                         <span className="st4-swatch" style={{ background: line }} />
                         <span>{wealth ? "Wealth" : "Spending"}</span>
-                        <CopyAmount odometer={wealth}>{wealth ? (useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)) : formatRupiah(active.value)}</CopyAmount>
+                        <CopyAmount>{wealth ? (useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)) : formatRupiah(active.value)}</CopyAmount>
                       </span>
                       {wealth && nodeStep ? (
                         <span className={nodeStep.delta < 0 ? "st4-pop-change is-down" : "st4-pop-change"}>
@@ -510,8 +598,11 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                       {active.projected ? (
                         <>
                           <span className="st4-pop-row"><span>Salary</span><CopyAmount>{formatRupiah(active.salary)}</CopyAmount></span>
-                          <span className="st4-pop-row"><span>Spending</span><CopyAmount>{formatRupiah(active.spend)}</CopyAmount></span>
-                          {active.oneOffs.map((item, index) => (
+                          {active.extras.map((item, index) => (
+                            <span className="st4-pop-row" key={index}><span>{item.name}</span><CopyAmount>{formatRupiah(item.amount)}</CopyAmount></span>
+                          ))}
+                          <span className="st4-pop-row"><span>Expenses</span><CopyAmount>{formatRupiah(active.expenses)}</CopyAmount></span>
+                          {active.planned.map((item, index) => (
                             <span className="st4-pop-row" key={index}><span>{item.name}</span><CopyAmount>{formatRupiah(item.amount)}</CopyAmount></span>
                           ))}
                         </>
@@ -546,13 +637,12 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
             </div>
           ) : null}
           {outlook ? (
-            <dl className="st4-outlook">
-              <div><dt>Salary a month</dt><dd><CopyAmount>{formatRupiah(outlook.salary)}</CopyAmount></dd></div>
-              <div><dt>Plans and budgets</dt><dd><CopyAmount>{formatRupiah(outlook.planned)}</CopyAmount></dd></div>
-              <div><dt>Other spending</dt><dd><CopyAmount>{formatRupiah(outlook.other)}</CopyAmount></dd></div>
-              <div><dt>Saved a month</dt><dd><CopyAmount>{formatSignedRupiah(outlook.salary - outlook.planned - outlook.other)}</CopyAmount></dd></div>
-              <div className="st4-outlook-note">{outlook.history ? `Salary and other spending are medians of your last ${outlook.history} ${outlook.history === 1 ? "month" : "months"}.` : "No full month of history yet, so salary and other spending count as zero."}</div>
-            </dl>
+            <div className="st4-basis">
+              <p>
+                {income === null ? `Salary: ${outlook.incomeMonths}-month median.` : "Salary: your amount."}
+                {outlook.expenseBasis === "planned" ? " Expenses: your plans." : ` Expenses: ${outlook.expenseMonths}-month average.`}
+              </p>
+            </div>
           ) : wealth ? (
             <div className="st4-ranges" role="group" aria-label="Range" ref={rangesRef}>
               {rangePill ? <span className="st4-range-pill" style={{ width: rangePill.width, transform: `translateX(${rangePill.x}px)` }} /> : null}
@@ -563,8 +653,30 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
               ))}
             </div>
           ) : null}
+          {tabbed ? <Legend key={view} items={outlook ? outlookLegend(outlook) : accountLegend(wallets)} label={outlook ? "What the projection counts" : "Accounts"} /> : null}
         </div>
       </div>
+      {incomeOpen && outlook ? (
+        <IncomeCard
+          income={income}
+          extras={extras}
+          median={outlook.medianIncome}
+          months={outlook.incomeMonths}
+          expenseBasis={expenseBasis}
+          planned={outlook.plannedExpenses}
+          averages={outlook.averages}
+          onClose={() => setIncomeOpen(false)}
+          onSave={(amount, added, basis) => {
+            setProjectedIncome(amount);
+            setIncome(amount);
+            setProjectedExtras(added);
+            setExtras(added);
+            setProjectedExpenses(basis);
+            setExpenseBasis(basis);
+            setIncomeOpen(false);
+          }}
+        />
+      ) : null}
       {wealth || !picked ? null : (
         <footer className="st4-foot">
           {footChange == null ? <Pill>—</Pill> : (

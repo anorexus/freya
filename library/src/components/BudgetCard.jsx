@@ -123,6 +123,7 @@ export function BudgetCard({ budgetFigures, categories = [], onSeeMore, showOver
   const share = limit > 0 ? (left / limit) * 100 : 0;
   const picked = rows.find((row) => row.name === hover);
   const dialLeft = picked ? picked.left : left;
+  const leftText = left < 0 ? formatSignedRupiah(left) : formatRupiah(left);
 
   return (
     <article className={wide ? "bgt is-wide" : "bgt"}>
@@ -138,14 +139,14 @@ export function BudgetCard({ budgetFigures, categories = [], onSeeMore, showOver
             <BudgetDial share={share} tone={level(share)} rows={rows} active={picked?.name} onHover={setHover} />
             <div className="bgt-gauge-text">
               <p className="bgt-label">{picked ? picked.name : "Remaining"}</p>
-              <p className="bgt-value"><CopyAmount odometer>{dialLeft < 0 ? formatSignedRupiah(dialLeft) : formatRupiah(dialLeft)}</CopyAmount></p>
+              <p className="bgt-value"><CopyAmount odometer base={leftText}>{dialLeft < 0 ? formatSignedRupiah(dialLeft) : formatRupiah(dialLeft)}</CopyAmount></p>
               <p className="bgt-label">{(picked?.share ?? share).toFixed(1)}% of {formatRupiah(picked?.limit ?? limit)}</p>
             </div>
           </div>
         ) : null}
         <div className="bgt-amount">
           <p className="bgt-label">Remaining budget</p>
-          <p className="bgt-value"><CopyAmount odometer>{left < 0 ? formatSignedRupiah(left) : formatRupiah(left)}</CopyAmount></p>
+          <p className="bgt-value"><CopyAmount odometer>{leftText}</CopyAmount></p>
         </div>
         <div className="bgt-meta">
           <span>Remaining <b>{share.toFixed(1)}%</b></span>

@@ -8,6 +8,7 @@ import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
+import { MonthPicker } from "./MonthPicker.jsx";
 import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
 import { CashflowCard } from "./CashflowCard.jsx";
@@ -22,10 +23,6 @@ const WALLETS = [
   { id: "cash", name: "Main Cash", balance: 4_820_000 },
   { id: "gopay", name: "GoPay", balance: 1_280_000 },
 ];
-
-function formatMonth(date) {
-  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-}
 
 function formatRange(start, end) {
   const sameYear = start.getFullYear() === end.getFullYear();
@@ -106,10 +103,7 @@ export function Analytics({
             <span className="dash-prev">
               <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
             </span>
-            <div className="dash-period-copy">
-              <p className="dash-month">{formatMonth(view)}</p>
-              <p className="dash-range">{formatRange(rangeStart, rangeEnd)}</p>
-            </div>
+            <MonthPicker view={view} offset={monthOffset} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />

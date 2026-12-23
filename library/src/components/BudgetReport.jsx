@@ -1,15 +1,19 @@
 import { useId, useState } from "react";
+import { useFirstDraw } from "../firstDraw.js";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import { monthKey, plansForMonth, shiftMonth, spentFor } from "../../../src/data/budgets.ts";
+import { planReceipts } from "../../../src/data/plans.ts";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { ledger as reportIcon, scopeSvg } from "../assets/iconography/index.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { labeledPeriod, periodForMonth, useHolidayYears } from "../period.js";
 import { monthShare } from "../spendable.js";
+import { startSwipeBack } from "../swipeBack.js";
 import { stepMonth, useViewMonth } from "../viewMonth.js";
 import { BudgetCard } from "./BudgetCard.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
+import { MonthPicker } from "./MonthPicker.jsx";
 import { Column, compactCash } from "./CashflowCardV2.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
@@ -46,15 +50,9 @@ function envelope(plan, key, startDay) {
 function BudgetTrend({ name, mark, month, history, pointFor, action }) {
   const [picked, setPicked] = useState(null);
   const [page, setPage] = useState(0);
-  const [moved, setMoved] = useState(false);
+  const drawing = useFirstDraw("budget-bars");
   const current = pointFor(month);
   const points = Array.from({ length: 6 }, (_, index) => pointFor(shiftMonth(month, index - 5 - page)));
-
-  function goTo(next) {
-    if (next === page) {return;}
-    setMoved(true);
-    setPage(next);
-  }
 
   const selected = points.find((point) => point.key === picked) ?? points.at(-1);
   const max = Math.max(1, ...points.map((point) => Math.max(point.spent, point.budget)));
@@ -75,7 +73,7 @@ function BudgetTrend({ name, mark, month, history, pointFor, action }) {
               {used(current)}
             </div>
           </div>
-          <div className={`cf2-chart${moved ? "" : " is-draw"}`} role="listbox" aria-label={`${name}, 6 months`}>
+          <div className={`cf2-chart${drawing ? " is-draw" : ""}`} role="listbox" aria-label={`${name}, 6 months`}>
             {points.map((point, index) => (
               <Column
                 key={point.key}
@@ -90,9 +88,9 @@ function BudgetTrend({ name, mark, month, history, pointFor, action }) {
             ))}
           </div>
           <div className="cf2-page">
-            <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Earlier month" disabled={page >= history} onClick={() => goTo(page + 1)} />
-            <StepTrack steps={history + 1} index={history - page} label={`${name} month`} onChange={(index) => goTo(history - index)} />
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Later month" disabled={page <= 0} onClick={() => goTo(page - 1)} />
+            <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Earlier month" disabled={page >= history} onClick={() => setPage(page + 1)} />
+            <StepTrack steps={history + 1} index={history - page} label={`${name} month`} onChange={(index) => setPage(history - index)} />
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Later month" disabled={page <= 0} onClick={() => setPage(page - 1)} />
           </div>
         </div>
         <footer className="cf2-foot">
@@ -135,7 +133,7 @@ export function BudgetReport({
 
   const rows = plansForMonth(plans, month, current).filter((plan) => plan.kind === "budget").map((plan) => {
     const budget = envelope(plan, month, startDay);
-    const spent = spentFor(plan, month, transactions, startDay);
+    const spent = spentFor(plan, month, transactions, startDay, planReceipts(plans, month));
     // Months before the first recorded amount are measured against that amount.
     const first = [...(plan.history ?? [])].filter((row) => row.budgetId === plan.id).sort((a, b) => a.month.localeCompare(b.month))[0];
     const original = plans.find((item) => item.id === plan.id);
@@ -146,7 +144,7 @@ export function BudgetReport({
         key,
         month: monthDate(key).toLocaleDateString("en-GB", { month: "short" }),
         year: monthDate(key).getFullYear(),
-        spent: spentFor(plan, key, transactions, startDay),
+        spent: spentFor(plan, key, transactions, startDay, planReceipts(plans, key)),
         budget: then ? envelope(then, key, startDay) : 0,
       };
     };
@@ -163,7 +161,7 @@ export function BudgetReport({
   }
 
   return (
-    <main className="dash is-budgets">
+    <main className="dash is-budgets" onPointerDown={onBack ? (event) => startSwipeBack(event, onBack) : undefined}>
       <header className="dash-bar">
         <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
@@ -187,10 +185,7 @@ export function BudgetReport({
             <span className="dash-prev">
               <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={offset <= months.min} onClick={() => stepMonth(-1, months.min, Math.max(months.max, latest, 0))} />
             </span>
-            <div className="dash-period-copy">
-              <p className="dash-month">{monthDate(month).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
-              <p className="dash-range">{`Ends ${end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`}</p>
-            </div>
+            <MonthPicker view={monthDate(month)} offset={offset} min={months.min} max={Math.max(months.max, 0)} range={`Ends ${end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`} />
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={offset >= Math.max(months.max, 0)} onClick={() => stepMonth(1, months.min, Math.max(months.max, 0))} />
           </div>
         </div>

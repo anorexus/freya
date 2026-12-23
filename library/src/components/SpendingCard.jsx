@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { expenseBreakdown, formatShare, netting, subcategoryBreakdown, subcategoryName, transferInBreakdown } from "../expense.js";
+import { useFirstDraw } from "../firstDraw.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
 import { formatCompactRupiah } from "../trend.js";
@@ -352,19 +353,32 @@ export function annulus(ring) {
 }
 
 export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, tabs = false, limit = 6, onSelect, onOpen, selected = null, selectedSub = null, startDay = 25, transferIn = false, incomeBase = null, shareLimit = 0 }) {
-  const parentSummary = expenseBreakdown(transactions, categories, today, startDay);
-  const incomeSummary = expenseBreakdown(transactions, categories, today, startDay, "INCOME");
-  const pooledIncome = incomeBase == null ? incomeSummary.total : expenseBreakdown(incomeBase, categories, today, startDay, "INCOME").total;
-  const inbound = transferIn ? transferInBreakdown(transactions, categories, today, startDay) : { total: 0, slices: [] };
+  // Hover re-renders this card with the same props, so the totals are kept between hovers.
+  const parentSummary = useMemo(() => expenseBreakdown(transactions, categories, today, startDay), [transactions, categories, today, startDay]);
+  const incomeSummary = useMemo(() => expenseBreakdown(transactions, categories, today, startDay, "INCOME"), [transactions, categories, today, startDay]);
+  const pooledIncome = useMemo(
+    () => (incomeBase == null ? incomeSummary.total : expenseBreakdown(incomeBase, categories, today, startDay, "INCOME").total),
+    [incomeBase, incomeSummary, categories, today, startDay],
+  );
+  const inbound = useMemo(
+    () => (transferIn ? transferInBreakdown(transactions, categories, today, startDay) : { total: 0, slices: [] }),
+    [transferIn, transactions, categories, today, startDay],
+  );
   const [drill, setDrill] = useState(null);
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [view, setView] = useState("expense");
-  const drilled = drill ? subcategoryBreakdown(transactions, categories, drill, today, startDay) : null;
+  const drilled = useMemo(
+    () => (drill ? subcategoryBreakdown(transactions, categories, drill, today, startDay) : null),
+    [drill, transactions, categories, today, startDay],
+  );
   const summary = drilled && drilled.slices.length > 1 ? drilled : parentSummary;
   const tabbed = landscape || tabs;
   const showFlow = tabbed && view === "cashflow" && !drill && !incomeOpen;
   const cashflow = showFlow;
-  const flow = tabbed && view === "cashflow" && !drill ? cashflowSlices(transactions, today, startDay) : null;
+  const flow = useMemo(
+    () => (tabbed && view === "cashflow" && !drill ? cashflowSlices(transactions, today, startDay) : null),
+    [tabbed, view, drill, transactions, today, startDay],
+  );
   const cardRef = useRef(null);
   const tabsRef = useRef(null);
   const [tabPill, setTabPill] = useState(null);
@@ -475,7 +489,9 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     if (!card || card.style.height) {return;}
     cardHeight.current = card.offsetHeight;
   });
-  const gaugeRef = useRef(reduceMotion ? 1 : 0);
+  const drawing = useFirstDraw("spending-pie");
+  const [intro] = useState(drawing);
+  const gaugeRef = useRef(drawing ? 0 : 1);
   const paintGauge = useRef(() => {});
   const legend = showFlow
     ? ranked.map((slice) => ({
@@ -497,7 +513,10 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
   const shareCaption = shareOf > 0 ? `${formatShare(headlineExpense / shareOf)} ${shareLimit > 0 ? "from limit" : "from income"}` : "—";
   const showGap = landscape && !drill && !incomeOpen;
   const showExpense = cashflow && (expenseOn || expenseHover);
-  const centerAmount = formatRupiah(showExpense ? expense : showGap && !hovered ? (cashflow ? headlineIncome : headlineExpense) : (hovered ? hovered.amount : total));
+  const amountFor = (slice, onExpense) => formatRupiah(onExpense ? expense : slice ? slice.amount : showGap ? (cashflow ? headlineIncome : headlineExpense) : total);
+  const centerAmount = amountFor(hovered, showExpense);
+  // The amount with no hover on it: a tap, a month, or a filter rolls the digits, a hover does not.
+  const restingAmount = amountFor(arcs.find((slice) => slice.name === marked), cashflow && expenseOn);
   useLayoutEffect(() => {
     fitPieAmount(pieRef.current);
   }, [centerAmount, pieWidth]);
@@ -536,7 +555,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     paintGauge.current();
   });
   useEffect(() => {
-    if (reduceMotion) {
+    if (!drawing) {
       gaugeRef.current = 1;
       paintGauge.current();
       return undefined;
@@ -553,7 +572,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     paintGauge.current();
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [gaugeKey, reduceMotion]);
+  }, [gaugeKey, drawing]);
   const leadType = inboundNames.has(hovered?.name) ? "TRANSFER" : landscape && view === "cashflow" && hovered?.name !== "Expense" ? "INCOME" : "EXPENSE";
   const incomeLead = biggestExpense(
     transactions,
@@ -852,7 +871,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
             </svg>
             <p className="spend-total">
               <strong>
-                <CopyAmount odometer intro>
+                <CopyAmount odometer intro={intro} base={restingAmount}>
                   {centerAmount}
                 </CopyAmount>
               </strong>

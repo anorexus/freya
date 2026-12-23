@@ -256,14 +256,12 @@ function Radio({ state = "unselected" }) {
   );
 }
 
-function Checkbox({ checked = false }) {
+export function Checkbox({ checked = false }) {
   return (
     <span className={`at2-check${checked ? " is-on" : ""}`} aria-hidden="true">
-      {checked ? (
-        <span className="at2-check-fill">
-          <img className="at2-check-mark" src={checkMark} alt="" />
-        </span>
-      ) : null}
+      <span className="at2-check-fill">
+        <img className="at2-check-mark" src={checkMark} alt="" />
+      </span>
     </span>
   );
 }

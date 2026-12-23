@@ -379,7 +379,7 @@ export function DesignSystem({ onMenu = () => {} }) {
             <div className="docs-cards">
               <LiquidityCard wallets={WALLETS} />
               <LiquidityCardV2 wallets={WALLETS} transactions={sampleTransactions()} />
-              <SafeToSpendCard cash={{ income: 45_000_000, spendable: 18_500_000, spent: 6_000_000, categoryOpen: 9_000_000, allowanceOpen: 0, recurringUnpaid: 8_000_000, plansUnpaid: 3_500_000 }} />
+              <SafeToSpendCard wallets={WALLETS} cash={{ reserved: 20_500_000, categoryRemaining: 9_000_000, allowanceRemaining: 0, recurringUnpaid: 8_000_000, plansUnpaid: 3_500_000 }} />
               <CashflowCard transactions={sampleTransactions()} />
               <FinancialHealthCard wallets={WALLETS} transactions={sampleTransactions()} />
               <ExpenseCard transactions={sampleTransactions()} categories={CATEGORIES} />

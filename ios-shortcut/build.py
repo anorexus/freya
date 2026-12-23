@@ -38,8 +38,8 @@ def get(source, key):
     return add("getvalueforkey", WFInput=attach(source), WFGetDictionaryValueType="Value", WFDictionaryKey=key if isinstance(key, str) else text(key))
 
 
-def choose(source, *prompt):
-    return add("choosefromlist", WFInput=attach(source), WFChooseFromListActionPrompt=text(*prompt))
+def choose(source, prompt):
+    return add("choosefromlist", WFInput=attach(source), WFChooseFromListActionPrompt=prompt)
 
 
 def set_var(name, source):
@@ -63,7 +63,28 @@ def branch(group, mode, source=None, condition=None, value=None):
     add("conditional", **params)
 
 
-IS, BEGINS_WITH, HAS_VALUE = 4, 8, 100
+IS, BEGINS_WITH, CONTAINS, HAS_VALUE = 4, 8, 99, 100
+CONFIRM = "✅ Confirm"
+
+def when(source, condition, value):
+    """If only offers a text comparison for input it knows is text, so the source goes through a Text action."""
+    group = str(uuid.uuid4()).upper()
+    branch(group, 0, add("gettext", WFTextActionText=text(source)), condition, value)
+    return group
+
+
+def dictionary(reply):
+    return add("detect.dictionary", WFInput=attach(reply))
+
+
+def show_failure(reply, prefix):
+    """The webhook's own message, or the raw reply when Google answered with something else, such as a sign-in page."""
+    group = when(reply, CONTAINS, '"message"')
+    add("showresult", Text=text(prefix, get(dictionary(reply), "message")))
+    branch(group, 1)
+    add("showresult", Text=text(prefix, "unexpected reply. ", reply))
+    branch(group, 2)
+
 
 url = add("gettext", WFTextActionText="")
 secret = add("gettext", WFTextActionText="")
@@ -79,15 +100,14 @@ branch(group, 2)
 
 ocr = add("extracttextfromimage", WFImage=attach(var("Image")))
 now = {"Type": "CurrentDate", "Aggrandizements": [{"Type": "WFDateFormatVariableAggrandizement", "WFDateFormatStyle": "Custom", "WFDateFormat": "yyyy-MM-dd HH:mm"}]}
-parsed = add("detect.dictionary", WFInput=attach(post(secret=secret, action="parse", ocr_text=ocr, fallback_date=now)))
-
-# Only an error has a message.
-message = get(parsed, "message")
-group = str(uuid.uuid4()).upper()
-branch(group, 0, message, HAS_VALUE)
-add("showresult", Text=text("Freya: ", message))
+# Replies are read as text first: an unreadable one would otherwise become an empty dictionary and blank lines.
+reply = add("gettext", WFTextActionText=text(post(secret=secret, action="parse", ocr_text=ocr, fallback_date=now)))
+group = when(reply, CONTAINS, "parsed_json")
+branch(group, 1)
+show_failure(reply, "Freya: ")
 add("exit")
 branch(group, 2)
+parsed = dictionary(reply)
 
 parsed_json = get(parsed, "parsed_json")
 for variable, key in {
@@ -98,25 +118,26 @@ for variable, key in {
 set_var("Beneficiary", add("gettext", WFTextActionText="None"))
 
 
-def when(source, condition, value):
-    """If only offers a text comparison for input it knows is text, so the source goes through a Text action."""
-    group = str(uuid.uuid4()).upper()
-    branch(group, 0, add("gettext", WFTextActionText=text(source)), condition, value)
-    return group
+def label(name):
+    return f"✏️ {name}: "
 
 
 def lines(*names):
     parts = []
     for item in names:
-        parts += [f"{item}: ", var(item), "\n"]
-    return add("gettext", WFTextActionText=text(*parts, "Save"))
+        parts += [label(item), var(item), "\n"]
+    return add("gettext", WFTextActionText=text(*parts, CONFIRM))
 
 
 def ask(variable, prompt):
     set_var(variable, add("ask", WFAskActionPrompt=prompt, WFInputType="Text", WFAskActionDefaultAnswer=text(var(variable))))
 
 
-# The review screen comes back after every edit, until it saves or the user cancels.
+def on_tap(name):
+    return when(picked, BEGINS_WITH, label(name).strip())
+
+
+# The review list comes back after every edit, until it saves or the user cancels.
 loop = str(uuid.uuid4()).upper()
 add("repeat.count", GroupingIdentifier=loop, WFControlFlowMode=0, WFRepeatCount=30)
 
@@ -125,55 +146,46 @@ set_var("Lines", lines("Amount", "Date", "Type", "From", "To"))
 branch(group, 1)
 set_var("Lines", lines("Amount", "Date", "Type", "Name", "Category", "Wallet", "Beneficiary"))
 branch(group, 2)
-picked = choose(add("text.split", text=attach(var("Lines")), WFTextSeparator="New Lines"), "Is this right? Tap a line to change it, or Save at the bottom.")
+picked = choose(add("text.split", text=attach(var("Lines")), WFTextSeparator="New Lines"), "Is this right?")
 
-group = when(picked, IS, "Save")
-saved = add("detect.dictionary", WFInput=attach(post(
+group = when(picked, IS, CONFIRM)
+reply = add("gettext", WFTextActionText=text(post(
     secret=secret, parsed_json=parsed_json, amount=var("Amount"), date=var("Date"), type=var("Type"),
     item_name=var("Name"), category=var("Category"), wallet_id=var("Wallet"), beneficiary=var("Beneficiary"),
     origin_wallet=var("From"), destination_wallet=var("To"),
 )))
-# The webhook returns a summary when it saved, otherwise a message. After a message the review comes back.
-summary = get(saved, "summary")
-done = str(uuid.uuid4()).upper()
-branch(done, 0, summary, HAS_VALUE)
-add("showresult", Text=text("Saved: ", summary))
+# Only a saved entry has a summary. After anything else the list comes back.
+saved = when(reply, CONTAINS, '"summary"')
+add("showresult", Text=text("Saved: ", get(dictionary(reply), "summary")))
 add("exit")
-branch(done, 2)
-add("showresult", Text=text("Not saved: ", get(saved, "message")))
+branch(saved, 2)
+show_failure(reply, "Not saved: ")
 branch(group, 2)
 
-group = when(picked, BEGINS_WITH, "Amount:")
-ask("Amount", "Amount?")
-branch(group, 2)
-
-group = when(picked, BEGINS_WITH, "Date:")
-ask("Date", "Date and time? Write it as 2026-12-31 18:30")
-branch(group, 2)
-
-group = when(picked, BEGINS_WITH, "Type:")
-set_var("Type", choose(get(parsed, "type_options"), "Type?"))
-# Income and expense have different categories, so a new type needs a new one.
-income_or_expense = when(var("Type"), IS, "TRANSFER")
-branch(income_or_expense, 1)
-set_var("Category", choose(get(get(parsed, "category_options_by_type"), var("Type")), "Category?"))
-branch(income_or_expense, 2)
-branch(group, 2)
-
-group = when(picked, BEGINS_WITH, "Name:")
-ask("Name", "Name?")
-branch(group, 2)
-
-group = when(picked, BEGINS_WITH, "Category:")
-set_var("Category", choose(get(get(parsed, "category_options_by_type"), var("Type")), "Category?"))
-branch(group, 2)
-
-for label, options in {"Wallet": "wallet_options", "From": "origin_options", "To": "destination_options"}.items():
-    group = when(picked, BEGINS_WITH, f"{label}:")
-    set_var(label, choose(get(parsed, options), f"{label}?"))
+for name, prompt in {"Amount": "Amount?", "Date": "Date and time? Write it as 2026-12-31 18:30", "Name": "Name?"}.items():
+    group = on_tap(name)
+    ask(name, prompt)
     branch(group, 2)
 
-group = when(picked, BEGINS_WITH, "Beneficiary:")
+group = on_tap("Type")
+set_var("Type", choose(get(parsed, "type_options"), "Type?"))
+# Income and expense have different categories, so a new type needs a new one.
+transfer = when(var("Type"), IS, "TRANSFER")
+branch(transfer, 1)
+set_var("Category", choose(get(get(parsed, "category_options_by_type"), var("Type")), "Category?"))
+branch(transfer, 2)
+branch(group, 2)
+
+group = on_tap("Category")
+set_var("Category", choose(get(get(parsed, "category_options_by_type"), var("Type")), "Category?"))
+branch(group, 2)
+
+for name, options in {"Wallet": "wallet_options", "From": "origin_options", "To": "destination_options"}.items():
+    group = on_tap(name)
+    set_var(name, choose(get(parsed, options), f"{name}?"))
+    branch(group, 2)
+
+group = on_tap("Beneficiary")
 people = add("gettext", WFTextActionText=text("None\n", get(parsed, "beneficiary_options")))
 set_var("Beneficiary", choose(add("text.split", text=attach(people), WFTextSeparator="New Lines"), "Beneficiary?"))
 branch(group, 2)

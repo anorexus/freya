@@ -1,0 +1,70 @@
+.at2.is-install .at2-shell > .income-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.at2.is-install .income-scroll > .at2-types,
+.at2.is-install .income-scroll > .at2-well {
+  flex: none;
+}
+
+.income-label {
+  margin: 0;
+  padding: 0 12px;
+  color: var(--typography-tertiary);
+  font-family: var(--type-body-m-family);
+  font-size: var(--type-body-m-size);
+  font-weight: var(--type-body-m-weight);
+  line-height: var(--type-body-m-line);
+}
+
+.income-basis {
+  margin: 0;
+}
+
+.income-extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+}
+
+.income-month {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.income-month span {
+  width: 40px;
+  color: var(--typography-title);
+  text-align: center;
+  font-family: var(--type-body-m-family);
+  font-size: var(--type-body-m-size);
+  font-weight: var(--type-body-m-weight);
+  line-height: var(--type-body-m-line);
+}
+
+.income-add {
+  padding: 8px 12px 12px;
+}
+
+@media (width < 1024px) {
+  .income-extra {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .income-month {
+    padding-left: 12px;
+  }
+
+  .income-remove {
+    justify-self: end;
+  }
+}

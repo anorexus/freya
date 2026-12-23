@@ -143,11 +143,18 @@ export function labeledPeriod(now, monthOffset = 0, startDay = PERIOD_START_DAY)
   return { start, end, asOf: monthOffset === 0 ? now : end };
 }
 
+// Callers ask this for every row with the same `today`, so the last month's bounds are kept.
+let monthBounds = {};
+
 export function inLabeledMonth(date, today, startDay = PERIOD_START_DAY) {
-  const label = activeMonth(today, startDay);
-  const { start, end } = periodForMonth(label.getFullYear(), label.getMonth(), startDay);
+  const asOf = utcDay(today);
+  if (monthBounds.asOf !== asOf || monthBounds.startDay !== startDay || monthBounds.holidays !== EXTRA_HOLIDAYS.size) {
+    const label = activeMonth(today, startDay);
+    const { start, end } = periodForMonth(label.getFullYear(), label.getMonth(), startDay);
+    monthBounds = { asOf, startDay, holidays: EXTRA_HOLIDAYS.size, start: utcDay(start), end: Math.min(asOf, utcDay(end)) };
+  }
   const day = utcDay(date);
-  return day >= utcDay(start) && day <= Math.min(utcDay(today), utcDay(end));
+  return day >= monthBounds.start && day <= monthBounds.end;
 }
 
 /**
@@ -197,6 +204,11 @@ if (dec21.getFullYear() !== 2026 || dec21.getMonth() !== 11 || dec22.getFullYear
 const augustPayday = paydayDate(2026, 7);
 if (augustPayday.getMonth() !== 7 || augustPayday.getDate() !== 24) {
   throw new Error("Maulid on Tuesday 25 Aug 2026 pays Monday 24 Aug");
+}
+
+const boundsDay = new Date(2026, 11, 1);
+if (!inLabeledMonth(boundsDay, new Date(2026, 11, 21)) || inLabeledMonth(boundsDay, new Date(2026, 11, 22)) || inLabeledMonth(new Date(2026, 10, 25), new Date(2026, 11, 21), 1) || !inLabeledMonth(boundsDay, new Date(2026, 11, 21))) {
+  throw new Error("kept month bounds follow the day and the start day");
 }
 
 const march = periodForMonth(2026, 2, 1);
