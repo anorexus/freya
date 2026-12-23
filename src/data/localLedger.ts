@@ -11,7 +11,8 @@ import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, validateSheet } from
 import type { SchemaCheck } from '../domain/contract';
 import { buildSeed } from "../domain/seed";
 import { newTransactionId, storedAmount, todayISO } from "../domain/money";
-import { parseLedger, withRowNumbers } from "../domain/parse";
+import { placeRows } from "../domain/placeRows";
+import { parseAmount, parseLedger, withRowNumbers } from "../domain/parse";
 import type { NewTransaction, ParsedRow, RowIssue, StoredRow } from "../domain/types";
 
 const STORAGE_KEY = "freya.ledger.v2";
@@ -56,26 +57,18 @@ export function dropTransaction(current: Array<StoredRow>, transactionId: string
   return current.filter((row) => row.transaction_id !== transactionId);
 }
 
-/** Replaces one line. Other lines that share the transaction id stay. */
-export function replaceTransactionRow(current: Array<StoredRow>, transactionId: string, index: number, next: StoredRow): Array<StoredRow> {
-  const row = current[index];
-  if (!row || row.transaction_id !== transactionId) {throw new Error("This transaction isn't in your ledger anymore. Sync and try again.");}
-  const copy = current.slice();
-  copy[index] = next;
-  return copy;
-}
-
-const kept = replaceTransactionRow(
-  [
-    { transaction_id: "same", date: "", type: "EXPENSE", amount: "-50", category_l1: "Food", category_l2: "", item_name: "", notes: "", wallet_id: "", beneficiary: "" },
-    { transaction_id: "same", date: "", type: "INCOME", amount: "60", category_l1: "Refund", category_l2: "", item_name: "", notes: "", wallet_id: "", beneficiary: "" },
-  ],
-  "same",
-  1,
-  { transaction_id: "same", date: "", type: "INCOME", amount: "70", category_l1: "Refund", category_l2: "", item_name: "", notes: "", wallet_id: "", beneficiary: "" },
-);
-if (kept.length !== 2 || kept[0].amount !== "-50" || kept[1].amount !== "70" || kept[1].transaction_id !== "same") {
-  throw new Error("edit keeps the other line");
+/** Rewrites an edited transaction in place, and adds or drops lines only where the edit needs it. */
+export function replaceTransaction(current: Array<StoredRow>, transactionId: string, next: Array<StoredRow>, rowNumber?: number): Array<StoredRow> {
+  const place = placeRows(
+    current.map((row, index) => ({ rowNumber: index + 2, transactionId: row.transaction_id, type: row.type.trim(), amount: parseAmount(row.amount) })),
+    transactionId,
+    next.map((row) => ({ type: row.type, amount: Number(row.amount) })),
+    rowNumber,
+  );
+  const rows = current.slice();
+  for (const { rowNumber: at, index } of place.updates) {rows[at - 2] = next[index];}
+  const removed = new Set(place.removed);
+  return [...rows.filter((_, index) => !removed.has(index + 2)), ...place.added.map((index) => next[index])];
 }
 
 export function appendTransaction(current: Array<StoredRow>, input: NewTransaction, transactionId: string = newTransactionId(input.date)): Array<StoredRow> {
@@ -96,8 +89,8 @@ export function appendTransaction(current: Array<StoredRow>, input: NewTransacti
   ];
 }
 
-export function saveTransaction(current: Array<StoredRow>, input: NewTransaction): Array<StoredRow> {
-  const next = appendTransaction(current, input);
+export function saveTransaction(current: Array<StoredRow>, input: NewTransaction, transactionId?: string): Array<StoredRow> {
+  const next = appendTransaction(current, input, transactionId);
   writeStored(next, false);
   return next;
 }

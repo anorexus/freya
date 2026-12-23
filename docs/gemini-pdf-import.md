@@ -19,6 +19,7 @@ Read before writing:
 
 - Ignore opening and closing balances, summary totals, and page footers.
 - One receipt shares one `transaction_id`, one `date`, and one notes string. Split line items across rows when the PDF lists them.
+- The `Transfer Out` and `Transfer In` rows of one own-account move share one `transaction_id` and one `item_name`, such as `Transfer: Jago to BCA`. If the other side is already in the sheet, use its id.
 - `type` is `INCOME`, `EXPENSE`, or `TRANSFER`, and the category pair must exist in `Config_Categories`.
 - `amount` is negative for `EXPENSE` and `Transfer Out`, positive for `INCOME` and `Transfer In`. No `Rp` and no thousand separators.
 - `wallet_id` is an `asset_id` from `Assets_Wallets`.

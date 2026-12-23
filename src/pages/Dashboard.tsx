@@ -45,8 +45,6 @@ export type LibraryDraft = {
   notes: string;
   account: string;
   toAccount?: string;
-  fromName?: string;
-  toName?: string;
   people: Array<string>;
   transactionId?: string;
   rowNumber?: number;
@@ -209,19 +207,20 @@ export async function saveDraft(
     await addTransaction(input);
   };
   if (draft.type === "TRANSFER") {
-    if (!draft.toAccount || draft.toAccount === draft.account) {return false;}
+    const from = draft.account;
+    const to = draft.toAccount ?? "";
+    if (from === to) {return false;}
+    // An older transfer can have only one side in the ledger. Editing it keeps it that way until the other account is picked.
+    if ((!from || !to) && !draft.transactionId) {return false;}
     const shared = { date: ledgerStamp(draft.date, draft.time), type: "TRANSFER" as const, notes: draft.notes, beneficiary: "" };
+    const side = (walletId: string, signed: number, categoryL1: string): NewTransaction => ({
+      ...shared,
+      walletId,
+      lines: [{ amount: signed, categoryL1, categoryL2: "", itemName: draft.name }],
+    });
     await save([
-      {
-        ...shared,
-        walletId: draft.account,
-        lines: [{ amount: -amount, categoryL1: "Transfer Out", categoryL2: "", itemName: `Transfer from "${draft.fromName || draft.account}"` }],
-      },
-      {
-        ...shared,
-        walletId: draft.toAccount,
-        lines: [{ amount, categoryL1: "Transfer In", categoryL2: "", itemName: `Transfer to "${draft.toName || draft.toAccount}"` }],
-      },
+      ...(from ? [side(from, -amount, "Transfer Out")] : []),
+      ...(to ? [side(to, amount, "Transfer In")] : []),
     ]);
     return true;
   }

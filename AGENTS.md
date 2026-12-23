@@ -36,7 +36,7 @@ New or changed product UI uses `library/src/components` and `library/src/tokens.
 
 ## Transaction ids
 
-`transaction_id` is the receipt key; every line of one purchase shares one id. New ids are `fy-YYYY-MM-DD-xxxx`, where `xxxx` is four characters from `23456789abcdefghjkmnpqrstuvwxyz` (no `0`, `1`, `i`, `l`, `o`), lowercase, no spaces. Keep existing ids, including `seed-…`.
+`transaction_id` is the receipt key; every line of one purchase shares one id. Both sides of an internal transfer share one id too, and the same `item_name`, such as `Transfer: Jago to BCA`. New ids are `fy-YYYY-MM-DD-xxxx`, where `xxxx` is four characters from `23456789abcdefghjkmnpqrstuvwxyz` (no `0`, `1`, `i`, `l`, `o`), lowercase, no spaces. Keep existing ids, including `seed-…`.
 
 ## Git Go
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — Transfers share one id
+
+- Save both sides of an internal transfer under one transaction id, with a name that says what moved and which way, so the details show From and To.
+- Editing a transfer fills in both accounts and changes both rows. It used to leave the old Transfer In behind and add a new one.
+- An older transfer with only one side in the ledger can be edited without inventing the other side.
+- The id and import rules now ask for one id per transfer.
+
 ## 2026-12-21 — Insights page and trend outlook (0.1.38)
 
 - Add an Insights page opened from the safe to spend card, and slide the Afford and Insights pages over the dashboard.

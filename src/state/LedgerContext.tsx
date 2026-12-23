@@ -8,12 +8,13 @@ import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
 import type { SchemaCheck } from "../domain/contract";
 import { appendTransactions, clearSheetLink, createFreyaSheet, deletePlan as deleteSheetPlan, deleteSheetRows, ledgerFileOpen, listFreyaLedgers, readFreyaSheet, readSheetLink, stampFreyaLedger, transactionRows, updateSheetRows, writePayment, writePlan, writeSheetLink } from '../data/googleSheet';
-import { newPlanId } from '../domain/money';
+import { newPlanId, newTransactionId } from '../domain/money';
+import { placeRows } from '../domain/placeRows';
 import { monthKey, newBudgetId } from '../data/budgets';
 import { monthStartDay } from '../data/localLedger';
 import { budgetFrom, budgetShifts, shiftedPlans, upsertPayment, type PaymentRecord, type PlanRecord } from '../data/plans';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
-import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransactionRow, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
+import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransaction, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
 import type { LedgerSnapshot } from '../data/localLedger';
 import { SIMULATION_REVISION, SIMULATION_ROWS, readSimulationPlans, resetSimulationPlans, simulationSnapshot, writeSimulationPlans } from "../data/simulationLedger";
 
@@ -324,8 +325,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       },
       addTransaction: async (input: NewTransaction | Array<NewTransaction>) => {
         const inputs = Array.isArray(input) ? input : [input];
+        // Both sides of a transfer arrive together and share one id.
+        const transactionId = newTransactionId(inputs[0].date);
         if (gate === "simulation") {
-          const next = inputs.reduce((rows, item) => appendTransaction(rows, item), readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
+          const next = inputs.reduce((rows, item) => appendTransaction(rows, item, transactionId), readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
           writeSimulation(SIMULATION_REVISION, next);
           setSnapshot(simulationSnapshot(next));
           return;
@@ -339,7 +342,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           setBusy(true);
           setAuthError(null);
           try {
-            await appendTransactions(session.accessToken, sheet.id, inputs.flatMap((item) => transactionRows(item)));
+            await appendTransactions(session.accessToken, sheet.id, inputs.flatMap((item) => transactionRows(item, transactionId)));
             await pullSheet(session.accessToken, sheet);
           } catch (error: unknown) {
             const message = error instanceof Error ? error.message : "Couldn't add the transaction. Try again.";
@@ -351,7 +354,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
           return;
         }
         const stored = readStored();
-        const next = inputs.reduce((rows, item) => saveTransaction(rows, item), stored.rows);
+        const next = inputs.reduce((rows, item) => saveTransaction(rows, item, transactionId), stored.rows);
         setSnapshot(snapshotFrom(next, false));
       },
       convertTransaction: async (transactionId: string, inputs: Array<NewTransaction>) => {
@@ -432,16 +435,9 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       },
       updateTransaction: async (transactionId: string, input: NewTransaction | Array<NewTransaction>, rowNumber?: number) => {
         const inputs = Array.isArray(input) ? input : [input];
-        const oneLine = typeof rowNumber === "number" && inputs.length === 1 ? transactionRows(inputs[0], transactionId)[0] : null;
-        const editedIndex = typeof rowNumber === "number" ? rowNumber - 2 : -1;
-        const write = (rows: Array<StoredRow>) => {
-          if (oneLine) {return replaceTransactionRow(rows, transactionId, editedIndex, oneLine);}
-          const rest = dropTransaction(rows, transactionId);
-          if (inputs.length === 1) {return appendTransaction(rest, inputs[0], transactionId);}
-          return inputs.reduce((current, item) => appendTransaction(current, item), rest);
-        };
+        const rows = inputs.flatMap((item) => transactionRows(item, transactionId));
         if (gate === "simulation") {
-          const next = write(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS));
+          const next = replaceTransaction(readSimulation(SIMULATION_REVISION, SIMULATION_ROWS), transactionId, rows, rowNumber);
           writeSimulation(SIMULATION_REVISION, next);
           setSnapshot(simulationSnapshot(next));
           return;
@@ -451,47 +447,25 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             setAuthError("Your sign-in expired. Sign in again to save.");
             return;
           }
-          const rows = inputs.length === 1
-            ? transactionRows(inputs[0], transactionId)
-            : inputs.flatMap((item) => transactionRows(item));
-          const existing = snapshot.rows.filter((row) => row.transactionId === transactionId);
-          const single = oneLine ? snapshot.rows.find((row) => row.rowNumber === rowNumber) : null;
+          let moved = false;
           writeEpoch.current += 1;
           setBusy(true);
           setAuthError(null);
           try {
-            if (oneLine && typeof rowNumber === "number") {
-              if (!single || single.transactionId !== transactionId) {throw new Error("This transaction isn't in your ledger anymore. Sync and try again.");}
-              await updateSheetRows(session.accessToken, sheet.id, [{ rowNumber, row: oneLine }]);
-              const [placed] = parseLedger(withRowNumbers([oneLine], [rowNumber])).rows;
+            const place = placeRows(snapshot.rows, transactionId, rows.map((row) => ({ type: row.type, amount: Number(row.amount) })), rowNumber);
+            moved = place.added.length > 0 || place.removed.length > 0;
+            await updateSheetRows(session.accessToken, sheet.id, place.updates.map((item) => ({ rowNumber: item.rowNumber, row: rows[item.index] })));
+            await appendTransactions(session.accessToken, sheet.id, place.added.map((index) => rows[index]));
+            await deleteSheetRows(session.accessToken, sheet.id, place.removed);
+            if (!moved) {
+              const placed = new Map(parseLedger(withRowNumbers(place.updates.map((item) => rows[item.index]), place.updates.map((item) => item.rowNumber))).rows.map((row) => [row.rowNumber, row]));
               pullNotBefore.current = Date.now() + 3000;
               setSnapshot((current) => ({
                 ...current,
-                rows: placed ? current.rows.map((row) => row.rowNumber === rowNumber ? placed : row) : current.rows,
+                rows: current.rows.map((row) => placed.get(row.rowNumber) ?? row),
                 syncedAt: new Date(),
               }));
-              return;
             }
-            if (!existing.length) {throw new Error("This transaction isn't in your ledger anymore. Sync and try again.");}
-            const count = Math.min(existing.length, rows.length);
-            await updateSheetRows(
-              session.accessToken,
-              sheet.id,
-              existing.slice(0, count).map((row, index) => ({ rowNumber: row.rowNumber, row: rows[index] })),
-            );
-            if (existing.length > rows.length) {
-              await deleteSheetRows(session.accessToken, sheet.id, existing.slice(rows.length).map((row) => row.rowNumber));
-            }
-            if (rows.length > existing.length) {
-              await appendTransactions(session.accessToken, sheet.id, rows.slice(existing.length));
-            }
-            const placed = parseLedger(withRowNumbers(rows.slice(0, count), existing.slice(0, count).map((row) => row.rowNumber))).rows;
-            pullNotBefore.current = Date.now() + 3000;
-            setSnapshot((current) => ({
-              ...current,
-              rows: [...current.rows.filter((row) => row.transactionId !== transactionId), ...placed],
-              syncedAt: new Date(),
-            }));
           } catch (error: unknown) {
             setAuthError(error instanceof Error ? error.message : "Couldn't save your changes. Try again.");
             throw error;
@@ -499,10 +473,15 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
             writeEpoch.current += 1;
             setBusy(false);
           }
+          // Added or removed rows shift the row numbers, so read them back. The save itself is done:
+          // a failed read must not look like a failed save, or saving again would add the row twice.
+          if (moved) {
+            pullNotBefore.current = 0;
+            await pullSheet(session.accessToken, sheet).catch(() => setAuthError("Your changes are saved, but Freya couldn't refresh. Sync to see them."));
+          }
           return;
         }
-        const stored = readStored();
-        const next = write(stored.rows);
+        const next = replaceTransaction(readStored().rows, transactionId, rows, rowNumber);
         replaceLedger(next, false);
         setSnapshot(snapshotFrom(next, false));
       },
