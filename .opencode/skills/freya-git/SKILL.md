@@ -18,10 +18,17 @@ description: >-
 - **Go** — the sequence below, then the version step. Do not push. The Pages site stays unchanged.
 - **Go and deploy** or **go deploy** — the same sequence, then the version step, then the Pages check, then push `main` and the new tag. That starts the Pages build. The HTML cache is about 10 minutes.
 
+## Risk and cleanup check
+
+On **Go** and on **go and deploy**, after the fetch and before the branch. Report both, even when clean.
+
+1. Merge and deploy risks: conflicts or commits behind `origin/main`; unfinished work or files another session is still editing; secrets or pay figures in the changes; sheet schema changes that need a backup; new env vars or services not set up; a build that fails. If a risk is found, say so and ask before going on.
+2. Irrelevant files: docs, `.md`, and anything else the main app does not use. List each with why, and ask whether it is safe to delete. Delete only what the user says yes to. Check for references first. Do not list files kept on purpose: `AGENTS.md`, `CHANGELOG.md`, the specs it names, and project skills.
+
 ## Go sequence
 
 1. Digest: `status`, both diffs, `log -8 --oneline`, current branch. Say what changed and why. If the tree is clean, stop.
-2. `git fetch origin`. Do not rebase or reset.
+2. `git fetch origin`. Do not rebase or reset. Then run the risk and cleanup check above.
 3. Always `git checkout -b <short-name>`, even when already on `main`.
 4. Add a dated entry at the top of `CHANGELOG.md`: `## YYYY-MM-DD — Title` and short bullets. No secrets.
 5. Stage the intended files plus `CHANGELOG.md`. Leave `.env`, credential files, and `code.gs` unstaged. `code.gs` holds an API key and is gitignored. Commit with one or two sentences on why.
