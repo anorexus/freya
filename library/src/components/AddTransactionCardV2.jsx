@@ -11,10 +11,14 @@ import { categoryMark } from "./TransactionListCard.jsx";
 import { accountMarkSvg } from "./accountMark.js";
 import { DistortionWave } from "distortion-waves";
 import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
+import { add as addMark } from "../assets/iconography/index.js";
 import { transferName } from "../transfer.js";
 import { TransactionDetails } from "./TransactionDetails.jsx";
+import { CHARGE_CATEGORY, FEE_NAME, draftCharges, draftItems, draftService, draftTax, feeCategory, isPayslip, itemTotal, receiptLines, receiptProblem, receiptSum } from "../priceBreakdown.js";
 import { DatePickerCard } from "./DatePickerCard.jsx";
 import "./AddTransactionCardV2.css";
+
+const DETAIL_PAGES = ["receipt", "item", "tax", "service"];
 
 const TYPES = [
   { id: "EXPENSE", label: "Expense", icon: buttonIcons.expense },
@@ -24,7 +28,7 @@ const TYPES = [
 
 function TypeSlot({ open, children }) {
   return (
-    <div className={open ? "at2-slot is-open" : "at2-slot"} inert={open ? undefined : ""}>
+    <div className={open ? "at2-slot is-open" : "at2-slot"} inert={!open}>
       <div className="at2-slot-in">{children}</div>
     </div>
   );
@@ -313,10 +317,17 @@ if (addedCheck.name !== "GoFood" || addedCheck.beneficiary !== "Ari" || addedChe
 /** A saved transfer has two rows, like the ledger. */
 function rowsFromDraft(draft) {
   const row = rowFromDraft(draft);
+  if (draftItems(draft).length || draftCharges(draft)) {
+    return receiptLines({ ...draft, items: draftItems(draft), tax: draftTax(draft), service: draftService(draft) }).map((line, index) => ({
+      ...row, row_number: index + 1, amount: Math.abs(line.amount), signed: row.type === "INCOME" ? line.amount : undefined, name: line.name, category_l1: line.categoryL1, category_l2: line.categoryL2,
+      beneficiary: line.people.join(", "), quantity: line.quantity, unit_price: line.unitPrice, discount: line.discount,
+    }));
+  }
   if (row.type !== "TRANSFER") {return [row];}
   return [
     { ...row, signed: -row.amount, category_l1: "Transfer Out", row_number: 1 },
     { ...row, signed: row.amount, category_l1: "Transfer In", wallet_id: draft.toAccount, row_number: 2 },
+    ...(Number(draft.fee) > 0 ? [{ ...row, type: "EXPENSE", name: FEE_NAME, amount: Number(draft.fee), signed: -Number(draft.fee), category_l1: draft.feeCategory?.categoryL1 ?? "", row_number: 3 }] : []),
   ];
 }
 
@@ -334,6 +345,10 @@ function freshDraft(wallets, categories = CATEGORIES) {
     time: nowTime(),
     notes: "",
     people: [],
+    items: [],
+    tax: "",
+    service: "",
+    fee: "",
   };
 }
 
@@ -350,6 +365,9 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   categoriesRef.current = categories;
   const settled = status === "success";
   const [page, setPage] = useState("form");
+  const cardRef = useRef(null);
+  // Height of the form page, so Receipt details opens at the same size.
+  const [heldHeight, setHeldHeight] = useState(0);
   const typesRef = useRef(null);
   const [typePill, setTypePill] = useState(null);
   const [phase, setPhase] = useState(settled ? "done" : "form");
@@ -359,6 +377,9 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const saveRef = useRef(null);
   const saved = useRef(null);
   const finishTimer = useRef(0);
+  const [openItem, setOpenItem] = useState("");
+  // The item the category picker is choosing for. Empty means the whole transaction.
+  const [itemTarget, setItemTarget] = useState("");
   const [dateOpen, setDateOpen] = useState(false);
   const [dateFocus, setDateFocus] = useState(0);
   const [dateSpot, setDateSpot] = useState({ top: 0, left: 0 });
@@ -383,6 +404,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   const focusKey = useRef("");
   const dateEditRef = useRef(null);
   const pageRef = useRef("form");
+  const backRef = useRef(null);
   pageRef.current = page;
   const initialRef = useRef(initial);
   initialRef.current = initial;
@@ -410,6 +432,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     setDateOpen(false);
     setQuery("");
     setDraft(initialRef.current ?? freshDraft(walletsRef.current, categoriesRef.current));
+    setOpenItem("");
+    setItemTarget("");
     window.clearTimeout(finishTimer.current);
     setPhase("form");
     setRevealed(false);
@@ -424,6 +448,10 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       if (dateEditRef.current) {
         dateEditRef.current = null;
         setDateEdit(null);
+        return;
+      }
+      if (["item", "tax", "service"].includes(pageRef.current) || cardRef.current?.dataset.picking) {
+        backRef.current();
         return;
       }
       if (pageRef.current !== "form") {
@@ -512,12 +540,58 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     setDraft((current) => ({ ...current, ...next }));
   }
 
+  /** Changes items or tax. An amount that was blank or matched the items keeps matching them. */
+  function patchReceipt(change) {
+    setDraft((current) => {
+      const next = { ...current, items: current.items ?? [], ...change(current) };
+      const follows = !current.amount || Number(current.amount) === receiptSum(draftItems(current), draftCharges(current));
+      const sum = receiptSum(draftItems(next), draftCharges(next));
+      return follows ? { ...next, amount: sum > 0 ? String(sum) : "" } : next;
+    });
+  }
+
+  function patchItem(key, next) {
+    patchReceipt((current) => ({ items: current.items.map((item) => item.key === key ? { ...item, ...next } : item) }));
+  }
+
+  function openLine(key) {
+    setOpenItem(key);
+    movePage("item");
+  }
+
+  function addPayLine(deduction) {
+    const key = `item-${Date.now()}`;
+    patchReceipt((current) => ({ items: [...(current.items ?? []), { key, name: "", categoryL1: "", categoryL2: "", quantity: "1", unitPrice: "", discount: "", people: [], deduction }] }));
+    openLine(key);
+  }
+
+  function addItem() {
+    const key = `item-${Date.now()}`;
+    const people = draft.items?.length ? [] : beneficiaries.filter((person) => draft.people.includes(person.id)).map((person) => person.name);
+    patchReceipt((current) => ({ items: [...(current.items ?? []), { key, name: "", categoryL1: current.categoryL1, categoryL2: current.categoryL2, quantity: "1", unitPrice: "", discount: "", people }] }));
+    openLine(key);
+  }
+
+  function removeItem(key) {
+    patchReceipt((current) => ({ items: current.items.filter((item) => item.key !== key) }));
+  }
+
+  /** From an item, tax or service page. An untouched new item is dropped. */
+  function leaveLine() {
+    const item = page === "item" && draft.items?.find((entry) => entry.key === openItem);
+    if (item && !item.name && !item.unitPrice) {removeItem(item.key);}
+    movePage("receipt", "back");
+  }
+
   function chooseType(id) {
     if (id === draft.type) {return;}
     patch({
       type: id,
       categoryL1: categoryForType(categories, id),
       categoryL2: "",
+      items: [],
+      tax: "",
+      service: "",
     });
   }
 
@@ -533,9 +607,9 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     openerKey.current = nextPage;
   }
 
-  function movePage(next) {
+  function movePage(next, direction = next === "form" ? "back" : "forward") {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.documentElement.dataset.at2Dir = next === "form" ? "back" : "forward";
+    document.documentElement.dataset.at2Dir = direction;
     if (!reduce && document.startViewTransition) {
       document.startViewTransition(() => setPage(next));
       return;
@@ -548,6 +622,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     setPickIndex(0);
     if (target) {setAccountTarget(target);}
     rememberOpener(nextPage, target);
+    if (nextPage === "receipt") {setHeldHeight(cardRef.current?.offsetHeight ?? 0);}
     movePage(nextPage);
   }
 
@@ -560,8 +635,20 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   }
 
   function back() {
-    leavePicker();
+    if (itemTarget) {
+      setItemTarget("");
+      setQuery("");
+      movePage("item", "back");
+      return;
+    }
+    if (page === "item" || page === "tax" || page === "service") {
+      leaveLine();
+      return;
+    }
+    leavePicker(page === "receipt" ? "receipt" : undefined);
   }
+
+  backRef.current = back;
 
   function putDateEdit(next) {
     dateEditRef.current = next;
@@ -643,7 +730,15 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     fields.current[name]?.focus();
   }
 
+  /** Phones get the date as a card page, like category. */
+  function dateAsPage() {
+    if (!window.matchMedia("(width < 1024px)").matches && !wellRef.current?.closest(".docs-phone")) {return false;}
+    openPicker("date");
+    return true;
+  }
+
   function openDateFromField() {
+    if (dateAsPage()) {return;}
     setDateOpen(true);
     setDateFocus((current) => current + 1);
   }
@@ -679,9 +774,15 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       : page === "beneficiary"
         ? filteredPeople
         : [];
+  const picked = (itemTarget && draft.items?.find((item) => item.key === itemTarget)) || draft;
   const activePick = pickOptions[Math.min(pickIndex, Math.max(pickOptions.length - 1, 0))] ?? null;
 
   function takeCategory(choice) {
+    if (itemTarget) {
+      patchItem(itemTarget, { categoryL1: choice.l1, categoryL2: choice.l2 });
+      back();
+      return;
+    }
     patch({ categoryL1: choice.l1, categoryL2: choice.l2 });
     leavePicker("account");
   }
@@ -691,7 +792,21 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     leavePicker(accountTarget === "to" || draft.type !== "TRANSFER" ? "date" : "to");
   }
 
+  function togglePerson(person) {
+    if (itemTarget) {
+      const people = picked.people.includes(person.name) ? picked.people.filter((name) => name !== person.name) : [...picked.people, person.name];
+      patchItem(itemTarget, { people });
+      return;
+    }
+    patch({ people: draft.people.includes(person.id) ? draft.people.filter((id) => id !== person.id) : [...draft.people, person.id] });
+  }
+
   function takePerson(person) {
+    if (itemTarget) {
+      if (!picked.people.includes(person.name)) {togglePerson(person);}
+      back();
+      return;
+    }
     if (!draft.people.includes(person.id)) {patch({ people: [...draft.people, person.id] });}
     leavePicker("receipt");
   }
@@ -715,16 +830,21 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
   }
 
   const titles = {
+    date: "Select date",
     form: heading,
     category: "Choose category",
     account: "Choose accounts",
     beneficiary: "Choose beneficiaries",
-    receipt: "Receipt details",
+    receipt: isPayslip(draft) ? "Payslip details" : "Receipt details",
+    item: isPayslip(draft) ? (picked && draft.items?.find((entry) => entry.key === openItem)?.deduction ? "Deduction" : "Earning") : "Item details",
+    tax: "Tax",
+    service: "Service fee",
   };
 
   function nameForTransfer() {
     const sameSides = initial?.type === "TRANSFER" && initial.account === draft.account && initial.toAccount === draft.toAccount;
-    if (sameSides && draft.name) {return draft.name;}
+    // A typed name stays; an automatic one follows the accounts.
+    if (draft.name && (sameSides || !draft.name.startsWith("Transfer: "))) {return draft.name;}
     return account && toAccount ? transferName(account, toAccount) : draft.name;
   }
 
@@ -732,8 +852,19 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     event.preventDefault();
     const picked = beneficiaries.filter((person) => draft.people.includes(person.id)).map((person) => person.name);
     const transfer = draft.type === "TRANSFER";
+    const items = draftItems(draft);
+    const charges = draftCharges(draft);
+    if ((items.length || charges) && receiptProblem(items, charges, draft.amount)) {
+      movePage("receipt");
+      return;
+    }
     const payload = {
       ...draft,
+      items,
+      tax: draftTax(draft),
+      service: draftService(draft),
+      charge: CHARGE_CATEGORY,
+      feeCategory: transfer ? feeCategory(categories) : undefined,
       categoryL1: transfer ? categoryForType(categories, "TRANSFER") : draft.categoryL1,
       categoryL2: transfer ? "" : draft.categoryL2,
       name: transfer ? nameForTransfer() : draft.name,
@@ -920,7 +1051,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
       onPick: (choice) => patch({ categoryL1: choice.l1, categoryL2: choice.l2 }),
       next: "account",
       browse: "Browse categories",
-      onBrowse: () => openPicker("category"),
+      onBrowse: () => {setItemTarget(""); openPicker("category");},
       selected: (choice) => choice.l1 === draft.categoryL1 && (choice.l2 || "") === (draft.categoryL2 || ""),
       icon: (choice) => <CategorySwatch category={expenseCategories.find((item) => item.l1 === choice.l1)} />,
       mark: (active) => {
@@ -979,6 +1110,143 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     });
   }
 
+  function bigAmount(label, value, onChange, note = null) {
+    return (
+      <div className="at2-amount">
+        <span>{label}</span>
+        <label className={value ? "is-filled" : ""}>
+          <span className="at2-amount-fit">
+            <span aria-hidden="true">{formatAmount(value)}</span>
+            <input
+              inputMode="numeric"
+              aria-label={label}
+              readOnly={!onChange}
+              value={formatAmount(value)}
+              onChange={(event) => onChange?.(event.target.value.replaceAll(/\D/g, "").replace(/^0+/, ""))}
+              onKeyDown={(event) => { if (event.key === "Enter") {event.preventDefault();} }}
+            />
+          </span>
+          {value ? null : <span aria-hidden="true">0</span>}
+        </label>
+        {note}
+      </div>
+    );
+  }
+
+  function lineFooter(label, onClick) {
+    return (
+      <div className="at2-footer">
+        <Button variant="primary" className="at2-save" type="button" icon={buttonIcons.addOutline} onClick={onClick}>{label}</Button>
+      </div>
+    );
+  }
+
+  function categorySwatch(name) {
+    return <CategorySwatch category={expenseCategories.find((entry) => entry.l1 === name) ?? { l1: name }} />;
+  }
+
+  function lineRow({ key, mark, name, value, empty = false, onClick }) {
+    return (
+      <button type="button" key={key} className={`at2-line${empty ? " is-empty" : ""}`} onClick={onClick}>
+        {mark}
+        <span className="at2-line-name">{name}</span>
+        {value ? <span>{value}</span> : <Glyph svg={buttonIcons.addOutline} className="at2-chevron" />}
+      </button>
+    );
+  }
+
+  function receiptPage() {
+    const payslip = isPayslip(draft);
+    const spend = draft.type === "EXPENSE";
+    const items = draftItems(draft);
+    const charges = draftCharges(draft);
+    const detailed = items.length > 0 || charges > 0;
+    const sum = receiptSum(items, charges);
+    const problem = detailed ? receiptProblem(items, charges, draft.amount) : "";
+    const tax = CHARGE_CATEGORY.categoryL1;
+    const addSwatch = <Glyph svg={addMark} className="at2-swatch" />;
+    return (
+      <>
+        {bigAmount("Details amount", sum > 0 ? String(sum) : "", null, draft.amount ? <small role="status">Out of {formatAmount(draft.amount)}{problem ? ` · ${problem}` : ""}</small> : null)}
+        <div className="at2-list at2-lines">
+          {items.map((item, index) => lineRow({
+            key: item.key,
+            mark: categorySwatch(item.categoryL1 || draft.categoryL1),
+            name: item.name || (payslip ? (item.deduction ? "Deduction" : "Earning") : `Item ${index + 1}`),
+            value: itemTotal(item) > 0 ? `${item.deduction ? "−" : ""}${formatAmount(String(itemTotal(item)))}` : "",
+            onClick: () => openLine(item.key),
+          }))}
+          {payslip ? <>
+            {lineRow({ key: "earning", mark: addSwatch, name: "Add earning", empty: true, onClick: () => addPayLine(false) })}
+            {lineRow({ key: "deduction", mark: addSwatch, name: "Add deduction", empty: true, onClick: () => addPayLine(true) })}
+          </> : lineRow({ key: "add", mark: addSwatch, name: "Add item", empty: true, onClick: addItem })}
+          {spend ? <>
+            {lineRow({ key: "service", mark: categorySwatch(tax), name: "Service fee", value: Number(draft.service) ? formatAmount(draft.service) : "", onClick: () => movePage("service") })}
+            {lineRow({ key: "tax", mark: categorySwatch(tax), name: "Tax", value: Number(draft.tax) ? formatAmount(draft.tax) : "", onClick: () => movePage("tax") })}
+          </> : null}
+        </div>
+        {lineFooter("Add details", back)}
+      </>
+    );
+  }
+
+  function itemPage() {
+    const item = draft.items?.find((entry) => entry.key === openItem);
+    if (!item) {return null;}
+    const payslip = isPayslip(draft);
+    const pick = (target) => { setItemTarget(item.key); openPicker(target); };
+    // The composer takes one amount. A saved quantity or discount stays until that amount is retyped.
+    const priced = Number(item.quantity || 1) !== 1 || Number(item.discount);
+    const amount = priced && item.unitPrice ? String(itemTotal(item)) : item.unitPrice;
+    return (
+      <>
+        {bigAmount("Transaction amount", amount, (unitPrice) => patchItem(item.key, { unitPrice, quantity: "1", discount: "" }))}
+        <div className="at2-well">
+          <label className="at2-title-row">
+            <input aria-label={payslip ? "Line name" : "Item name"} placeholder={payslip ? "Name" : "Item name"} value={item.name} onChange={(event) => patchItem(item.key, { name: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") {event.preventDefault();} }} />
+          </label>
+          {payslip ? null : <>
+            <button type="button" className="at2-row at2-receipt-row" onClick={() => pick("category")}>
+                <span>Category</span>
+                <span className="at2-value">
+                  {categorySwatch(item.categoryL1)}
+                  {item.categoryL2 || item.categoryL1}
+                  <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
+                </span>
+              </button>
+            <button type="button" className="at2-row at2-receipt-row" onClick={() => pick("beneficiary")}>
+                <span>Beneficiary</span>
+                <span className={`at2-value${item.people.length ? "" : " is-empty"}`}>
+                  <PersonMark empty={!item.people.length} />
+                  {item.people.length > 1 ? `${item.people.length} people` : item.people[0] ?? "None"}
+                  <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
+                </span>
+              </button>
+          </>}
+          <Button variant="secondary" type="button" onClick={() => { removeItem(item.key); movePage("receipt", "back"); }}>{payslip ? "Remove line" : "Remove item"}</Button>
+        </div>
+        {lineFooter(payslip ? "Add line" : "Add item", leaveLine)}
+      </>
+    );
+  }
+
+  function chargePage(field, name) {
+    const tax = CHARGE_CATEGORY.categoryL1;
+    return (
+      <>
+        {bigAmount(name, draft[field] ?? "", (value) => patchReceipt(() => ({ [field]: value })))}
+        <div className="at2-well">
+          <div className="at2-title-row">{name}</div>
+          <div className="at2-row">
+            <span>Category</span>
+            <span className="at2-value">{categorySwatch(tax)}{tax}</span>
+          </div>
+        </div>
+        {lineFooter(field === "tax" ? "Add tax" : "Add service fee", leaveLine)}
+      </>
+    );
+  }
+
   const dateLabel = formatDateLabel(draft.date, draft.time);
   const dateValue = dateEdit ? (dateEdit.fresh ? dateLabel : dateEdit.segment === "week" ? dateEdit.week : dateEdit[dateEdit.segment]) : dateLabel;
   const weekdayHit = dateEdit?.week ? recentWeekday(dateEdit.week) : null;
@@ -1018,7 +1286,10 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   const card = (
     <form
-      className={phase === "wait" ? "at2 is-processing" : settled ? "at2 is-settled" : "at2"}
+      ref={cardRef}
+      style={DETAIL_PAGES.includes(page) && heldHeight ? { "--at2-held": `${heldHeight}px` } : undefined}
+      className={`${phase === "wait" ? "at2 is-processing" : settled ? "at2 is-settled" : "at2"}${DETAIL_PAGES.includes(page) ? " is-receipt" : ""}`}
+      data-picking={itemTarget || undefined}
       role={dialog ? "dialog" : undefined}
       aria-modal={dialog ? "true" : undefined}
       aria-labelledby={titleId}
@@ -1041,7 +1312,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         }
         if (page !== "form") {
           event.preventDefault();
-          leavePicker();
+          back();
         }
       }}
     >
@@ -1064,7 +1335,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         {page !== "form" ? <h2 id={titleId}>{titles[page]}</h2> : null}
         {page === "form" ? (
           <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" onClick={onClose} />
-        ) : page === "receipt" ? (
+        ) : DETAIL_PAGES.includes(page) || page === "date" ? (
           <span className="at2-nav-gap" />
         ) : (
           <Button
@@ -1141,7 +1412,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                     onKeyDown={(event) => {
                       if (event.key !== "Enter") {return;}
                       event.preventDefault();
-                      focusField(draft.type === "TRANSFER" ? "from" : "name");
+                      focusField("name");
                     }}
                   />
                 </span>
@@ -1150,22 +1421,20 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
             </div>
 
             <div className="at2-well" ref={wellRef}>
-              <TypeSlot open={draft.type !== "TRANSFER"}>
-                <label className="at2-title-row">
-                  <input
-                    ref={bind("name")}
-                    aria-label="Transaction name"
-                    placeholder="Transaction name"
-                    value={draft.name}
-                    onChange={(event) => patch({ name: event.target.value })}
-                    onKeyDown={(event) => {
-                      if (event.key !== "Enter") {return;}
-                      event.preventDefault();
-                      focusField("category");
-                    }}
-                  />
-                </label>
-              </TypeSlot>
+              <label className="at2-title-row">
+                <input
+                  ref={bind("name")}
+                  aria-label="Transaction name"
+                  placeholder="Transaction name"
+                  value={draft.name}
+                  onChange={(event) => patch({ name: event.target.value })}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") {return;}
+                    event.preventDefault();
+                    focusField(draft.type === "TRANSFER" ? "from" : "category");
+                  }}
+                />
+              </label>
 
               <TypeSlot open={draft.type !== "TRANSFER"}>
                 {categoryField()}
@@ -1174,6 +1443,22 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
               {accountField("from")}
               <TypeSlot open={draft.type === "TRANSFER"}>
                 {accountField("to")}
+              </TypeSlot>
+              <TypeSlot open={draft.type === "TRANSFER"}>
+                <label className="at2-row">
+                  <span>Fee (optional)</span>
+                  <span className="at2-fee">
+                    <span aria-hidden="true">Rp</span>
+                    <input
+                      inputMode="numeric"
+                      aria-label="Fee (optional)"
+                      placeholder="0"
+                      value={draft.fee ? Number(draft.fee).toLocaleString("en-US") : ""}
+                      onChange={(event) => patch({ fee: event.target.value.replaceAll(/\D/g, "") })}
+                      onKeyDown={(event) => { if (event.key === "Enter") {event.preventDefault();} }}
+                    />
+                  </span>
+                </label>
               </TypeSlot>
 
               <div className="at2-date at2-row at2-combo" ref={dateRef}>
@@ -1205,7 +1490,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                     />
                     </span>
                   </span>
-                  <button type="button" className="at2-combo-more" tabIndex={-1} aria-label="Choose date" aria-expanded={dateOpen} onMouseDown={(event) => event.preventDefault()} onClick={() => setDateOpen((current) => !current)}>
+                  <button type="button" className="at2-combo-more" tabIndex={-1} aria-label="Choose date" aria-expanded={dateOpen} onMouseDown={(event) => event.preventDefault()} onClick={() => { if (!dateAsPage()) {setDateOpen((current) => !current);} }}>
                     <Glyph svg={buttonIcons.arrowDown} className="at2-chevron" />
                   </button>
                 </label>
@@ -1276,15 +1561,25 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                 />
               </label>
 
-              <TypeSlot open={draft.type === "EXPENSE"}>
+              <TypeSlot open={draft.type === "TRANSFER" || (draft.type === "EXPENSE" && !draft.items?.length)}>
                 {beneficiaryField()}
+              </TypeSlot>
+
+              <TypeSlot open={draft.type !== "TRANSFER"}>
+                <button type="button" ref={bind("receipt")} className="at2-row at2-receipt-row" onClick={() => openPicker("receipt")}>
+                  <span>{isPayslip(draft) ? "Payslip details (optional)" : "Receipt details (optional)"}</span>
+                  <span className={`at2-value${draftItems(draft).length ? "" : " is-empty"}`}>
+                    {draftItems(draft).length ? `${draftItems(draft).length} ${isPayslip(draft) ? "line" : "item"}${draftItems(draft).length === 1 ? "" : "s"}` : "None"}
+                    <Glyph svg={buttonIcons.arrowRight} className="at2-chevron" />
+                  </span>
+                </button>
               </TypeSlot>
             </div>
 
           </>
         ) : null}
 
-        {page !== "form" && page !== "receipt" ? (
+        {page !== "form" && !DETAIL_PAGES.includes(page) && page !== "date" ? (
           <label className="at2-search">
             <Glyph svg={buttonIcons.searchBasic} />
             <input
@@ -1306,12 +1601,26 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
           </label>
         ) : null}
 
+        {page === "date" ? (
+          <DatePickerCard
+            page
+            defaultValue={dateWithTime(draft.date, draft.time)}
+            onCancel={back}
+            onApply={(date) => {
+              const hours = String(date.getHours()).padStart(2, "0");
+              const minutes = String(date.getMinutes()).padStart(2, "0");
+              patch({ date: isoFromDate(date), time: `${hours}:${minutes}` });
+              back();
+            }}
+          />
+        ) : null}
+
         {page === "category" ? (
           <div className="at2-list">
             {filteredCategories.map((item) => {
               const open = openGroups.has(item.l1);
-              const childSelected = draft.categoryL1 === item.l1 && item.l2.includes(draft.categoryL2);
-              const parentSelected = draft.categoryL1 === item.l1 && !draft.categoryL2;
+              const childSelected = picked.categoryL1 === item.l1 && item.l2.includes(picked.categoryL2);
+              const parentSelected = picked.categoryL1 === item.l1 && !picked.categoryL2;
               const parentState = parentSelected ? "selected" : childSelected ? "partial" : "unselected";
               return (
                 <div key={item.l1}>
@@ -1357,7 +1666,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
                           >
                             <CategorySwatch category={item} large ghost />
                             <span className="at2-pick-name">{child}</span>
-                            <Radio state={draft.categoryL1 === item.l1 && draft.categoryL2 === child ? "selected" : "unselected"} />
+                            <Radio state={picked.categoryL1 === item.l1 && picked.categoryL2 === child ? "selected" : "unselected"} />
                           </button>
                         ))
                     : null}
@@ -1391,20 +1700,14 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
         {page === "beneficiary" ? (
           <div className="at2-list">
             {filteredPeople.map((person) => {
-              const selected = draft.people.includes(person.id);
+              const selected = itemTarget ? picked.people.includes(person.name) : draft.people.includes(person.id);
               return (
                 <div key={person.id}>
                   <button
                     type="button"
                     className={`at2-pick${activePick?.id === person.id ? " is-active" : ""}`}
                     aria-pressed={selected}
-                    onClick={() => {
-                      patch({
-                        people: selected
-                          ? draft.people.filter((id) => id !== person.id)
-                          : [...draft.people, person.id],
-                      });
-                    }}
+                    onClick={() => togglePerson(person)}
                   >
                     <PersonMark large />
                     <span className="at2-pick-name">{person.name}</span>
@@ -1424,11 +1727,10 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
           </div>
         ) : null}
 
-        {page === "receipt" ? (
-          <div className="at2-list">
-            <p className="at2-soon">Receipt details coming soon.</p>
-          </div>
-        ) : null}
+        {page === "receipt" ? receiptPage() : null}
+        {page === "item" ? itemPage() : null}
+        {page === "tax" ? chargePage("tax", "Tax") : null}
+        {page === "service" ? chargePage("service", "Service fee") : null}
       </div>
       </DistortionWave>
     </form>

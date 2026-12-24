@@ -177,3 +177,10 @@ button.set-row {
     line-height: var(--type-body-s-line);
   }
 }
+
+/* Phones reach Categories from Profile. */
+@media (width < 1024px) {
+  .set-sheet .set-desktop {
+    display: none;
+  }
+}

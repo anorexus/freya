@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { clearSession, readSession, refreshProfile, signInWithGoogle, tokenIncludesDriveFile } from '../auth/google';
 import type { GoogleSession } from '../auth/google';
 import { parseLedger, withRowNumbers } from "../domain/parse";
+import { matchPayslips, type PayslipLine } from "../domain/payslip";
 import { buildSeed } from "../domain/seed";
 import { todayISO } from "../domain/money";
 import type { NewTransaction, RowIssue, StoredRow } from "../domain/types";
@@ -24,6 +25,8 @@ export type AppView = "dashboard" | "transactions" | "categories" | "system" | "
 export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "app";
 
 type LedgerState = LedgerSnapshot & {
+  /** Salary breakdowns by transaction id. */
+  payslips: Map<string, Array<PayslipLine>>;
   storedCount: number;
   query: string;
   view: AppView;
@@ -79,6 +82,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<SheetLink | null>(null);
   const [session, setSession] = useState<GoogleSession | null>(() => readSession());
   const [snapshot, setSnapshot] = useState<LedgerSnapshot>(() => loadSnapshot());
+  const [payslipLines, setPayslipLines] = useState<Array<Array<string>>>([]);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<AppView>(() => (isLibraryPath() ? "system" : "dashboard"));
   const [logOpen, setLogOpen] = useState(false);
@@ -105,6 +109,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     applySheetSettings(grid.settingsGrid);
     void writeSettings(accessToken, link.id).catch((error: unknown) => console.warn("Settings not saved to the ledger.", error));
     setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows, grid.dataRowNumbers, grid.planHeaders, grid.planRows, grid.recurringHeaders, grid.recurringRows, grid.paymentHeaders, grid.paymentRows, grid.budgetHeaders, grid.budgetRows, grid.budgetMonthHeaders, grid.budgetMonthRows));
+    setPayslipLines(grid.lineGrid);
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }
 
@@ -229,6 +234,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const api = useMemo<LedgerState>(() => {
     return {
       ...snapshot,
+      // Only beside a real sheet, so sample salaries never borrow its lines.
+      payslips: sheet ? matchPayslips(snapshot.rows, payslipLines) : new Map(),
       storedCount: sheet ? snapshot.rows.length + snapshot.issues.length : readStored().rows.length,
       query,
       view,

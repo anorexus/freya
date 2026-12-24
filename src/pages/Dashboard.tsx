@@ -5,6 +5,8 @@ import { issueSummary, useLedger } from "../state/LedgerContext";
 import { Dashboard as RawDashboard } from "../../library/src/components/Dashboard.jsx";
 import { slideTabs } from "../../library/src/components/Sidebar.jsx";
 import "../../library/src/tokens.css";
+import type { PayslipLine } from '../domain/payslip';
+import { FEE_NAME, draftCharges, draftItems, draftService, draftTax, receiptLines, receiptProblem } from '../../library/src/priceBreakdown.js';
 
 const LibraryDashboard = RawDashboard as (props: {
   onMenu?: () => void;
@@ -31,6 +33,7 @@ const LibraryDashboard = RawDashboard as (props: {
   onResetLedger?: (() => void) | null;
   onPlanner?: () => void;
   onSettings?: () => void;
+  onCategories?: () => void;
   onLibrary?: () => void;
   onSavePlan?: (plan: never) => Promise<void>;
   onDeletePlan?: (plan: never) => Promise<void>;
@@ -50,6 +53,12 @@ export type LibraryDraft = {
   people: Array<string>;
   transactionId?: string;
   rowNumber?: number;
+  items?: Array<{ name: string; categoryL1: string; categoryL2: string; quantity: string; unitPrice: string; discount: string; people: Array<string>; deduction?: boolean }>;
+  tax?: string;
+  service?: string;
+  charge?: { categoryL1: string; categoryL2: string } | null;
+  fee?: string;
+  feeCategory?: { categoryL1: string; categoryL2: string };
 };
 
 export type TxFilter = { category: string; person: string };
@@ -68,7 +77,7 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
   return (
     <LibraryDashboard
       onMenu={onMenu}
-      transactions={ledger.rows.map(toLibraryRow)}
+      transactions={libraryRows(ledger)}
       wallets={walletsFrom(ledger.rows, ledger.wallets, ledger.isSample)}
       syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
       onSync={ledger.sync}
@@ -91,13 +100,18 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
       onResetLedger={ledger.gate === "simulation" ? ledger.resetSimulation : null}
       onImport={() => ledger.setView("import")}
       onSettings={() => ledger.setView("settings")}
+      onCategories={() => ledger.setView("categories")}
       onLibrary={() => ledger.setView("system")}
       onPlanner={() => slideTabs("dashboard", "planner", () => ledger.setView("planner"))}
     />
   );
 }
 
-export function toLibraryRow(row: ParsedRow) {
+export function libraryRows(ledger: { rows: Array<ParsedRow>; payslips: Map<string, Array<PayslipLine>> }) {
+  return ledger.rows.map((row) => toLibraryRow(row, ledger.payslips.get(row.transactionId)));
+}
+
+export function toLibraryRow(row: ParsedRow, payslip?: Array<PayslipLine>) {
   const [year, month, day] = row.date.split("-").map(Number);
   const [hour, minute] = row.time ? row.time.split(":").map(Number) : [0, 0];
   return {
@@ -114,6 +128,10 @@ export function toLibraryRow(row: ParsedRow) {
     category_l2: row.categoryL2,
     transaction_id: row.transactionId,
     row_number: row.rowNumber,
+    quantity: row.quantity,
+    unit_price: row.unitPrice,
+    discount: row.discount,
+    payslip,
   };
 }
 
@@ -216,7 +234,7 @@ export async function saveDraft(
     if (from === to) {return false;}
     // An older transfer can have only one side in the ledger. Editing it keeps it that way until the other account is picked.
     if ((!from || !to) && !draft.transactionId) {return false;}
-    const shared = { date: ledgerStamp(draft.date, draft.time), type: "TRANSFER" as const, notes: draft.notes, beneficiary: "" };
+    const shared = { date: ledgerStamp(draft.date, draft.time), type: "TRANSFER" as const, notes: draft.notes, beneficiary: (draft.people ?? []).filter(Boolean).join(", ") };
     const side = (walletId: string, signed: number, categoryL1: string): NewTransaction => ({
       ...shared,
       walletId,
@@ -225,24 +243,27 @@ export async function saveDraft(
     await save([
       ...(from ? [side(from, -amount, "Transfer Out")] : []),
       ...(to ? [side(to, amount, "Transfer In")] : []),
+      // The bank's fee is spending, saved under the same receipt id.
+      ...(from && draft.feeCategory && Number(draft.fee) > 0
+        ? [{ ...shared, type: "EXPENSE" as const, walletId: from, lines: [{ amount: Number(draft.fee), ...draft.feeCategory, itemName: FEE_NAME }] }]
+        : []),
     ]);
     return true;
   }
   if (draft.type !== "INCOME" && draft.type !== "EXPENSE") {return false;}
+  const items = draftItems(draft);
+  const charges = draftCharges(draft);
+  const detailed = items.length > 0 || charges > 0;
+  if (detailed && receiptProblem(items, charges, amount)) {return false;}
   await save({
     date: ledgerStamp(draft.date, draft.time),
     type: draft.type,
     notes: draft.notes,
     walletId: draft.account,
     beneficiary: (draft.people ?? []).filter(Boolean).join(", "),
-    lines: [
-      {
-        amount,
-        categoryL1: draft.categoryL1,
-        categoryL2: draft.categoryL2,
-        itemName: draft.name,
-      },
-    ],
+    lines: detailed
+      ? receiptLines({ type: draft.type, items, tax: draftTax(draft), service: draftService(draft), charge: draft.charge, categoryL1: draft.categoryL1, categoryL2: draft.categoryL2 }).map(({ name, people, ...line }: { name: string; people: Array<string>; amount: number; categoryL1: string; categoryL2: string; quantity: string; unitPrice: string; discount: string }) => ({ ...line, signed: line.amount < 0, itemName: name, ...(draft.type === "EXPENSE" ? { beneficiary: people.join(", ") } : {}) }))
+      : [{ amount, categoryL1: draft.categoryL1, categoryL2: draft.categoryL2, itemName: draft.name }],
   });
   return true;
 }

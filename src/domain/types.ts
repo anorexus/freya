@@ -14,6 +14,9 @@ export type StoredRow = {
   notes: string;
   wallet_id: string;
   beneficiary: string;
+  quantity?: string;
+  unit_price?: string;
+  discount?: string;
 };
 
 export type RawRow = StoredRow & {
@@ -33,6 +36,9 @@ export type ParsedRow = {
   notes: string;
   walletId: string;
   beneficiary: string;
+  quantity?: number;
+  unitPrice?: number;
+  discount?: number;
 };
 
 export type RowIssue = {
@@ -58,6 +64,11 @@ export type NewLine = {
   itemName: string;
   /** `amount` already has the sheet's sign, so an expense can be positive (money back). */
   signed?: boolean;
+  quantity?: string;
+  unitPrice?: string;
+  discount?: string;
+  /** Overrides the receipt's beneficiary for this line. */
+  beneficiary?: string;
 };
 
 export type NewTransaction = {

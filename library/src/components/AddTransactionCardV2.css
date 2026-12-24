@@ -34,6 +34,21 @@
   color: var(--typography-title);
 }
 
+@media (width >= 1024px) {
+  .at2.is-receipt {
+    height: var(--at2-held, auto);
+    min-height: min(480px, calc(100dvh - 96px));
+  }
+
+  /* Fill the held height so Done stays at the bottom. */
+  .at2.is-receipt [data-dw-layer="content"] {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+}
+
 .at2-handle {
   display: none;
 }
@@ -1060,7 +1075,7 @@
 }
 
 .at2-well:not(.is-details) .at2-notes {
-  padding: 12px;
+  padding: 12px 12px 0;
   background: transparent;
 }
 
@@ -1296,6 +1311,10 @@ div.at2-row {
 
 .at2-value.is-empty {
   color: var(--typography-tertiary);
+}
+
+.at2-receipt-row .at2-value {
+  transition: color var(--duration) var(--ease);
 }
 
 .at2-date-pop {
@@ -2147,3 +2166,123 @@ html[data-at2-dir="back"]::view-transition-new(at2-shell) {
   border-radius: 50%;
   background: var(--typography-body);
 }
+
+.at2-receipt-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.at2-lines {
+  gap: 0;
+  padding: 8px 16px;
+}
+
+.at2-line {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--outline-low);
+  background: transparent;
+  color: var(--typography-title);
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  line-height: var(--type-body-s-medium-line);
+  text-align: left;
+  cursor: pointer;
+}
+
+.at2-line:last-child {
+  border-bottom: 0;
+}
+
+.at2-line.is-empty {
+  color: var(--typography-tertiary);
+}
+
+.at2-line-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Desktop list rows match the form rows; phones keep the smaller size. */
+@media (width >= 1024px) {
+  .at2-line {
+    font-family: var(--type-body-l-family);
+    font-size: var(--type-body-l-size);
+    font-weight: var(--type-body-l-weight);
+    line-height: var(--type-body-l-line);
+  }
+
+  .at2-lines {
+    padding: 8px 20px;
+  }
+}
+
+.at2.is-receipt .at2-amount {
+  padding: 32px 4px;
+}
+
+.at2.is-receipt .at2-amount small {
+  color: var(--typography-tertiary);
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+}
+
+.at2-fee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 50%;
+  margin: 0 12px 0 auto;
+  padding: 8px 12px;
+  border: 1px solid var(--outline-low);
+  border-radius: 8px;
+  color: var(--typography-title);
+  font-family: var(--type-body-l-family);
+  font-size: var(--type-body-l-size);
+  line-height: var(--type-body-l-line);
+  transition: border-color 0.2s ease;
+}
+
+.at2-fee:focus-within {
+  border-color: var(--outline-medium);
+}
+
+.at2-fee input {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+
+/* Phones read rows one size down. The media query matches the one the rows use. */
+@media (width < 1024px) {
+  .at2-fee {
+    font-family: var(--type-body-s-family);
+    font-size: var(--type-body-s-size);
+    line-height: var(--type-body-s-line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .at2-fee {
+    transition: none;
+  }
+}
+
+.at2-payslip { display: contents; }
+.at2-payslip > .at2-row { animation: at2-payslip-in 0.2s ease-out both; }
+@keyframes at2-payslip-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .at2-payslip > .at2-row { animation: none; } }

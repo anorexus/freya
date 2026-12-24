@@ -17,7 +17,7 @@
   top: 0;
   padding: 24px 14px;
   border-radius: 0;
-  background: var(--liq-card);
+  background: var(--background-secondary);
   box-shadow: var(--liq-shadow-low);
   overflow-x: hidden;
   overflow-y: auto;

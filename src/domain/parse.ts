@@ -39,10 +39,18 @@ export function parseLedger(rows: Array<RawRow>): { rows: Array<ParsedRow>; issu
       notes: row.notes,
       walletId: row.wallet_id,
       beneficiary: row.beneficiary,
+      quantity: optionalNumber(row.quantity),
+      unitPrice: optionalNumber(row.unit_price),
+      discount: optionalNumber(row.discount),
     });
   }
 
   return { rows: parsed, issues };
+}
+
+function optionalNumber(raw: string | undefined): number | undefined {
+  const value = parseAmount(raw ?? "");
+  return Number.isFinite(value) ? Math.abs(value) : undefined;
 }
 
 function isTxType(value: string): value is TxType {

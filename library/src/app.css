@@ -7,7 +7,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: var(--background-tertiary);
+  background: var(--background-secondary);
   color: var(--liq-text);
   user-select: none;
   -webkit-user-select: none;
@@ -28,14 +28,14 @@ textarea,
   max-width: 2560px;
   height: 100%;
   margin-inline: auto;
-  background: var(--background-tertiary);
+  background: var(--background-secondary);
 }
 
 .lib-shell:has(.dash) {
   gap: 8px;
   width: fit-content;
   max-width: 100%;
-  background: var(--background-tertiary);
+  background: var(--background-secondary);
 }
 
 @media (width > 1920px) {

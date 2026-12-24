@@ -387,6 +387,7 @@ export function PlanComposer({
   }
 
   const titles = {
+    date: "Select date",
     biller: "Choose biller",
     form: "New plan",
     category: "Choose category",
@@ -677,6 +678,7 @@ export function PlanComposer({
                         aria-label="Date"
                         aria-expanded={dateOpen}
                         onClick={() => {
+                          if (phonePicker()) {openPage("date"); return;}
                           setComboId(null);
                           setDateOpen((current) => !current);
                           setDateFocus((current) => current + 1);
@@ -690,6 +692,7 @@ export function PlanComposer({
                         tabIndex={-1}
                         aria-hidden="true"
                         onClick={() => {
+                          if (phonePicker()) {openPage("date"); return;}
                           setComboId(null);
                           setDateOpen((current) => !current);
                           setDateFocus((current) => current + 1);
@@ -731,6 +734,18 @@ export function PlanComposer({
                 onChange={(event) => setQuery(event.target.value)}
               />
             </label>
+          ) : null}
+
+          {page === "date" ? (
+            <DatePickerCard
+              page
+              defaultValue={dateFromIso(draft.date)}
+              onCancel={leavePicker}
+              onApply={(date) => {
+                patch({ date: isoFromDate(date), weekday: WEEKDAYS[date.getDay()] });
+                leavePicker();
+              }}
+            />
           ) : null}
 
           {page === "category" ? (

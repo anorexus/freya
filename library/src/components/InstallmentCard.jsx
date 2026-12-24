@@ -5,6 +5,7 @@ import { formatRupiah } from "../money.js";
 import { scopeSvg } from "../assets/iconography/index.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
+import { turnPage } from "./TransactionDetails.jsx";
 import "./AddTransactionCardV2.css";
 import "./PlanComposer.css";
 import "./InstallmentCard.css";
@@ -39,6 +40,8 @@ export function InstallmentCard({ row, lines, categories = [], plan = null, onCl
   const [fee, setFee] = useState(plan?.fee ?? "");
   const [first, setFirst] = useState(plan?.first ?? row.date);
   const [dateOpen, setDateOpen] = useState(false);
+  // Phones show the date as a card page.
+  const [datePage, setDatePage] = useState(false);
   const [dateFocus, setDateFocus] = useState(0);
   const [dateSpot, setDateSpot] = useState({ top: 0, left: 0 });
   const dateRef = useRef(null);
@@ -52,11 +55,12 @@ export function InstallmentCard({ row, lines, categories = [], plan = null, onCl
     function onKey(event) {
       if (event.key !== "Escape" || busy) {return;}
       if (dateOpen) {setDateOpen(false); return;}
+      if (datePage) {turnPage("back", () => setDatePage(false)); return;}
       onClose();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [busy, dateOpen, onClose]);
+  }, [busy, dateOpen, datePage, onClose]);
 
   useLayoutEffect(() => {
     function place() {
@@ -66,7 +70,7 @@ export function InstallmentCard({ row, lines, categories = [], plan = null, onCl
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [count]);
+  }, [count, datePage]);
 
   useLayoutEffect(() => {
     if (!dateOpen) {return undefined;}
@@ -106,7 +110,13 @@ export function InstallmentCard({ row, lines, categories = [], plan = null, onCl
   const months = installmentMonths({ date: isoOf(first), lines: source, count, ratePct, adminFee, feeL1: feeCategory(categories) });
   const monthTotal = (month) => month.lines.reduce((sum, line) => sum + line.amount, 0);
 
+  const leaveDate = () => turnPage("back", () => setDatePage(false));
+
   function toggleDate() {
+    if (window.matchMedia("(width < 1024px)").matches) {
+      turnPage("forward", () => setDatePage(true));
+      return;
+    }
     setDateOpen((current) => !current);
     setDateFocus((current) => current + 1);
   }
@@ -127,10 +137,24 @@ export function InstallmentCard({ row, lines, categories = [], plan = null, onCl
       <section className="at2 is-install" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.stopPropagation()} onPointerDown={(event) => { if (!busy) {startSheetDrag(event, () => window.setTimeout(onClose, 200));} }}>
         <header className="at2-nav">
           <div className="at2-handle" aria-hidden="true" />
-          <h2 id={titleId}>{plan ? "Edit installment" : "Convert to installment"}</h2>
-          <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" disabled={busy} onClick={onClose} />
+          {datePage ? <Button variant="secondary" iconOnly className="at2-icon at2-back" icon={buttonIcons.arrowLeft} aria-label="Back" onClick={leaveDate} /> : null}
+          <h2 id={titleId}>{datePage ? "Select date" : plan ? "Edit installment" : "Convert to installment"}</h2>
+          {datePage
+            ? <span className="at2-nav-gap" />
+            : <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" disabled={busy} onClick={onClose} />}
         </header>
-        <div className="at2-shell is-form">
+        <div className={datePage ? "at2-shell" : "at2-shell is-form"}>
+          {datePage ? (
+            <DatePickerCard
+              page
+              defaultValue={first}
+              onCancel={leaveDate}
+              onApply={(date) => {
+                setFirst(date);
+                leaveDate();
+              }}
+            />
+          ) : (<>
           <div className="at2-types" role="tablist" aria-label="Months" ref={typesRef}>
             {pill ? <span className="at2-type-pill" aria-hidden="true" style={{ width: pill.width, transform: `translateX(${pill.x}px)` }} /> : null}
             {TENORS.map((tenor) => (
@@ -214,6 +238,7 @@ export function InstallmentCard({ row, lines, categories = [], plan = null, onCl
               {plan ? (busy ? "Saving" : "Save changes") : (busy ? "Converting" : "Convert")}
             </Button>
           </div>
+          </>)}
         </div>
       </section>
     </div>,

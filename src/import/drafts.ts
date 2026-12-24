@@ -119,11 +119,11 @@ export function buildDrafts(
   });
 }
 
-export const storedRow = (draft: Draft): StoredRow => Object.fromEntries(TRANSACTION_HEADERS.map((header) => [header, draft[header]])) as StoredRow;
+export const storedRow = (draft: Draft): StoredRow => Object.fromEntries(TRANSACTION_HEADERS.map((header) => [header, draft[header] ?? ""])) as StoredRow;
 
 export function toCsv(rows: Array<StoredRow>): string {
   const cell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
-  return [TRANSACTION_HEADERS.join(","), ...rows.map((row) => TRANSACTION_HEADERS.map((header) => cell(row[header])).join(","))].join("\r\n");
+  return [TRANSACTION_HEADERS.join(","), ...rows.map((row) => TRANSACTION_HEADERS.map((header) => cell(row[header] ?? "")).join(","))].join("\r\n");
 }
 
 if (import.meta.env?.DEV) {
