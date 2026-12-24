@@ -1,0 +1,160 @@
+.bb {
+  --pc-gutter: 0px;
+  --bb-glide: 450ms cubic-bezier(0.2, 0, 0, 1);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 16px;
+}
+
+/* Room over the tallest bar for the tip, and under the floor for the two labels. */
+.bb-plot {
+  position: absolute;
+  inset: 40px 0 44px;
+}
+
+.bb-grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--outline-low);
+}
+
+.bb-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.bb-cell {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* The outline is an inset ring over the parts, so a bar with no height leaves no mark. */
+.bb-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 76%;
+  max-width: 48px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--background-secondary);
+  transition: height var(--bb-glide), background-color var(--bb-glide);
+}
+
+.bb-bar::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--outline-low-hover);
+  content: "";
+  transition: box-shadow var(--bb-glide);
+}
+
+.bb-bar.is-on {
+  background: var(--fill-quinary);
+}
+
+.bb-bar.is-on::after {
+  box-shadow: inset 0 0 0 1px var(--fill-primary);
+}
+
+.bb-spent {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+  background: var(--fill-quinary);
+  transition: height var(--bb-glide), background-color var(--bb-glide);
+}
+
+/* Taller than any bar and held to the floor, so the lines stay still while the height moves. */
+.bb-spent::before {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 480px;
+  background: repeating-linear-gradient(160deg, var(--fill-quaternary) 0 1px, transparent 1.5px 10px);
+  content: "";
+}
+
+.bb-bar.is-on .bb-spent {
+  background: var(--fill-tertiary);
+}
+
+.bb-bar.is-on .bb-spent::before {
+  background: repeating-linear-gradient(160deg, var(--fill-primary) 0 1px, transparent 1.5px 10px);
+}
+
+.bb-over {
+  flex: none;
+  background: var(--typography-fill-pill-negative);
+  transition: height var(--bb-glide), background-color var(--bb-glide);
+}
+
+.bb-bar.is-on .bb-over {
+  background: var(--fill-negative);
+}
+
+.bb-dot {
+  position: absolute;
+  bottom: var(--bb-y);
+  left: var(--bb-x);
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--fill-primary);
+  border-radius: 50%;
+  background: var(--background-primary);
+  box-shadow: 0 0 0 2px var(--background-primary);
+  pointer-events: none;
+  transform: translate(-50%, 50%);
+  transition: left var(--bb-glide), bottom var(--bb-glide);
+}
+
+/* The arrow hangs from the dot, so it stays on the bar when the tip is held inside the card. */
+.bb-dot::before {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  border: 5px solid transparent;
+  border-top-color: var(--fill-primary);
+  border-bottom: 0;
+  content: "";
+  transform: translateX(-50%);
+}
+
+/* Beats the cashflow card's own tip, which hides until its column is picked. */
+.bb.bb .chart-tip {
+  bottom: calc(var(--bb-y) + 16px);
+  left: clamp(32px, var(--bb-x), 100% - 32px);
+  opacity: 1;
+  transition: left var(--bb-glide), bottom var(--bb-glide);
+}
+
+.bb.is-draw .bb-bar {
+  animation: bb-rise 600ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+.bb.is-draw :is(.bb-dot, .chart-tip) {
+  animation: pc-in 400ms var(--ease) 800ms backwards;
+}
+
+@keyframes bb-rise {
+  from { height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb.is-draw :is(.bb-bar, .bb-dot, .chart-tip) { animation: none; }
+
+  .bb :is(.bb-bar, .bb-spent, .bb-over, .bb-dot),
+  .bb-bar::after,
+  .bb.bb .chart-tip { transition: none; }
+}
