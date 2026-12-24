@@ -114,16 +114,3 @@
 .mpc-legend span.is-short:first-child {
   color: var(--typography-negative);
 }
-
-/* Desktop has this entry in the top bar. */
-@media (width >= 1024px) {
-  .mpc-actions .mpc-report {
-    display: none;
-  }
-}
-
-.fy-btn.mpc-report {
-  height: 48px;
-  padding-right: 12px;
-  padding-left: 12px;
-}

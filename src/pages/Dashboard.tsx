@@ -63,7 +63,7 @@ export type LibraryDraft = {
 
 export type TxFilter = { category: string; person: string };
 
-export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => void; onSeeMore?: () => void }) {
+export function Dashboard({ onMenu = () => {}, onSeeMore, onShowAll }: { onMenu?: () => void; onSeeMore?: () => void; onShowAll?: (filter: TxFilter) => void }) {
   const ledger = useLedger();
   const summary = issueSummary(ledger.issues);
   const notice = ledger.authError
@@ -84,6 +84,7 @@ export function Dashboard({ onMenu = () => {}, onSeeMore }: { onMenu?: () => voi
       syncDisabled={ledger.busy}
       notice={notice}
       onSeeMore={onSeeMore ?? (() => ledger.setView("transactions"))}
+      onShowAll={onShowAll}
       onSave={(draft: LibraryDraft) => saveDraft(ledger.addTransaction, draft, ledger.updateTransaction)}
       onDelete={ledger.deleteTransaction}
       onInstallment={(row: LibraryRow, months: Array<InstallmentMonth>, ids: Array<string> | undefined, purchase: Array<LibraryRow>) => ledger.convertTransaction(ids ?? [], [...(ids ? [] : [planCredit(row, purchase)]), ...installmentInputs(row, months)])}

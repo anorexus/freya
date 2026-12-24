@@ -640,8 +640,8 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
           {outlook ? (
             <div className="st4-basis">
               <p>
-                Projection uses {income === null ? "your typical salary and " : "the salary you set and your "}
-                {outlook.expenseBasis === "planned" ? "planned expenses." : `${outlook.expenseMonths}-month average expenses.`}
+                Projection uses {income === null ? "your typical salary and " : "the salary you set and "}
+                {typeof outlook.expenseBasis === "number" ? "the expenses you set." : outlook.expenseBasis === "planned" ? "your planned expenses." : `your ${outlook.expenseMonths}-month average expenses.`}
               </p>
             </div>
           ) : wealth ? (
@@ -667,14 +667,12 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
           planned={outlook.plannedExpenses}
           averages={outlook.averages}
           onClose={() => setIncomeOpen(false)}
-          onSave={(amount, added, basis) => {
+          onExtras={(next) => { setProjectedExtras(next); setExtras(next); }}
+          onSave={(amount, basis) => {
             setProjectedIncome(amount);
             setIncome(amount);
-            setProjectedExtras(added);
-            setExtras(added);
             setProjectedExpenses(basis);
             setExpenseBasis(basis);
-            setIncomeOpen(false);
           }}
         />
       ) : null}

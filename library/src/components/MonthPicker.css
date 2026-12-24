@@ -1,5 +1,7 @@
 .dash-period-copy {
   position: relative;
+  /* Sideways drags step the month; the browser keeps vertical scrolling. */
+  touch-action: pan-y;
 }
 
 .mp-trigger {

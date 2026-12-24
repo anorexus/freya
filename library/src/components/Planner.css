@@ -91,6 +91,11 @@
   .dash-title:has(.plan-back) .dash-title-icon {
     display: none;
   }
+
+  /* The back arrow replaces this on phones. */
+  .dash .br-planner {
+    display: none;
+  }
 }
 
 

@@ -1,0 +1,288 @@
+.in-card {
+  min-width: 0;
+  min-height: 0;
+}
+
+.in-card .st3-head {
+  padding-right: 12px;
+}
+
+.in-panel {
+  gap: 16px;
+  padding: 16px;
+}
+
+.in-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.in-value,
+.in-text,
+.in-note,
+.in-step {
+  margin: 0;
+}
+
+.in-value {
+  color: var(--typography-title);
+  font-family: var(--type-numeric-xl-family);
+  font-weight: var(--type-numeric-xl-weight);
+  font-size: var(--type-numeric-xl-size);
+  line-height: var(--type-numeric-xl-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.in-text,
+.in-note,
+.in-step,
+.in-rows,
+.in-choice {
+  font-family: var(--type-body-s-medium-family);
+  font-weight: var(--type-body-s-medium-weight);
+  font-size: var(--type-body-s-medium-size);
+  line-height: var(--type-body-s-medium-line);
+}
+
+.in-text,
+.in-step {
+  color: var(--typography-title);
+}
+
+.in-note {
+  color: var(--typography-body);
+}
+
+.in-scale .sts-track .progress-bar-fill,
+.in-steps .sts-track .progress-bar-fill {
+  transition: width 400ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.in-marks {
+  position: relative;
+  height: 16px;
+  margin-top: 8px;
+}
+
+.in-marks span {
+  position: absolute;
+  color: var(--typography-tertiary);
+  font-family: var(--type-numeric-xs-family);
+  font-weight: var(--type-numeric-xs-weight);
+  font-size: var(--type-numeric-xs-size);
+  line-height: var(--type-numeric-xs-line);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: color var(--liq-duration) var(--liq-ease);
+}
+
+.in-marks span:last-child {
+  transform: translateX(-100%);
+}
+
+.in-marks .is-hit {
+  color: var(--typography-title);
+}
+
+/* Cancels the panel gap while folded, like the free to spend card. */
+.in-panel > .in-fold {
+  margin-top: -16px;
+}
+
+.in-panel > .in-fold.is-open {
+  margin-top: 0;
+}
+
+.in-panel div > .in-fold {
+  margin-top: 0;
+}
+
+.in-rows,
+.in-choices,
+.in-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.in-rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--outline-low);
+  color: var(--typography-body);
+}
+
+.in-rows li:last-child {
+  border-bottom: 0;
+}
+
+.in-rows b,
+.in-choice b {
+  flex: none;
+  color: var(--typography-title);
+  font-weight: var(--type-body-s-medium-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.in-chart {
+  position: relative;
+  flex: none;
+}
+
+/* Over the bars, under the chart tip. */
+.in-goal {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--outline-high);
+  pointer-events: none;
+}
+
+.in-why {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+}
+
+.in-why .in-note {
+  margin-top: 4px;
+  text-align: center;
+}
+
+.in-swap {
+  animation: in-swap 0.3s ease-out;
+}
+
+@keyframes in-swap {
+  from {
+    opacity: 0;
+    filter: blur(var(--transition-blur-center));
+  }
+}
+
+.in-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--typography-title);
+  text-align: left;
+  cursor: pointer;
+}
+
+.in-choice:focus-visible {
+  outline: 1px solid var(--outline-high);
+  outline-offset: 2px;
+}
+
+.in-choices li + li {
+  border-top: 1px solid var(--outline-low);
+}
+
+.in-choice > span:not(.at2-check) {
+  flex: 1;
+  min-width: 0;
+}
+
+.in-choice small,
+.in-content .af-rows small {
+  display: block;
+  color: var(--typography-body);
+  font-family: var(--type-caption-l-family);
+  font-weight: var(--type-caption-l-weight);
+  font-size: var(--type-caption-l-size);
+  line-height: var(--type-caption-l-line);
+}
+
+.in-content .af-rows b {
+  text-align: right;
+}
+
+.in-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  padding-bottom: 20px;
+}
+
+.in-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.in-steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: var(--fill-quinary);
+}
+
+.in-steps .is-done:not(:last-child)::before {
+  background: var(--liq-accent);
+}
+
+.in-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--fill-quinary);
+  border-radius: 50%;
+  color: var(--typography-title);
+}
+
+.in-mark svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.is-done > .in-mark {
+  border-color: var(--liq-accent);
+  background: var(--liq-accent);
+}
+
+.is-now > .in-mark {
+  border-color: var(--liq-accent);
+}
+
+.is-now > .in-mark::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--liq-accent);
+}
+
+.in-steps li:not(.is-done, .is-now) .in-step {
+  color: var(--typography-body);
+}
+
+.in-steps .sts-track {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in-swap {
+    animation: none;
+  }
+
+  .in-marks span,
+  .in-scale .sts-track .progress-bar-fill,
+  .in-steps .sts-track .progress-bar-fill {
+    transition: none;
+  }
+}

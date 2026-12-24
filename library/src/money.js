@@ -14,6 +14,11 @@ export function isSavings(wallet) {
   return countsTowardLiquidity(wallet) && !["", "cash"].includes(walletKind(wallet));
 }
 
+/** Money that can pay for a month without income: cash, savings and deposits, or a wallet with no class. Never investments. */
+export function countsTowardRunway(wallet) {
+  return /^(cash|savings?|deposits?|deposito)?$/.test(walletKind(wallet));
+}
+
 export function availableLiquidity(wallets) {
   return wallets.reduce((sum, wallet) => (countsTowardLiquidity(wallet) ? sum + wallet.balance : sum), 0);
 }

@@ -179,23 +179,20 @@
 
 /* A subcategory budget lines up with its parent's name. */
 .bgt-rows li.is-sub {
+  position: relative;
   padding-left: 28px;
 }
 
-/* Centered under the parent's icon, level with this row's icon. */
-.is-sub .bgt-mark {
-  position: relative;
-}
-
-.is-sub .bgt-mark::before {
+/* Centered under the parent's icon, as tall as the row. */
+.bgt-rows li.is-sub::before {
   content: "";
   position: absolute;
-  top: 5px;
-  left: -23px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--fill-quaternary);
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--background-secondary);
 }
 
 .bgt-name {

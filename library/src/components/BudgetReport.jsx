@@ -5,7 +5,7 @@ import { monthKey, plansForMonth, shiftMonth, spentFor } from "../../../src/data
 import { planReceipts } from "../../../src/data/plans.ts";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
-import { ledger as reportIcon, scopeSvg } from "../assets/iconography/index.js";
+import { arrowLeft, ledger as reportIcon, scopeSvg } from "../assets/iconography/index.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { labeledPeriod, periodForMonth, useHolidayYears } from "../period.js";
 import { monthShare } from "../spendable.js";
@@ -106,7 +106,6 @@ function BudgetTrend({ name, mark, month, history, pointFor, action }) {
 }
 
 export function BudgetReport({
-  onMenu = () => {},
   onBack,
   plans = SAMPLE_BUDGETS,
   transactions: transactionsProp,
@@ -163,8 +162,12 @@ export function BudgetReport({
   return (
     <main className="dash is-budgets" onPointerDown={onBack ? (event) => startSwipeBack(event, onBack) : undefined}>
       <header className="dash-bar">
-        <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
+          {onBack ? (
+            <button type="button" className="plan-back" aria-label="Back" onClick={() => onBack()}>
+              <span dangerouslySetInnerHTML={{ __html: scopeSvg(arrowLeft, `${iconUid}-back`) }} />
+            </button>
+          ) : null}
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(reportIcon, iconUid) }} />
           Budget report
         </h1>
@@ -176,7 +179,7 @@ export function BudgetReport({
             </p>
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
-          {onBack ? <Button variant="secondary" onClick={onBack}>Planner</Button> : null}
+          {onBack ? <Button variant="secondary" className="br-planner" onClick={() => onBack()}>Planner</Button> : null}
         </div>
       </header>
       <div className="dash-content">

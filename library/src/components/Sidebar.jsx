@@ -82,10 +82,20 @@ function scrollActivePage() {
   scroller.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
 }
 
+/** A deeper page left for one above it, which slides out to the right. */
+export function isStepBack(from, to) {
+  if (to === "dashboard") {return from === "planner" || from === "budgets" || IN_PROFILE_MENU.includes(from);}
+  return from === "budgets" && to === "planner";
+}
+
 export function slideTabs(from, to, apply) {
-  // Leaving a profile page for the Dashboard is a step back, so it slides out to the right.
-  if (IN_PROFILE_MENU.includes(from) && to === "dashboard") {
+  if (isStepBack(from, to)) {
     slidePage(false, apply);
+    return;
+  }
+  // Budget report sits below Monthly planner and comes in from the right.
+  if (from === "planner" && to === "budgets") {
+    slidePage(true, apply);
     return;
   }
   const start = TAB_ORDER.indexOf(from);

@@ -12,8 +12,9 @@ import { includeSavings, monthStartDay } from "../../../src/data/localLedger.ts"
 import { sampleTransactions } from "../cashflow.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
 import { dashboardSub, goBack, keepDashboardSub, popMoves, recordPage } from "../navHistory.js";
+import { countsTowardRunway, isSavings } from "../money.js";
 import { adoptMonth, chooseMonth, stepMonth, useViewMonth } from "../viewMonth.js";
-import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
+import { AddTransactionCardV2, freshDraft } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor, turnPage } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { slidePage } from "./Sidebar.jsx";
@@ -142,6 +143,7 @@ export function Dashboard({
   syncDisabled = false,
   notice,
   onSeeMore,
+  onShowAll,
   onSave,
   onDelete,
   onInstallment,
@@ -312,7 +314,6 @@ export function Dashboard({
   const cash = plannerCash(plans, categories, beneficiaries, visible, startDay, today);
   // Free to spend and "Can I afford it?" are about now and all wallets: plans are not tied to the wallet being viewed.
   const liveToday = labeledPeriod(now, 0, startDay).asOf;
-  const liveBalances = balancesFor(transactions, null);
   // Through today, so installments billed in later months are not debt yet.
   const spendBalances = balancesFor(transactions, now);
   const liveWallets = spendBalances ? wallets.map((wallet) => ({ ...wallet, balance: spendBalances.get(wallet.id) ?? 0 })) : wallets;
@@ -322,6 +323,11 @@ export function Dashboard({
   const closed = monthOffset < 0;
   const closedBalances = closed ? balancesFor(transactions, rangeEnd) : null;
   const keepWallets = closedBalances ? wallets.map((wallet) => ({ ...wallet, balance: closedBalances.get(wallet.id) ?? 0 })) : liveWallets;
+  // The transfer goes from the fullest everyday wallet to the fullest savings one.
+  const fullest = (list) => list.reduce((best, wallet) => (!best || wallet.balance > best.balance ? wallet : best), null);
+  const spendable = liveWallets.filter(countsTowardRunway);
+  const savingFrom = fullest(spendable.filter((wallet) => !isSavings(wallet)));
+  const savingTo = fullest(spendable.filter(isSavings));
   return (
     <div className="dash-stage" data-dir={profileDir || undefined} data-sub={subDir || undefined}>
     {sub === "afford" ? (
@@ -337,11 +343,23 @@ export function Dashboard({
       />
     ) : null}
     {sub === "insights" ? (
-      // Health reads all time and every wallet, so it ignores the wallet filter.
+      // Runway is about now and every wallet, so it ignores the wallet filter.
       <InsightsPage
-        wallets={liveBalances ? wallets.map((wallet) => ({ ...wallet, balance: liveBalances.get(wallet.id) ?? 0 })) : wallets}
+        wallets={liveWallets}
         transactions={transactions}
+        plans={plans}
+        startDay={startDay}
+        today={now}
         onBack={closePage}
+        onShowCategory={onShowAll ? (category, offset) => {
+          chooseMonth(offset);
+          onShowAll({ category, person: "all" });
+        } : undefined}
+        onMoveToSavings={onSave && !addDisabled && savingFrom && savingTo ? (amount) => {
+          setEditDraft({ ...freshDraft(wallets, categories), type: "TRANSFER", amount: String(amount), account: savingFrom.id, toAccount: savingTo.id });
+          setFormKey((key) => key + 1);
+          setLogOpen(true);
+        } : undefined}
       />
     ) : null}
     <main className="dash is-dashboard" style={sub && !subDir ? { display: "none" } : undefined}>
@@ -444,7 +462,7 @@ export function Dashboard({
           />
         </section>
       </div>
-      <AddTransactionCardV2 key={formKey} open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={(draft) => onSave?.(draft)} />
+      <AddTransactionCardV2 key={formKey} open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft?.transactionId ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={(draft) => onSave?.(draft)} />
       <TransactionDetails
         row={detail}
         lines={linesFor(detail, transactions)}
