@@ -3,8 +3,8 @@
 // On phones the entries below a page are exactly its parents, so the iOS back swipe works only
 // where a Back button shows. Bottom tabs have no parent.
 
-/** Pages with a Back button on phones, and where it goes. A Dashboard sub-page goes to the Dashboard. */
-const PARENT = { planner: "dashboard", budgets: "planner", settings: "dashboard", categories: "settings" };
+/** Pages with a Back button on phones, and where it goes: "view" or "view/sub". A Dashboard sub-page goes to the Dashboard. */
+const PARENT = { planner: "dashboard", budgets: "planner", settings: "dashboard/profile", import: "dashboard/profile", system: "dashboard/profile", categories: "dashboard/profile" };
 
 let keptSub = "";
 let quiet = false;
@@ -53,7 +53,12 @@ export function keepDashboardSub(sub) {
 /** The entries a page needs, from its tab root up to itself. */
 export function pageChain(view, sub = "") {
   const pages = [[view, ""]];
-  while (PARENT[pages[0][0]]) {pages.unshift([PARENT[pages[0][0]], ""]);}
+  while (PARENT[pages[0][0]]) {
+    const [name, part = ""] = PARENT[pages[0][0]].split("/");
+    pages.unshift([name, part]);
+    // A parent that is a sub-page sits on its own view.
+    if (part) {pages.unshift([name, ""]);}
+  }
   if (sub) {pages.push([view, sub]);}
   let below = null;
   return pages.map(([name, part], depth) => {
@@ -63,9 +68,14 @@ export function pageChain(view, sub = "") {
 }
 
 /** Replaces the current entry with the first one and pushes the rest. */
-function write([first, ...rest], url) {
-  window.history.replaceState(first, "", url);
-  rest.forEach((entry) => window.history.pushState(entry, "", url));
+function write(entries, url) {
+  // Library is the one page with its own path; the entries below it must not reopen it.
+  const below = url?.replace(/\/library$/, "/");
+  entries.forEach((entry, index) => {
+    const path = index === entries.length - 1 ? url : below;
+    if (index) {window.history.pushState(entry, "", path);}
+    else {window.history.replaceState(entry, "", path);}
+  });
 }
 
 /** @param {string} view @param {{ sub?: string, url?: string, replace?: boolean }} [options] */
@@ -109,6 +119,12 @@ if (
   throw new Error("a history entry names the entry below it, and a replaced one keeps that name");
 }
 const budgets = pageChain("budgets");
+if (["settings", "import", "system", "categories"].some((view) => (
+  pageChain(view).map((entry) => `${entry.view}/${entry.sub ?? ""}`).join() !== `dashboard/,dashboard/profile,${view}/`
+  || pageChain(view)[2].from !== "dashboard/profile"
+))) {
+  throw new Error("the profile menu pages sit on the profile page");
+}
 if (
   pageChain("transactions").length !== 1
   || budgets.map((entry) => entry.view).join() !== "dashboard,planner,budgets"

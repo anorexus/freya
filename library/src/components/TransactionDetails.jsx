@@ -15,10 +15,9 @@ import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { InstallmentCard } from "./InstallmentCard.jsx";
 import { installmentPlan } from "../installment.js";
 import { ProgressBar } from "./ProgressBar.jsx";
+import { SlideDelete } from "./SlideDelete.jsx";
 import { categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import "./AddTransactionCardV2.css";
-
-const LOADER_ICON = `<svg class="at2-spin" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="8" stroke="#E8E8E8" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 
 const TYPES = [
   { id: "EXPENSE", label: "Expense", icon: buttonIcons.expense },
@@ -75,20 +74,6 @@ function PersonMark({ empty = false }) {
       <Glyph svg={buttonIcons.user} className="at2-person-icon" />
     </span>
   );
-}
-
-function slideCommit(dx, max) {
-  return max > 0 && dx / max >= 0.75;
-}
-
-function slideAgainHint(mobile) {
-  return mobile ? "Tap twice to keep it" : "Click twice to keep it";
-}
-if (slideAgainHint(true) !== "Tap twice to keep it" || slideAgainHint(false) !== "Click twice to keep it") {
-  throw new Error("second hint follows the viewport");
-}
-if (slideCommit(74, 100) || !slideCommit(75, 100) || slideCommit(10, 0)) {
-  throw new Error("slide commits once the drag passes 75%");
 }
 
 function formatDate(date) {
@@ -200,16 +185,11 @@ export function turnPage(direction, update) {
   document.startViewTransition(() => flushSync(update));
 }
 
-export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, transactions = [], onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo, breakdown, subpage = null, showHeader = false }) {
+export function TransactionDetails({ row, lines, categories = [], wallets = [], onClose, onDelete, onEdit, onInstallment, transactions = [], onShowAll, onDone, preview = false, embedded = false, heading = "Transaction details", hideAccount = false, hideTime = false, hideDate = false, when = "", whenLabel = "Date", facts = [], paid = false, onTogglePaid, logo, breakdown, subpage = null }) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
-  const trackRef = useRef(null);
-  const dragged = useRef(false);
-  const lastTap = useRef(0);
-  const canceling = useRef(false);
+  // Nothing dismisses the card while it is deleting.
   const deletingRef = useRef(false);
-  const deletingId = useRef("");
-  const [deleting, setDeleting] = useState(false);
   const [marking, setMarking] = useState(false);
   const [converting, setConverting] = useState(false);
   const convertingRef = useRef(false);
@@ -220,7 +200,11 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   // Held like the row, so the leave animation keeps the page it closed from.
   const heldPage = useRef(null);
   if (row) {heldPage.current = subpage;}
-  const page = row ? subpage : heldPage.current;
+  // The id of the transaction whose breakdown is open, so another one starts on its details.
+  const [linesOf, setLinesOf] = useState(null);
+  let page = row ? subpage : heldPage.current;
+  const showLines = Boolean(row) && linesOf !== null && linesOf === row.transaction_id;
+  if (showLines) {page = true;}
   const pageRef = useRef(page);
   pageRef.current = page;
   // Nothing dismisses the card while a paid mark is saving.
@@ -232,42 +216,14 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   useLayoutEffect(() => {
     if (!page && cardRef.current) {height.current = cardRef.current.offsetHeight;}
   });
-  if (!row || (deleting && deletingId.current !== row.transaction_id)) {
-    if (deletingRef.current || deleting) {
-      deletingRef.current = false;
-      deletingId.current = "";
-      setDeleting(false);
-    }
-  }
   const [present, setPresent] = useState(Boolean(row));
-  const [slide, setSlide] = useState(false);
-  const [phase, setPhase] = useState(0);
-  const [parked, setParked] = useState(true);
   if (row && !present) {setPresent(true);}
-  const slideRow = useRef(row?.transaction_id);
-  if (row && slideRow.current !== row.transaction_id) {
-    slideRow.current = row.transaction_id;
-    if (slide) {setSlide(false);}
+  if (!present && linesOf !== null) {setLinesOf(null);}
+  const deletingRow = useRef(row?.transaction_id);
+  if (deletingRow.current !== row?.transaction_id) {
+    deletingRow.current = row?.transaction_id;
+    deletingRef.current = false;
   }
-
-  useEffect(() => {
-    if (!slide) {
-      setPhase(0);
-      setParked(true);
-      return undefined;
-    }
-    const timer = window.setInterval(() => {
-      setParked(false);
-      setPhase((current) => (current + 1) % 2);
-    }, 3000);
-    return () => window.clearInterval(timer);
-  }, [slide]);
-
-  useEffect(() => {
-    if (!slide) {return undefined;}
-    const timer = window.setTimeout(() => setParked(true), 450);
-    return () => window.clearTimeout(timer);
-  }, [phase, slide]);
 
   useEffect(() => {
     if (preview || row || !present) {return undefined;}
@@ -313,35 +269,32 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const canInstall = Boolean(onInstallment) && type === "EXPENSE" && String(account?.assetClass ?? "").toLowerCase().includes("credit") && !receipt.some((line) => String(line.note || "").startsWith("Installment "));
   const plan = onInstallment && type === "EXPENSE" ? installmentPlan(view.note, transactions) : null;
 
-  const again = slideAgainHint(window.matchMedia("(width < 1024px)").matches);
-  const hint = phase === 0 ? "Slide to delete" : again;
-  function lineClass(index) {
-    if (phase === index) {return "at2-slide-line is-on";}
-    return parked ? "at2-slide-line is-next" : "at2-slide-line is-out";
-  }
-
-  async function commitDelete() {
-    if (deletingRef.current) {return;}
-    deletingRef.current = true;
-    deletingId.current = view?.transaction_id || "";
-    setDeleting(true);
-    try {
-      await onDelete?.();
-    } catch {
-      deletingRef.current = false;
-      setDeleting(false);
-      trackRef.current?.style.setProperty("--dx", "0px");
-      trackRef.current?.style.setProperty("--slide", "0");
-    }
-  }
-
-  function cancelSlide() {
-    if (deletingRef.current) {return;}
-    canceling.current = true;
-    trackRef.current?.style.removeProperty("--dx");
-    trackRef.current?.style.removeProperty("--slide");
-    setSlide(false);
-    window.setTimeout(() => { canceling.current = false; }, 500);
+  // A receipt's own rows, or the lines behind a single row such as a payslip.
+  const breakdownLines = type === "TRANSFER" ? []
+    : skus.length ? skus.map((line) => ({ name: line.name || line.category_l1, note: breakdownText(line), amount: type === "INCOME" && line.signed < 0 ? -line.amount : line.amount }))
+    : view.payslip ?? [];
+  if (showLines) {
+    page = (
+      <>
+        <header className="at2-nav">
+          <Button variant="secondary" iconOnly className="at2-icon at2-back" icon={buttonIcons.arrowLeft} aria-label="Back" onClick={() => turnPage("back", () => setLinesOf(null))} />
+          <h2 id={titleId}>Transaction breakdown</h2>
+        </header>
+        <div className="at2-shell">
+          <div className="at2-well">
+            {breakdownLines.map((line, index) => (
+              <div className="at2-row" key={index}>
+                <span>
+                  {line.name}
+                  {line.note ? <small className="at2-price-note">{line.note}</small> : null}
+                </span>
+                <span className="at2-value">{line.amount < 0 ? "−" : ""}{formatRupiah(Math.abs(line.amount))}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </>
+    );
   }
 
   const section = (
@@ -356,14 +309,12 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
         onPointerDown={preview ? undefined : (event) => { if (!deletingRef.current && !markingRef.current && !event.currentTarget.querySelector(".at2-shell[inert]")) {startSheetDrag(event, () => onCloseRef.current?.());} }}
       >
         {page || <>
-        {/* Phones hide the details header unless asked; with it, the handle sits inside. */}
-        <header className={showHeader ? "at2-nav" : "at2-nav at2-detail-nav"}>
-          {showHeader ? <div className="at2-handle" aria-hidden="true" /> : null}
+        <header className="at2-nav">
+          <div className="at2-handle" aria-hidden="true" />
           <h2 id={titleId}>{heading}</h2>
           <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" disabled={marking} onClick={() => onClose?.()} />
         </header>
         <div className="at2-shell" inert={marking}>
-          {showHeader ? null : <div className="at2-handle" aria-hidden="true" />}
           <div className="at2-amount is-details">
             <span
               className="at2-swatch at2-cat is-lg"
@@ -461,34 +412,14 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 </span>
               </div>
             ) : null}
-            {type !== "TRANSFER" && skus.length ? (
-              <>
-                <div className="at2-row">
-                  <span>{isPayslip({ type, categoryL1: categoryName }) ? "Payslip details" : "Receipt details"}</span>
-                </div>
-                {skus.map((line, index) => (
-                  <div className="at2-row" key={`${line.transaction_id || "sku"}-${index}`}>
-                    <span>
-                      {line.name || line.category_l1}
-                      {breakdownText(line) ? <small className="at2-price-note">{breakdownText(line)}</small> : null}
-                    </span>
-                    <span className="at2-value">{type === "INCOME" && line.signed < 0 ? "−" : ""}{formatRupiah(line.amount)}</span>
-                  </div>
-                ))}
-              </>
-            ) : null}
-            {!skus.length && view.payslip ? (
-              <div className="at2-payslip">
-                <div className="at2-row">
-                  <span>Payslip details</span>
-                </div>
-                {view.payslip.map((line, index) => (
-                  <div className="at2-row" key={index}>
-                    <span>{line.name}</span>
-                    <span className="at2-value">{line.amount < 0 ? "−" : ""}{formatRupiah(Math.abs(line.amount))}</span>
-                  </div>
-                ))}
-              </div>
+            {breakdownLines.length ? (
+              <button type="button" className="at2-row" onClick={() => turnPage("forward", () => setLinesOf(opened.transaction_id))}>
+                <span>Transaction breakdown</span>
+                <span className="at2-value">
+                  {breakdownLines.length} lines
+                  <Glyph svg={buttonIcons.arrowRight} className="at2-chevron" />
+                </span>
+              </button>
             ) : null}
             {canInstall ? (
               <Button variant="secondary" onClick={() => setConverting(true)}>Convert to installment</Button>
@@ -518,124 +449,23 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               <Button variant="primary" className="at2-save" type="button" onClick={() => onDone()}>Done</Button>
             </div>
           ) : (
-          <div
-            className={["at2-footer at2-detail-actions", slide ? "is-slide" : "", deleting ? "is-deleting" : "", marking ? "is-marking" : ""].filter(Boolean).join(" ")}
-            ref={(node) => { trackRef.current = node; }}
-            onPointerDown={(event) => {
-              if (!slide) {return;}
-              dragged.current = false;
-              if (Date.now() - lastTap.current < 400) {
-                event.preventDefault();
-                event.stopPropagation();
-              }
-            }}
-            onDoubleClick={(event) => {
-              if (!slide || dragged.current) {return;}
-              event.preventDefault();
-              event.stopPropagation();
-              cancelSlide();
-            }}
-            onPointerUp={(event) => {
-              if (!slide || dragged.current) {return;}
-              const now = Date.now();
-              if (now - lastTap.current < 400) {
-                event.preventDefault();
-                event.stopPropagation();
-                lastTap.current = 0;
-                cancelSlide();
-                return;
-              }
-              lastTap.current = now;
-            }}
-          >
-            {slide ? <span className="at2-slide-fill" aria-hidden="true" /> : null}
-            {slide ? <span className={deleting ? "at2-deleting is-busy" : "at2-deleting"} data-text="Deleting">Deleting</span> : null}
-            <Button
-              variant="nude"
-              iconOnly
-              className="at2-detail-delete"
-              icon={deleting ? LOADER_ICON : buttonIcons.delete}
-              aria-label={deleting ? "Deleting" : slide ? hint : "Delete"}
-              aria-busy={deleting || undefined}
-              onClick={() => { if (!slide && !deleting) {setSlide(true);} }}
-              onPointerDown={slide && !deleting ? (event) => {
-                if (event.button) {return;}
-                dragged.current = false;
-                const thumb = event.currentTarget;
-                const track = trackRef.current;
-                const startX = event.clientX;
-                const max = track ? track.clientWidth - thumb.offsetWidth - 8 : 0;
-                let dx = 0;
-                track?.classList.add("is-grabbed");
-                function place(next) {
-                  track?.style.setProperty("--dx", `${next}px`);
-                  track?.style.setProperty("--slide", String(max ? next / max : 0));
-                }
-                function move(pointer) {
-                  dx = Math.min(max, Math.max(0, pointer.clientX - startX));
-                  if (dx > 4) {dragged.current = true;}
-                  place(dx);
-                }
-                function end() {
-                  window.removeEventListener("pointermove", move);
-                  window.removeEventListener("pointerup", end);
-                  window.removeEventListener("pointercancel", end);
-                  const commit = slideCommit(dx, max);
-                  track?.classList.remove("is-grabbed");
-                  track?.classList.add("is-snapping");
-                  const dest = commit ? max : 0;
-                  place(dest);
-                  let done = false;
-                  const finish = () => {
-                    if (done) {return;}
-                    done = true;
-                    track?.classList.remove("is-snapping");
-                    if (commit) {void commitDelete();}
-                    else {place(0);}
-                  };
-                  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-                  if (reduce || Math.abs(dx - dest) < 1) {finish(); return;}
-                  window.setTimeout(finish, 420);
-                  track?.addEventListener("transitionend", (event) => {
-                    if (event.propertyName === "--dx") {finish();}
-                  });
-                }
-                window.addEventListener("pointermove", move);
-                window.addEventListener("pointerup", end);
-                window.addEventListener("pointercancel", end);
-              } : undefined}
-            />
-            <div className="at2-detail-slot">
-              <p className="at2-slide-label">
-                <span className={lineClass(0)} data-text="Slide to delete">Slide to delete</span>
-                <span className={lineClass(1)} data-text={again}>{again}</span>
-              </p>
-              <div className={marking ? "at2-detail-edit at2-detail-btns is-marking" : "at2-detail-edit at2-detail-btns"}>
-                <Button variant="secondary" className="at2-detail-edit" icon={buttonIcons.edit} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={(event) => {
-                  if (canceling.current) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    return;
-                  }
-                  onEdit?.();
-                }}>Edit</Button>
-                {onShowAll && (categoryName || people.length === 1) ? (
-                  <Button variant="secondary" className="at2-detail-edit" rightIcon={buttonIcons.arrowRight} aria-label="Show matching transactions" aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={() => onShowAll({ category: categoryName, person: people.length === 1 ? people[0] : "all" })}>Show all</Button>
-                ) : null}
-                {onTogglePaid && marking ? <ProcessingButton className="at2-detail-edit">{paid ? "Marking as unpaid" : "Marking as paid"}</ProcessingButton> : null}
-                {onTogglePaid && !marking ? (
-                  <Button variant="secondary" className={paid ? "at2-detail-edit at2-detail-paid" : "at2-detail-edit"} icon={buttonIcons.check} aria-hidden={slide || undefined} tabIndex={slide ? -1 : undefined} onClick={async () => {
-                    if (marking) {return;}
-                    // Opening the payment picker returns nothing, so no "Marking" state for it.
-                    const saved = onTogglePaid();
-                    if (!saved?.then) {return;}
-                    setMarking(true);
-                    try {await saved;} finally {setMarking(false);}
-                  }}>{paid ? "Mark as unpaid" : "Mark as paid"}</Button>
-                ) : null}
-              </div>
-            </div>
-          </div>
+          <SlideDelete key={opened.transaction_id} busyRef={deletingRef} marking={marking} onDelete={onDelete}>
+            <Button variant="secondary" className="at2-detail-edit" icon={buttonIcons.edit} onClick={() => onEdit?.()}>Edit</Button>
+            {onShowAll && (categoryName || people.length === 1) ? (
+              <Button variant="secondary" className="at2-detail-edit" rightIcon={buttonIcons.arrowRight} aria-label="Show matching transactions" onClick={() => onShowAll({ category: categoryName, person: people.length === 1 ? people[0] : "all" })}>Show all</Button>
+            ) : null}
+            {onTogglePaid && marking ? <ProcessingButton className="at2-detail-edit">{paid ? "Marking as unpaid" : "Marking as paid"}</ProcessingButton> : null}
+            {onTogglePaid && !marking ? (
+              <Button variant="secondary" className={paid ? "at2-detail-edit at2-detail-paid" : "at2-detail-edit"} icon={buttonIcons.check} onClick={async () => {
+                if (marking) {return;}
+                // Opening the payment picker returns nothing, so no "Marking" state for it.
+                const saved = onTogglePaid();
+                if (!saved?.then) {return;}
+                setMarking(true);
+                try {await saved;} finally {setMarking(false);}
+              }}>{paid ? "Mark as unpaid" : "Mark as paid"}</Button>
+            ) : null}
+          </SlideDelete>
           )}
           </div>
         </div>

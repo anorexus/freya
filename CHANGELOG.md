@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 — Category types and transaction breakdown (0.1.44)
+
+- Add a privacy policy page.
+- Change a category's type; a rename updates matching rows of either type.
+- Show a transaction breakdown, slide to delete, and Back buttons to the profile page.
+- Update categories, transaction filters, the calendar, sidebar, and cards.
+
 ## 2026-12-24 — Item price breakdown (0.1.43)
 
 - Record quantity, unit price, and discount per item. The app adds three columns to Transactions on sync.

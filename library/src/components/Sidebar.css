@@ -490,52 +490,6 @@
   margin-left: auto;
 }
 
-.side-login {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 48px;
-  padding: 8px 16px;
-  border: 0.5px solid var(--liq-outline-medium);
-  border-radius: 32px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.32));
-  box-shadow: var(--liq-glow-inside-high);
-  color: var(--liq-text);
-  font-family: var(--liq-font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
-  cursor: pointer;
-}
-
-.side-login:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.side-login span:first-child {
-  flex: 1;
-  text-align: left;
-}
-
-.side-google {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 27px;
-  background: var(--liq-text);
-}
-
-.side-google img {
-  display: block;
-  width: 17px;
-  height: 18px;
-}
-
 .side-avatar {
   display: flex;
   flex: none;
@@ -565,7 +519,7 @@
 
 .side-profile {
   gap: 12px;
-  padding: 4px 16px 4px 12px;
+  padding: 4px 8px 4px 12px;
   border-radius: 8px;
   color: var(--liq-text);
   text-align: left;
@@ -588,7 +542,7 @@
 .side-profile.is-selected,
 .side-profile.is-selected:hover {
   gap: 12px;
-  padding: 4px 16px 4px 12px;
+  padding: 4px 8px 4px 12px;
   border-color: var(--liq-outline-low);
   border-radius: 12px;
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));

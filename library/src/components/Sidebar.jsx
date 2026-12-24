@@ -36,10 +36,11 @@ const NAV = [
   { id: "import", label: "Import statements", icon: importStatements, key: "I" },
   { id: "settings", label: "Settings", icon: settingsIcon, key: "S" },
   { id: "system", label: "Library", icon: libraryIcon, key: "L" },
+  { id: "categories", label: "Categories", icon: categoryIcon, key: "C" },
 ];
 
-// Signed in, these live in the profile menu. Signed out there is no menu, so the nav keeps them.
-const IN_PROFILE_MENU = ["import", "settings", "system"];
+// The site map puts these under Profile: the dropdown lists them, the nav never does.
+export const IN_PROFILE_MENU = ["import", "settings", "system", "categories"];
 
 const TABS = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon },
@@ -82,6 +83,11 @@ function scrollActivePage() {
 }
 
 export function slideTabs(from, to, apply) {
+  // Leaving a profile page for the Dashboard is a step back, so it slides out to the right.
+  if (IN_PROFILE_MENU.includes(from) && to === "dashboard") {
+    slidePage(false, apply);
+    return;
+  }
   const start = TAB_ORDER.indexOf(from);
   const end = TAB_ORDER.indexOf(to);
   if (start < 0 || end < 0 || start === end) {
@@ -194,7 +200,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
       window.dispatchEvent(new CustomEvent("freya-tab-root", { detail: id }));
     }, 280);
   }
-  const items = NAV.filter((item) => !(user && IN_PROFILE_MENU.includes(item.id)) && item.label.toLowerCase().includes(query.trim().toLowerCase()));
+  const items = NAV.filter((item) => !IN_PROFILE_MENU.includes(item.id) && item.label.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => {
     function onKey(event) {
@@ -308,8 +314,7 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
         {items.length === 0 && <p className="side-empty">No matches</p>}
       </nav>
       <div className="side-spacer" />
-      {user ? (
-        <div className="side-account" ref={accountRef}>
+      <div className="side-account" ref={accountRef}>
           {menuOpen ? (
             <div className="side-menu" role="menu">
               <button
@@ -345,6 +350,17 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
                 <Icon svg={libraryIcon} />
                 <span>Library</span>
               </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigate("categories");
+                }}
+              >
+                <Icon svg={categoryIcon} />
+                <span>Categories</span>
+              </button>
               {showCreateLedger ? (
                 <button
                   type="button"
@@ -359,18 +375,33 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
                   <Icon svg={plusIcon} />
                 </button>
               ) : null}
-              <button
-                type="button"
-                role="menuitem"
-                disabled={loginDisabled}
-                onClick={() => {
-                  setMenuOpen(false);
-                  onSignOut?.();
-                }}
-              >
-                <Icon svg={logoutIcon} />
-                <span>Sign out</span>
-              </button>
+              {user ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={loginDisabled}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onSignOut?.();
+                  }}
+                >
+                  <Icon svg={logoutIcon} />
+                  <span>Sign out</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={loginDisabled}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onLogIn?.();
+                  }}
+                >
+                  <span className="side-icon"><img src={googleMark} alt="" width="17" height="18" /></span>
+                  <span>Sign in with Google</span>
+                </button>
+              )}
             </div>
           ) : null}
           <button
@@ -380,24 +411,18 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
             aria-haspopup="menu"
             onClick={() => setMenuOpen((open) => !open)}
           >
-            {user.picture ? (
+            {user?.picture ? (
               <img src={user.picture} alt="" referrerPolicy="no-referrer" />
             ) : (
-              <span className="side-avatar" aria-hidden="true">{(user.name || user.email || "?").slice(0, 1)}</span>
+              <span className="side-avatar" aria-hidden="true">{(user ? user.name || user.email || "?" : "G").slice(0, 1)}</span>
             )}
             <span className="side-person">
-              <p>{user.name || "Google account"}</p>
-              <p>{user.email}</p>
+              <p>{user ? user.name || "Google account" : "Guest"}</p>
+              <p>{user ? user.email : "Not signed in"}</p>
             </span>
             <span className="side-key" aria-hidden="true"><Icon svg={chevronDown} /></span>
           </button>
-        </div>
-      ) : (
-        <button type="button" className="side-login" onClick={onLogIn ?? undefined} disabled={loginDisabled}>
-          <span>Sign in with Google</span>
-          <span className="side-google"><img src={googleMark} alt="" width="17" height="18" /></span>
-        </button>
-      )}
+      </div>
     </aside>
     <nav className="tabbar" aria-label="Primary">
       {TABS.filter((item) => item.id !== "planner").map((item) =>

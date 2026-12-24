@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { afford, arrowDown, insight } from "../assets/iconography/index.js";
+import { afford, insight } from "../assets/iconography/index.js";
 import { formatRupiah, freeToSpend } from "../money.js";
 import { PERIOD_START_DAY, formatDay, liquidityPeriod } from "../period.js";
-import { Button } from "./Button.jsx";
+import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
 import "./FreeToSpendCard.css";
+import "./SpendingCard.css";
 
 function daysLabel(daysLeft) {
   if (daysLeft <= 0) {return "Last day";}
@@ -59,8 +60,8 @@ export function FreeToSpendCard({
     ["Card debt", debt],
     ["Bills", recurringUnpaid],
     ["Plans", plansUnpaid],
-    ["Budgets left", categoryRemaining],
-    ["Allowances left", allowanceRemaining],
+    ["Budget", categoryRemaining],
+    ["Allowances", allowanceRemaining],
   ];
 
   return (
@@ -81,9 +82,6 @@ export function FreeToSpendCard({
         <div className={`sts-fold${open ? "" : " is-open"}`} inert={open}>
           <div className="sts-keys">
             <span>{formatDay(period.startDate)}</span>
-            <button type="button" className="sts-toggle" aria-label="Show breakdown" aria-expanded={open} onClick={() => setOpen(true)}>
-              <span className="sts-chevron" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arrowDown }} />
-            </button>
             <span>{formatDay(period.endDate)}</span>
           </div>
         </div>
@@ -97,15 +95,17 @@ export function FreeToSpendCard({
               ))}
               <Row free total name={title} share={percent(free, base)} amount={free} />
             </ul>
-            <button type="button" className="sts-toggle" aria-label="Hide breakdown" onClick={() => setOpen(false)}>
-              <span className="sts-chevron is-open" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arrowDown }} />
-            </button>
           </div>
         </div>
         <div className="sts-actions">
           <Button variant="secondary" icon={afford} onClick={onAfford}>Can I afford it?</Button>
           <Button variant="secondary" icon={insight} onClick={onInsight}>See insights</Button>
         </div>
+      </div>
+      <div className="spend-more-bar">
+        <Button variant="nude" className="spend-more" icon={open ? buttonIcons.arrowUp : buttonIcons.arrowDown} aria-expanded={open} onClick={() => setOpen((on) => !on)}>
+          {open ? "See less" : "See more"}
+        </Button>
       </div>
     </article>
   );

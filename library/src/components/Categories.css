@@ -2,124 +2,385 @@
   margin-left: auto;
 }
 
+@media (width < 1024px) {
+  .fy-btn.cat-add {
+    height: 32px;
+    padding-block: 0;
+  }
+}
+
+.cat-card {
+  width: 100%;
+}
+
 .cat-row {
-  min-height: 68px;
+  align-items: center;
+  gap: 16px;
+}
+
+.cat-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--typography-title);
+  font-family: var(--type-body-m-medium-family);
+  font-size: var(--type-body-m-medium-size);
+  font-weight: var(--type-body-m-medium-weight);
+  line-height: var(--type-body-m-medium-line);
+}
+
+.cat-text small {
+  color: var(--typography-body);
+  font-size: var(--type-body-xs-size);
+  font-weight: var(--type-body-xs-weight);
+  line-height: var(--type-body-xs-line);
+}
+
+.cat-card .at2-type {
+  font-family: var(--type-label-m-family);
+  font-size: var(--type-label-m-size);
+  font-weight: var(--type-label-m-weight);
+  line-height: var(--type-label-m-line);
+}
+
+.cat-card .at2-types .fy-glyph,
+.cat-card .at2-types .fy-glyph svg {
+  width: 16px;
+  height: 16px;
 }
 
 .cat-row:disabled {
   cursor: default;
 }
 
-.cat-row:not(:disabled):hover,
+.cat-row:disabled:active {
+  background: var(--background-primary);
+}
+
 .cat-row:focus-visible {
-  background: var(--background-secondary);
+  outline: 1px solid var(--outline-medium);
+  outline-offset: -1px;
 }
 
-.cat-mark,
+/* The container is .tx-mark, shared with the transaction list; picker icons stay bare. */
 .cat-mark svg {
-  flex: none;
   display: block;
-  width: 40px;
-  height: 40px;
+  width: 24px;
+  height: 24px;
 }
 
+.cat-mark.is-bare,
+.cat-mark.is-bare svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+/* Figma: Freya / 861:32941 */
 .at2.is-install .at2-shell.is-form.cat-form {
-  gap: 16px;
   overflow-y: auto;
-  padding: 16px 16px 34px;
 }
 
 .cat-form > * {
   flex: none;
 }
 
-.cat-types,
-.cat-actions {
-  display: flex;
-  gap: 8px;
+/* A category Freya relies on keeps its type, so the other tab is only a label. */
+.cat-form .at2-types .at2-type:disabled {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
-.cat-types > *,
-.cat-actions > * {
-  flex: 1;
+.cat-actions .fy-btn.at2-save {
+  height: 48px;
+}
+
+/* The track the bin slides on is positioned against the footer. */
+.at2.is-install .at2-detail-actions.cat-actions {
+  position: relative;
+  padding: 0 4px 4px;
 }
 
 .cat-name {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
+  padding: 16px 4px 0;
+}
+
+.cat-name label {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0 16px;
+  border: 1px solid var(--outline-low);
+  border-radius: 12px;
+  background: var(--background-secondary);
+  cursor: text;
+}
+
+.cat-name label:focus-within {
+  border-color: var(--outline-medium);
+}
+
+.cat-name label span,
+.cat-name label svg {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .cat-name input {
   flex: 1;
   min-width: 0;
-  height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--outline-low);
-  border-radius: 12px;
-  background: var(--background-secondary);
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
   color: var(--typography-title);
-  font-family: var(--type-body-l-family);
-  font-size: var(--type-body-l-size);
+  font-family: var(--type-body-s-family);
+  font-size: var(--type-body-s-size);
+  font-weight: var(--type-body-s-weight);
+  line-height: var(--type-body-s-line);
+  text-align: center;
+}
+
+/* Balances the pencil, so the name stays centred. */
+.cat-name input:not(:disabled) {
+  padding-left: 16px;
+}
+
+.cat-name input::placeholder {
+  color: var(--typography-tertiary);
 }
 
 .cat-name input:disabled {
   color: var(--typography-body);
 }
 
-.cat-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.cat-picks legend,
 .cat-note,
 .cat-error {
-  margin: 0 0 8px;
+  margin: 0;
+  padding: 0 12px;
   color: var(--typography-body);
-  font-family: var(--type-body-s-medium-family);
-  font-size: var(--type-body-s-medium-size);
-  line-height: var(--type-body-s-medium-line);
+  font-family: var(--type-body-s-family);
+  font-size: var(--type-body-s-size);
+  font-weight: var(--type-body-s-weight);
+  line-height: var(--type-body-s-line);
 }
 
 .cat-error {
   color: var(--typography-negative);
 }
 
-.cat-pick {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 1px solid transparent;
+.at2.is-install .cat-form > .cat-panels {
+  display: flex;
+  flex: 1 1 480px;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 240px;
+}
+
+/* Only flex-grow moves, and the pair always adds up to 1, so the sheet never changes height. */
+.cat-panel {
+  display: flex;
+  flex: 0 0 56px;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px;
+  overflow: hidden;
   border-radius: 12px;
-  background: transparent;
+  background: var(--background-primary);
+  box-shadow: var(--liq-glow-top-low);
+}
+
+.cat-panel.is-open {
+  flex-grow: 1;
+  padding-bottom: 0;
+}
+
+.cat-panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--typography-title);
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  font-weight: var(--type-body-s-medium-weight);
+  line-height: var(--type-body-s-medium-line);
   cursor: pointer;
 }
 
-.cat-pick[aria-pressed="true"] {
-  border-color: var(--outline-high);
+.cat-panel-head span,
+.cat-panel-head svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.cat-name label svg path[fill],
+.cat-panel-head svg path[fill] {
+  fill: var(--typography-body);
+}
+
+.cat-panel-head span {
+  transform: rotate(180deg);
+}
+
+.cat-panel.is-open .cat-panel-head span {
+  transform: none;
+}
+
+.cat-panel-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-top: 1px solid var(--background-secondary);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.cat-panel.is-open .cat-panel-body {
+  opacity: 1;
+  visibility: visible;
+}
+
+.cat-icons,
+.cat-colors {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.cat-icons {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.cat-colors {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cat-pick,
+.cat-color {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+
+.cat-pick {
+  height: 56px;
+}
+
+.cat-color {
+  flex-direction: column;
+  gap: 4px;
+  height: 72px;
+  color: var(--typography-title);
+  font-family: var(--type-caption-m-family);
+  font-size: var(--type-caption-m-size);
+  font-weight: var(--type-caption-m-weight);
+  letter-spacing: var(--type-caption-m-tracking);
+  line-height: var(--type-caption-m-line);
+}
+
+.cat-pick[aria-pressed="true"],
+.cat-color[aria-pressed="true"],
+.cat-color.is-on {
+  border-color: var(--outline-medium);
   background: var(--background-secondary);
 }
 
-.cat-pick.is-color span {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
+.cat-panel-head:focus-visible,
+.cat-pick:focus-visible,
+.cat-color:focus-visible {
+  outline: 1px solid var(--outline-high);
+  outline-offset: -1px;
+}
+
+.cat-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 32px;
+  box-shadow: inset 0 2px 4px var(--outline-medium);
+}
+
+.cat-swatch.is-back {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--outline-low);
+  background: var(--background-primary);
+  box-shadow: none;
+}
+
+.cat-swatch.is-back svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+@media (width < 1024px) {
+  .at2.is-install .at2-shell.is-form.cat-form {
+    padding-bottom: max(34px, env(safe-area-inset-bottom));
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cat-row,
-  .cat-pick {
+  .cat-pick,
+  .cat-color,
+  .cat-name label {
     transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
   }
 
-  .dash.is-categories .set-card {
+  .cat-panel {
+    transition: flex-grow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cat-panel-head span {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cat-panel-body {
+    transition: opacity 0.2s ease-out, visibility 0.2s;
+  }
+
+  /* Replays between the colors and the shades, since the grid is keyed by hue. */
+  .cat-colors {
+    animation: cat-list-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Replays when the icon or colour changes, since the svg is replaced. */
+  .cat-name .cat-mark svg {
     animation: set-mode-in 0.2s ease-out;
+  }
+
+  /* Replays on every tab change, since the list is keyed by type. */
+  .cat-list {
+    animation: cat-list-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes cat-list-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--transition-blur-center));
+    transform: translateY(-4px);
   }
 }

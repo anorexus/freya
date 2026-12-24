@@ -84,11 +84,11 @@
 }
 
 @media (width < 1024px) {
-  .is-planner .plan-back {
+  .dash-title .plan-back {
     display: flex;
   }
 
-  .is-planner .dash-title-icon {
+  .dash-title:has(.plan-back) .dash-title-icon {
     display: none;
   }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { customDate, holidayMoves, includeSavings, monthStartDay, paydayOverrides, projectedExpenses, projectedExtras, projectedIncome, setCustomDate, setHolidayMoves, setIncludeSavings, setMonthStartDay, setPaydayOverride, setProjectedExpenses, setProjectedExtras, setProjectedIncome } from "../../../src/data/localLedger.ts";
-import { arrowRight, calendar, calendarDuotone, category, savings, scopeSvg, settings } from "../assets/iconography/index.js";
+import { arrowLeft, arrowRight, calendar, calendarDuotone, savings, scopeSvg, settings } from "../assets/iconography/index.js";
 import { wealthOutlook } from "../outlook.js";
 import { paydayDate, useHolidayYears } from "../period.js";
 import { startSwipeBack } from "../swipeBack.js";
@@ -101,8 +101,8 @@ function PaydayCard({ startDay, onSave, onClose }) {
   );
 }
 
-/** @param {{ onMenu?: () => void, onBack?: (how?: { still?: boolean }) => void, onCategories?: () => void, transactions?: unknown[], plans?: unknown[], simulation?: boolean }} props */
-export function SettingsPage({ onMenu, onBack, onCategories, transactions = [], plans = [], simulation = false }) {
+/** @param {{ onBack?: (how?: { still?: boolean }) => void, transactions?: unknown[], plans?: unknown[], simulation?: boolean }} props */
+export function SettingsPage({ onBack, transactions = [], plans = [], simulation = false }) {
   const uid = useId().replaceAll(":", "");
   useHolidayYears();
   // Values are read on every render, so a value synced from the ledger shows.
@@ -123,8 +123,12 @@ export function SettingsPage({ onMenu, onBack, onCategories, transactions = [], 
   return (
     <main className="dash is-settings" onPointerDown={onBack ? (event) => startSwipeBack(event, onBack) : undefined}>
       <header className="dash-bar">
-        <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
+          {onBack ? (
+            <button type="button" className="plan-back" aria-label="Back" onClick={() => onBack()}>
+              <span dangerouslySetInnerHTML={{ __html: scopeSvg(arrowLeft, `${uid}-back`) }} />
+            </button>
+          ) : null}
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(settings, `${uid}-title`) }} />
           Settings
         </h1>
@@ -177,12 +181,6 @@ export function SettingsPage({ onMenu, onBack, onCategories, transactions = [], 
                 )}
               </div>
             ) : null}
-            <div className="set-rule set-desktop" />
-            <button type="button" className="set-row set-desktop" onClick={onCategories}>
-              <Icon svg={category} uid={`${uid}-categories`} />
-              <Text title="Categories" detail="Add, rename or delete categories" />
-              <Icon svg={arrowRight} uid={`${uid}-categories-go`} />
-            </button>
             <div className="set-rule" />
             <button type="button" className="set-row" onClick={() => setIncomeOpen(true)}>
               <Icon svg={savings} uid={`${uid}-projection`} />

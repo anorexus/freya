@@ -24,9 +24,30 @@ if (
 function ownsDrag(target, page) {
   if (!page.contains(target) || target.closest("input, textarea, select, .at2-overlay")) {return true;}
   for (let node = target; node && node !== page; node = node.parentElement) {
-    if (getComputedStyle(node).touchAction === "none") {return true;}
+    // A row already scrolled sideways takes a rightward drag to scroll back.
+    if (getComputedStyle(node).touchAction === "none" || node.scrollLeft > 0) {return true;}
   }
   return false;
+}
+
+/** onPointerDown for a paged strip under 1024px: `step(1)` on a swipe left, `step(-1)` on a swipe right. The strip needs `touch-action: pan-y`. */
+export function startSwipeStep(event, step) {
+  if (event.pointerType !== "touch" || !event.isPrimary || !window.matchMedia("(width < 1024px)").matches) {return;}
+  // The strip owns this drag, so the page's swipe back must not also take it.
+  event.stopPropagation();
+  const { pointerId, clientX: startX, clientY: startY } = event;
+  function stop() {
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", stop);
+  }
+  function up(pointer) {
+    if (pointer.pointerId !== pointerId) {return;}
+    stop();
+    const dx = pointer.clientX - startX;
+    if (Math.abs(dx) >= 30 && Math.abs(dx) > Math.abs(pointer.clientY - startY) * 1.5) {step(dx < 0 ? 1 : -1);}
+  }
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", stop);
 }
 
 /** onPointerDown for a sub-page's root element. `onBack({ still: true })` runs once the page is off screen. */

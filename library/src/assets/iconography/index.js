@@ -61,4 +61,5 @@ export { default as billerClaude } from "./biller/variants=claude.svg?raw";
 export { default as billerPln } from "./biller/variants=pln.svg?raw";
 export { default as billerGoogle } from "./biller/variants=google.svg?raw";
 export { default as billerGrab } from "./biller/variants=grab.svg?raw";
+export { default as billerFigma } from "./biller/variants=figma.svg?raw";
 export { default as savings } from "./type=duotone, variants=savings.svg?raw";

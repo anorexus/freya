@@ -38,6 +38,50 @@
   flex: none;
 }
 
+/* Collapsed until a filter is on; the negative margin swallows the row gap. */
+.tx-filter-row .tx-reset {
+  flex: none;
+  width: 0;
+  min-width: 0;
+  margin-right: -8px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  background: var(--typography-fill-pill-negative);
+  border-color: var(--typography-fill-pill-negative);
+  transition: width 300ms ease, margin 300ms ease, opacity 300ms ease, visibility 300ms;
+}
+
+.tx-filter-row .tx-reset[data-state="open"] {
+  width: 40px;
+  margin-right: 0;
+  border-width: 1px;
+  opacity: 1;
+  visibility: visible;
+  animation: tx-reset-in 300ms ease;
+}
+
+.tx-filter-row .tx-reset[data-state="closed"] {
+  animation: tx-reset-out 300ms ease;
+}
+
+@keyframes tx-reset-in {
+  50% { filter: blur(var(--transition-blur-center)); }
+}
+
+@keyframes tx-reset-out {
+  50% { filter: blur(var(--transition-blur-center)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-filter-row .tx-reset {
+    transition: none;
+    animation: none !important;
+  }
+}
+
 @media (width < 1024px) {
   .tx-screen .dash-bar {
     display: none;
@@ -96,33 +140,34 @@
     height: 24px;
   }
 
+  /* Pills keep their full label; the row scrolls instead. The vertical padding leaves room for the focus ring. */
   .tx-filter-row {
-    width: 100%;
+    width: calc(100% + 24px);
     gap: 8px;
+    margin: -4px -12px;
+    padding: 4px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
 
+  /* Static, so the menus anchor to .tx-filters and the scrolling row cannot clip them. */
   .tx-filter-row > .fy-drop {
-    flex: 1;
-    min-width: 0;
+    position: static;
+    flex: 1 0 auto;
   }
 
   .tx-filter-row .fy-btn.is-dropdown {
     width: 100%;
-    min-width: 0;
   }
 
   .tx-filter-row .fy-wallet-menu {
     z-index: 5;
-    top: calc(100% + 4px);
+    top: calc(100% - 8px);
     bottom: auto;
-    left: 0;
+    left: var(--menu-left, 12px);
     right: auto;
     width: min(250px, calc(100vw - 16px));
-  }
-
-  .tx-filter-row .fy-drop:last-child .fy-wallet-menu {
-    left: auto;
-    right: 0;
   }
 }
 

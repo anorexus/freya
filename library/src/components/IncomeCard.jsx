@@ -12,7 +12,7 @@ const BASES = [["planned", "Planned"], ["6", "6-month avg"], ["12", "12-month av
 const digits = (text) => text.replaceAll(/\D/g, "").replace(/^0+/, "").slice(0, 12);
 const monthName = (month) => new Date(2026, month - 1, 1).toLocaleDateString("en-GB", { month: "short" });
 
-function Choice({ label, options, value, onChange }) {
+export function Choice({ label, options, value, onChange, disabled = false }) {
   const tabsRef = useRef(null);
   const [pill, setPill] = useState(null);
 
@@ -29,16 +29,18 @@ function Choice({ label, options, value, onChange }) {
   return (
     <div className="at2-types" role="tablist" aria-label={label} ref={tabsRef}>
       {pill ? <span className="at2-type-pill" aria-hidden="true" style={{ width: pill.width, transform: `translateX(${pill.x}px)` }} /> : null}
-      {options.map(([id, text], index) => (
+      {options.map(([id, text, icon], index) => (
         <Button
           key={id}
           variant="secondary"
           role="tab"
+          icon={icon}
           tabIndex={value === id ? 0 : -1}
           aria-selected={value === id}
+          disabled={disabled && value !== id}
           className={value === id ? "at2-type is-on" : "at2-type"}
           onKeyDown={(event) => {
-            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {return;}
+            if (disabled || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) {return;}
             event.preventDefault();
             const next = (index + (event.key === "ArrowRight" ? 1 : options.length - 1)) % options.length;
             onChange(options[next][0]);

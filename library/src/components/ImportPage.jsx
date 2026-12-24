@@ -2,11 +2,12 @@ import { useId, useRef, useState } from "react";
 import { buildDrafts, storedRow, toCsv } from "../../../src/import/drafts.ts";
 import { parseStatement } from "../../../src/import/parsers.ts";
 import { readPdf } from "../../../src/import/readPdf.ts";
-import { importStatements, scopeSvg } from "../assets/iconography/index.js";
+import { arrowLeft, importStatements, scopeSvg } from "../assets/iconography/index.js";
 import { Checkbox } from "./AddTransactionCardV2.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
 import { Notification } from "./Notification.jsx";
 import { Pill } from "./Pill.jsx";
+import { startSwipeBack } from "../swipeBack.js";
 import "./Dashboard.css";
 import "./ImportPage.css";
 
@@ -21,14 +22,14 @@ function categoryOptions(categories) {
 const ready = (row) => Boolean(row.category_l1 && row.wallet_id && Number(row.amount));
 
 /** @param {{
- *   onMenu?: () => void,
+ *   onBack?: (how?: { still?: boolean }) => void,
  *   rows?: import("../../../src/import/drafts.ts").Known[],
  *   categories?: import("../../../src/data/categories.ts").CategoryOption[],
  *   wallets?: import("../../../src/data/wallets.ts").WalletOption[],
  *   canWrite?: boolean,
  *   onWrite: (rows: import("../../../src/domain/types.ts").StoredRow[]) => Promise<void>,
  * }} props */
-export function ImportPage({ onMenu, rows: known = [], categories = [], wallets = [], canWrite = false, onWrite }) {
+export function ImportPage({ onBack, rows: known = [], categories = [], wallets = [], canWrite = false, onWrite }) {
   const iconUid = useId().replaceAll(":", "");
   const input = useRef(null);
   const [files, setFiles] = useState([]);
@@ -128,10 +129,14 @@ export function ImportPage({ onMenu, rows: known = [], categories = [], wallets 
   }
 
   return (
-    <main className="dash imp-screen" onDragOver={drag} onDrop={drop} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(false); }}>
+    <main className="dash imp-screen" onPointerDown={onBack ? (event) => startSwipeBack(event, onBack) : undefined} onDragOver={drag} onDrop={drop} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(false); }}>
       <header className="dash-bar">
-        <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
+          {onBack ? (
+            <button type="button" className="plan-back" aria-label="Back" onClick={() => onBack()}>
+              <span dangerouslySetInnerHTML={{ __html: scopeSvg(arrowLeft, `${iconUid}-back`) }} />
+            </button>
+          ) : null}
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(importStatements, iconUid) }} />
           Import statements
         </h1>

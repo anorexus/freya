@@ -1,10 +1,11 @@
 import { createPortal } from "react-dom";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { TransactionRow } from "./TransactionListCard.jsx";
+import { TransactionRow, categoryMarkUrl, categoryPaint } from "./TransactionListCard.jsx";
 import { netting } from "../expense.js";
-import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple, billerYoutube, billerGrokBuild, billerMyRepublic, billerPln, billerGoogle, billerGrab, check, add as plus } from "../assets/iconography/index.js";
+import { arrowRight, arrowDown, arrowUp,billerNetflix, billerClaude, billerApple, billerYoutube, billerGrokBuild, billerMyRepublic, billerPln, billerGoogle, billerGrab, billerFigma, check, add as plus } from "../assets/iconography/index.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { startSheetDrag } from "../sheetDrag.js";
+import { startSwipeStep } from "../swipeBack.js";
 import { formatRupiah } from "../money.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { isPlanSettled } from "../../../src/data/plans.ts";
@@ -13,7 +14,7 @@ import "./CalendarCard.css";
 
 const svgUrl = (svg) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 
-// Biller logos live in assets/iconography/biller; bills without one fall back to their initial.
+// Biller logos live in assets/iconography/biller; bills without one show their category icon.
 const BILLER_LOGOS = {
   netflix: svgUrl(billerNetflix),
   claude: svgUrl(billerClaude),
@@ -25,6 +26,7 @@ const BILLER_LOGOS = {
   pln: svgUrl(billerPln),
   google: svgUrl(billerGoogle),
   grab: svgUrl(billerGrab),
+  figma: svgUrl(billerFigma),
 };
 const logoFor = (name) => BILLER_LOGOS[name.toLowerCase().replaceAll(/[^a-z]/g, "")];
 
@@ -65,9 +67,9 @@ function formatCompact(amount, short = false) {
   return `Rp${body}`;
 }
 
-function dayFacts(transactions, plans, date) {
+function dayFacts(transactions, plans, date, categories) {
   const key = startOfDay(date).getTime();
-  const bills = plans.filter((plan) => dueOn(plan, date)).map((plan) => ({ name: plan.name }));
+  const bills = plans.filter((plan) => dueOn(plan, date)).map((plan) => ({ name: plan.name, biller: plan.biller, category: plan.category || plan.name }));
   // Rows for the day sheet: bills still due, then what was spent or received.
   const items = plans.filter((plan) => dueOn(plan, date)).map((plan) => ({ id: `plan-${plan.name}`, amount: plan.amount, due: true, row: { name: "", category_l1: plan.category || plan.name, beneficiary: "", wallet_id: plan.walletId || "", type: "EXPENSE", amount: plan.amount, spent: plan.amount, date, time: "" }, title: plan.name, plan }));
   let income = 0;
@@ -84,9 +86,12 @@ function dayFacts(transactions, plans, date) {
     // Beneficiary counts as a bill only when it is a known biller; most are people.
     const biller = String(transaction.beneficiary || "").split(/[,;&]/).map((part) => part.trim()).find((part) => logoFor(part));
     const name = transaction.bill || transaction.subscription || biller;
-    if (name && !bills.some((bill) => bill.name === name)) {bills.push({ name });}
+    if (name && !bills.some((bill) => bill.name === name)) {bills.push({ name, biller: name, category: transaction.category_l1 });}
   });
-  return { income, expense, items, bills: bills.map((bill) => ({ ...bill, logo: logoFor(bill.name) })) };
+  return { income, expense, items, bills: bills.map((bill) => {
+    const paint = categoryPaint(bill.category, categories, "EXPENSE");
+    return { name: bill.name, logo: logoFor(bill.biller || "") || categoryMarkUrl(paint.icon, bill.category || "", paint.color) };
+  }) };
 }
 
 // Overlapping 16px marks, never more than 3 slots; overflow becomes "+N" in the last slot.
@@ -98,7 +103,7 @@ function BillStack({ bills }) {
     <span className="cal-subs" aria-label={bills.map((bill) => bill.name).join(", ")}>
       {shown.map((bill) => (
         <span key={bill.name} className="cal-sub">
-          {bill.logo ? <img src={bill.logo} alt="" width="20" height="20" /> : bill.name[0]}
+          <img src={bill.logo} alt="" width="20" height="20" />
         </span>
       ))}
       {extra > 0 ? <span className="cal-sub is-more">+{extra}</span> : null}
@@ -138,6 +143,15 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
   const wellHeight = useRef(0);
   const wasCompact = useRef(null);
   const [selected, setSelected] = useState(focusTime);
+  // Slides the days in from the side they come from, for both the arrows and a swipe.
+  function step(by) {
+    setShift((value) => value + by);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {return;}
+    wellRef.current?.querySelectorAll(".cal-weekdays, .cal-row").forEach((node) => node.animate(
+      [{ transform: `translateX(${by * 32}px)`, opacity: 0.4, filter: "blur(var(--transition-blur-side))" }, { transform: "none", opacity: 1, filter: "blur(0)" }],
+      { duration: 200, easing: "ease-out" },
+    ));
+  }
   // Day sheet: `sheet` is the open day; `shown` outlives it so the exit animation can play.
   const [sheet, setSheet] = useState(null);
   const [shown, setShown] = useState(null);
@@ -248,7 +262,7 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
           </Button>
         )}
       </header>
-      <div ref={wellRef} className={`cal-well${compact ? " is-compact" : ""}`} style={{ "--cal-days": compact ? 7 : visibleCount }}>
+      <div ref={wellRef} className={`cal-well${compact ? " is-compact" : ""}`} style={{ "--cal-days": compact ? 7 : visibleCount }} onPointerDown={compact && expanded ? undefined : (event) => startSwipeStep(event, step)}>
         <div className="cal-weekdays">
           {(compact ? days.slice(0, 7) : days).map((day) => (
             <div key={day.getTime()} className="cal-weekday">{compact ? WEEKDAYS[day.getDay()][0] : WEEKDAYS[day.getDay()]}</div>
@@ -257,7 +271,7 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
         <div className="cal-row">
           {days.map((day) => {
             const time = day.getTime();
-            const facts = dayFacts(transactions, plans, day);
+            const facts = dayFacts(transactions, plans, day, categories);
             const isToday = time === realToday.getTime();
             const isSelected = time === selected;
             const upcoming = time > realToday.getTime();
@@ -281,7 +295,7 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
                     <BillStack bills={facts.bills} />
                   ) : billLabel ? (
                     <span className="cal-bill">
-                      {bill?.logo ? <img src={bill.logo} alt="" width="16" height="16" /> : null}
+                      {bill ? <img src={bill.logo} alt="" width="16" height="16" /> : null}
                       {billLabel}
                     </span>
                   ) : null}
@@ -298,9 +312,9 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
         </div>
         {compact && expanded ? null : (
           <div className="cal-grip">
-            <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous day" onClick={() => setShift((value) => value - 1)} />
+            <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous day" onClick={() => step(-1)} />
             <span className="cal-track" aria-hidden="true" />
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next day" onClick={() => setShift((value) => value + 1)} />
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next day" onClick={() => step(1)} />
           </div>
         )}
       </div>
@@ -316,7 +330,7 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
       ) : null}
       {shown === null ? null : (() => {
         const day = new Date(shown);
-        const facts = dayFacts(transactions, plans, day);
+        const facts = dayFacts(transactions, plans, day, categories);
         const diff = Math.round((shown - realToday.getTime()) / 86_400_000);
         const label = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : "";
         const date = day.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");

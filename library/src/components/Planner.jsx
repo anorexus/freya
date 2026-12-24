@@ -362,7 +362,6 @@ export function Planner({
           />
         ) : null}
         heading="Plan details"
-        showHeader
         logo={detail ? planLogo(detail) : undefined}
         hideAccount
         hideTime

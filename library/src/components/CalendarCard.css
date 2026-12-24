@@ -34,6 +34,8 @@
 
 .cal-well {
   position: relative;
+  /* Sideways drags step the days; vertical ones still scroll. */
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: 4px;
