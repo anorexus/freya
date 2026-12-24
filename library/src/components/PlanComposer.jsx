@@ -5,7 +5,7 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 import { draftFromPlan, planIssue, recordFromDraft } from "../../../src/data/plans.ts";
 import { monthKey, shiftMonth } from "../../../src/data/budgets.ts";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
-import { scopeSvg, billerNetflix, billerGrokBuild, billerMyRepublic, billerApple, billerYoutube, billerClaude, billerPln, billerGoogle, billerGrab } from "../assets/iconography/index.js";
+import { scopeSvg, billerNetflix, billerGrokBuild, billerMyRepublic, billerApple, billerYoutube, billerClaude, billerPln, billerGoogle, billerGrab, billerFigma } from "../assets/iconography/index.js";
 import { DistortionWave } from "distortion-waves";
 import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { turnPage } from "./TransactionDetails.jsx";
@@ -37,6 +37,7 @@ export const BILLERS = [
   { id: "PLN", name: "PLN", svg: billerPln },
   { id: "Google", name: "Google", svg: billerGoogle },
   { id: "Grab", name: "Grab", svg: billerGrab },
+  { id: "Figma", name: "Figma", svg: billerFigma },
 ];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const PEOPLE = [];

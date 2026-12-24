@@ -650,6 +650,8 @@
 .spend-pages {
   flex: none;
   overflow: hidden;
+  /* Sideways drags turn the page; vertical ones still scroll. */
+  touch-action: pan-y;
 }
 
 .spend-page-track {

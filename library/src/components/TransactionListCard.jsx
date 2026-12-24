@@ -72,7 +72,7 @@ export function categoryMark(icon, name, color, id) {
 const markUrls = new Map();
 
 /** The same mark as one image shared by every row. Inline copies cost about 9 KB of markup and two filters a row. */
-function categoryMarkUrl(icon, name, color) {
+export function categoryMarkUrl(icon, name, color) {
   const key = `${icon}|${name}|${color}`;
   let url = markUrls.get(key);
   if (!url) {

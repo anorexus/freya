@@ -210,6 +210,17 @@ export function CategoryDropdown({ categories, value, parent = null, subs = [], 
   );
 }
 
+// On phones the menus sit outside the scrolling row, so each one is told where its pill is.
+function placeMenu(event) {
+  const drop = event.target.closest(".fy-drop");
+  const bar = event.currentTarget.parentElement;
+  if (!drop) {return;}
+  const box = bar.getBoundingClientRect();
+  const room = box.width - Math.min(250, window.innerWidth - 16) - 8;
+  const left = Math.max(8, Math.min(drop.getBoundingClientRect().left - box.left, room));
+  event.currentTarget.style.setProperty("--menu-left", `${left}px`);
+}
+
 export function Transactions({
   onMenu = () => {},
   transactions: transactionsProp,
@@ -306,6 +317,19 @@ export function Transactions({
   const matched = needle ? inPerson.filter((row) => matches(row, needle)) : inPerson;
   const visible = listedRows(matched, walletId);
 
+  const filtered = sort !== "newest" || categoryId !== "all" || walletId !== "all" || person !== "all";
+  // No state until the first filter, so the exit animation does not play on mount.
+  const wasFiltered = useRef(filtered);
+  wasFiltered.current ||= filtered;
+
+  function resetFilters() {
+    setSort("newest");
+    setCategoryId("all");
+    setSubId(null);
+    setWalletId("all");
+    setPerson("all");
+  }
+
   return (
     <main className="dash tx-screen">
       <header className="dash-bar">
@@ -346,7 +370,15 @@ export function Transactions({
               </button>
             ) : null}
           </label>
-          <div className="tx-filter-row">
+          <div className="tx-filter-row" onClickCapture={placeMenu}>
+            <Button
+              className="tx-reset"
+              data-state={filtered ? "open" : wasFiltered.current ? "closed" : undefined}
+              iconOnly
+              icon={buttonIcons.close}
+              aria-label="Reset filters"
+              onClick={resetFilters}
+            />
             <SortDropdown value={sort} onChange={setSort} />
             <CategoryDropdown
               categories={filterCategories}

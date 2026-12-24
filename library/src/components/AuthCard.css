@@ -352,6 +352,21 @@ html:has(.auth-split) #root {
   letter-spacing: var(--type-caption-l-tracking);
 }
 
+.auth-legal a {
+  color: inherit;
+  transition: color 160ms ease;
+}
+
+.auth-legal a:hover {
+  color: var(--typography-title);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-legal a {
+    transition: none;
+  }
+}
+
 .auth-quiet {
   border: 0;
   background: transparent;

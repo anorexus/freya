@@ -182,6 +182,22 @@
   padding-left: 28px;
 }
 
+/* Centered under the parent's icon, level with this row's icon. */
+.is-sub .bgt-mark {
+  position: relative;
+}
+
+.is-sub .bgt-mark::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: -23px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fill-quaternary);
+}
+
 .bgt-name {
   min-width: 0;
   color: var(--typography-tertiary);

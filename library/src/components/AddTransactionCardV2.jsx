@@ -756,7 +756,8 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
 
   const account = wallets.find((wallet) => wallet.id === draft.account) ?? (draft.type === "TRANSFER" && !draft.account ? undefined : wallets[0]);
   const toAccount = wallets.find((wallet) => wallet.id === draft.toAccount);
-  const category = expenseCategories.find((item) => item.l1 === draft.categoryL1) ?? expenseCategories[0];
+  // A past expense can hold a category that is income now, so look past the current type before falling back.
+  const category = expenseCategories.find((item) => item.l1 === draft.categoryL1) ?? categories.find((item) => item.l1 === draft.categoryL1) ?? expenseCategories[0];
   const categoryLabel = draft.categoryL2 ? `${category?.l1 || draft.categoryL1} > ${draft.categoryL2}` : (category?.l1 || "Uncategorized");
   const people = beneficiaries.filter((person) => draft.people.includes(person.id));
   const filteredPeople = beneficiaries.filter((person) => person.name.toLowerCase().includes(query.trim().toLowerCase()));

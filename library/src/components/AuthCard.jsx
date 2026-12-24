@@ -94,7 +94,8 @@ export function AuthCard({
                 </div>
                 {legal ? (
                   <p className="auth-legal">
-                    By signing in with Google, you agree to Freya’s Terms & Conditions and Privacy Policy.
+                    By signing in with Google, you agree to Freya’s Terms & Conditions and{" "}
+                    <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy Policy</a>.
                   </p>
                 ) : null}
                 {onSignOut ? (

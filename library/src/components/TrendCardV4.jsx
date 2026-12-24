@@ -10,6 +10,7 @@ import { activeMonth, periodForMonth } from "../period.js";
 import { useFirstDraw } from "../firstDraw.js";
 import { earliestTrendDate, expenseTrend, formatCompactRupiah, monthsBefore } from "../trend.js";
 import { wealthOutlook } from "../outlook.js";
+import { startSwipeStep } from "../swipeBack.js";
 import "./SpendingCard.css";
 import "./TrendCardV4.css";
 
@@ -277,7 +278,7 @@ function Legend({ items, label }) {
   const safePage = Math.max(0, Math.min(page, pages.length - 1));
   return (
     <div className="spend-rows st4-legend" role="group" aria-label={label}>
-      <div className="spend-pages">
+      <div className="spend-pages" onPointerDown={pages.length > 1 ? (event) => startSwipeStep(event, (by) => setPage(Math.max(0, Math.min(safePage + by, pages.length - 1)))) : undefined}>
         <div className="spend-page-track" style={{ width: `${pages.length * 100}%`, transform: `translateX(-${(safePage * 100) / Math.max(1, pages.length)}%)` }}>
           {pages.map((list, pageIndex) => (
             <div className="spend-page" key={pageIndex} aria-hidden={pageIndex === safePage ? undefined : true}>

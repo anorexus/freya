@@ -1,5 +1,5 @@
 import { CATEGORIES, type CategoryOption } from "./categories";
-import { renamedCells, type CategoryDraft } from "./categoryEdits";
+import { renamedCells, renameType, type CategoryDraft } from "./categoryEdits";
 import { BASE_TRANSACTION_HEADERS, BREAKDOWN_HEADERS, CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, WALLET_HEADERS } from "../domain/contract";
 import { newPlanId, newTransactionId, parseLedgerStamp, storedAmount } from "../domain/money";
 import type { NewTransaction, StoredRow } from "../domain/types";
@@ -387,13 +387,17 @@ export async function writeCategory(accessToken: string, spreadsheetId: string, 
       put(tab, parent + 1, column("icon"), next.icon);
       put(tab, parent + 1, column("color"), next.color);
     }
+    if (next.type !== previous.type) {
+      for (const index of found) {put(tab, index + 1, column("type"), next.type);}
+    }
     if (next.l1 !== previous.l1) {
+      const only = renameType(previous, grid.slice(1).map((row) => ({ type: cellAt(row, column("type")) as CategoryOption["type"], l1: cellAt(row, column("category_l1")) })));
       for (const index of found) {put(tab, index + 1, column("category_l1"), next.l1);}
       const tabs = await tabTitles(accessToken, spreadsheetId);
-      // Budgets and plans only spend, so an income rename leaves them alone.
-      const others = [SHEET_TABS[0], ...(previous.type === "EXPENSE" ? ["Budgets", "Recurring", "Plans"] : [])];
+      // Budgets and plans only spend, so they follow the expense category when both types share the name.
+      const others = [SHEET_TABS[0], ...(only !== "INCOME" ? ["Budgets", "Recurring", "Plans"] : [])];
       for (const title of others.filter((item) => tabs.includes(item))) {
-        const cells = renamedCells(await readTab(accessToken, spreadsheetId, title), previous.l1, next.l1, title === SHEET_TABS[0] ? previous.type : undefined);
+        const cells = renamedCells(await readTab(accessToken, spreadsheetId, title), previous.l1, next.l1, title === SHEET_TABS[0] ? only : undefined);
         for (const cell of cells) {put(title, cell.row, cell.column, cell.value);}
       }
     }

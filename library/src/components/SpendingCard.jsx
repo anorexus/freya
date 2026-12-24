@@ -3,6 +3,7 @@ import { expenseBreakdown, formatShare, netting, subcategoryBreakdown, subcatego
 import { useFirstDraw } from "../firstDraw.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { inLabeledMonth } from "../period.js";
+import { startSwipeStep } from "../swipeBack.js";
 import { formatCompactRupiah } from "../trend.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
@@ -919,7 +920,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
                 )}
               </div>
             ) : null}
-            <div className="spend-pages">
+            <div className="spend-pages" onPointerDown={pageCount > 1 ? (event) => startSwipeStep(event, (by) => setPage(Math.max(0, Math.min(safePage + by, pageCount - 1)))) : undefined}>
             <div
               className="spend-page-track"
               style={{

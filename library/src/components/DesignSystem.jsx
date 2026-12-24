@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import systemIcon from "../assets/icon/system.svg?raw";
+import { arrowLeft, scopeSvg } from "../assets/iconography/index.js";
 import { sampleTransactions } from "../cashflow.js";
+import { startSwipeBack } from "../swipeBack.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { Button, ProcessingButton, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
@@ -158,7 +160,8 @@ function TokenValue({ name, values }) {
   return <code>{values[name] || name}</code>;
 }
 
-export function DesignSystem({ onMenu = () => {} }) {
+/** @param {{ onBack?: (how?: { still?: boolean }) => void }} props */
+export function DesignSystem({ onBack }) {
   const [values, setValues] = useState({});
 
   useEffect(() => {
@@ -175,10 +178,14 @@ export function DesignSystem({ onMenu = () => {} }) {
   }, []);
 
   return (
-    <main className="dash docs">
+    <main className="dash docs" onPointerDown={onBack ? (event) => startSwipeBack(event, onBack) : undefined}>
       <header className="dash-bar">
-        <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
+          {onBack ? (
+            <button type="button" className="plan-back" aria-label="Back" onClick={() => onBack()}>
+              <span dangerouslySetInnerHTML={{ __html: scopeSvg(arrowLeft, "docs-back") }} />
+            </button>
+          ) : null}
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: systemIcon }} />
           Design system
         </h1>

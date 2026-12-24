@@ -12,9 +12,9 @@ import type { LibraryDraft } from './pages/Dashboard';
 import { ImportPage } from "../library/src/components/ImportPage.jsx";
 import { SettingsPage } from "../library/src/components/SettingsPage.jsx";
 import { LogDialog } from "./components/LogDialog";
-import { Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
+import { IN_PROFILE_MENU, Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
 import { DesignSystem } from "../library/src/components/DesignSystem.jsx";
-import { dashboardSub, goBack, popMoves, recordPage } from "../library/src/navHistory.js";
+import { dashboardSub, goBack, keepDashboardSub, popMoves, recordPage } from "../library/src/navHistory.js";
 import { AuthCard } from "../library/src/components/AuthCard.jsx";
 import { blockTextSelection, onNumericCopy } from "../library/src/numericCopy.js";
 import { PullToRefresh } from "../library/src/components/PullToRefresh.jsx";
@@ -132,6 +132,15 @@ function Frame() {
     else {slideTabs(ledger.view, parent, () => ledger.setView(parent));}
   }
 
+  /** Settings, Import, Library and Categories sit on the profile page, a Dashboard sub-page. */
+  function backToProfile(how?: { still?: boolean }) {
+    if (goBack("dashboard/profile", how?.still)) {return;}
+    keepDashboardSub("profile");
+    recordPage("dashboard", { sub: "profile", url: viewUrl("dashboard"), replace: true });
+    if (how?.still) {ledger.setView("dashboard");}
+    else {slideTabs(ledger.view, "dashboard", () => ledger.setView("dashboard"));}
+  }
+
   if (!isLibraryPath() && (ledger.gate === "login" || ledger.gate === "opening")) {
     return (
       <AuthCard
@@ -192,7 +201,7 @@ function Frame() {
   return (
     <div className="lib-shell">
       <Sidebar
-        page={ledger.view === "categories" ? "settings" : ledger.view}
+        page={ledger.view}
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
         onNavigate={(target: string, how?: { still?: boolean }) => {
@@ -206,8 +215,8 @@ function Frame() {
               // The login gate reads the path on the next render, so a path change is recorded here, not in the effect.
               if (window.location.pathname !== viewUrl(id)) {recordPage(id, { url: viewUrl(id) });}
             };
-            // Tab bar taps swap the page without the slide.
-            if (how?.still) {open();}
+            // Tab bar taps swap the page without the slide, except Dashboard from a profile page.
+            if (how?.still && !(id === "dashboard" && IN_PROFILE_MENU.includes(ledger.view))) {open();}
             else {slideTabs(ledger.view, id, open);}
           }
           setMenuOpen(false);
@@ -304,7 +313,7 @@ function Frame() {
         />
       ) : ledger.view === "import" ? (
         <ImportPage
-          onMenu={() => setMenuOpen(true)}
+          onBack={backToProfile}
           rows={ledger.rows}
           categories={ledger.categories}
           wallets={ledger.wallets}
@@ -313,24 +322,21 @@ function Frame() {
         />
       ) : ledger.view === "settings" ? (
         <SettingsPage
-          onMenu={() => setMenuOpen(true)}
-          onBack={(how?: { still?: boolean }) => backTo("dashboard", how?.still)}
+          onBack={backToProfile}
           transactions={libraryRows(ledger)}
           plans={ledger.plans}
           simulation={ledger.gate === "simulation"}
-          onCategories={() => ledger.setView("categories")}
         />
       ) : ledger.view === "categories" ? (
         <CategoriesPage
-          onMenu={() => setMenuOpen(true)}
-          onBack={(how?: { still?: boolean }) => backTo(window.matchMedia("(width < 1024px)").matches ? "dashboard" : "settings", how?.still)}
+          onBack={backToProfile}
           categories={ledger.categories}
           transactions={ledger.rows}
           canWrite={ledger.gate === "simulation" || (Boolean(ledger.sheet && ledger.session) && ledger.schema.ok)}
           onSave={ledger.saveCategory}
         />
       ) : ledger.view === "system" ? (
-        <DesignSystem onMenu={() => setMenuOpen(true)} />
+        <DesignSystem onBack={backToProfile} />
       ) : (
         <Dashboard
           onMenu={() => setMenuOpen(true)}

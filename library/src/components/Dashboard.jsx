@@ -487,7 +487,6 @@ export function Dashboard({
           />
         ) : null}
         heading="Plan details"
-        showHeader
         logo={planDetail ? planLogo(planDetail) : undefined}
         hideAccount
         hideTime

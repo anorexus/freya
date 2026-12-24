@@ -96,7 +96,7 @@ export default function App() {
       <Sidebar page={page} onNavigate={navigate} mobileOpen={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="lib-page">
       {page === "system" ? (
-        <DesignSystem onMenu={() => setMenuOpen(true)} />
+        <DesignSystem />
       ) : page === "transactions" ? (
         <Transactions onMenu={() => setMenuOpen(true)} />
       ) : page === "analytics" ? (
