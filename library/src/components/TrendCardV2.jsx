@@ -25,7 +25,7 @@ function pageLabel(points, monthly) {
   return `${side(first)} - ${side(last)}`;
 }
 
-function ExpenseColumn({ point, active, ratio, minimum, onSelect }) {
+export function ExpenseColumn({ point, tip = null, active, ratio, minimum, onSelect }) {
   const bar = active ? (
     <>
       <span className="et-stem is-on" />
@@ -53,7 +53,7 @@ function ExpenseColumn({ point, active, ratio, minimum, onSelect }) {
             style={minimum ? undefined : { flexGrow: ratio, flexBasis: 0 }}
           >
             <span className="et-tip">
-              <CopyAmount>{formatCompactRupiah(point.amount)}</CopyAmount>
+              <CopyAmount>{tip ?? formatCompactRupiah(point.amount)}</CopyAmount>
             </span>
             {bar}
             <span className="et-date">{point.day}</span>

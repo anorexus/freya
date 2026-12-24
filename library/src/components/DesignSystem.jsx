@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { monthKey, shiftMonth } from "../../../src/data/budgets.ts";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import systemIcon from "../assets/icon/system.svg?raw";
 import { arrowLeft, scopeSvg } from "../assets/iconography/index.js";
 import { sampleTransactions } from "../cashflow.js";
 import { startSwipeBack } from "../swipeBack.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
+import { BudgetBars } from "./BudgetBars.jsx";
+import { BudgetTrendV2 } from "./BudgetTrendV2.jsx";
 import { Button, ProcessingButton, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { CalendarCard } from "./CalendarCard.jsx";
 import { DatePickerCard } from "./DatePickerCard.jsx";
@@ -22,7 +25,7 @@ import { ProgressBar } from "./ProgressBar.jsx";
 import { TrendCard } from "./TrendCard.jsx";
 import { TrendCardV2 } from "./TrendCardV2.jsx";
 import { TransactionDetails } from "./TransactionDetails.jsx";
-import { TransactionListCard, TransactionRow } from "./TransactionListCard.jsx";
+import { TransactionListCard, TransactionRow, categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
@@ -143,6 +146,32 @@ function trendV4Preview(today = new Date()) {
     if (date > end) {date.setTime(end.getTime());}
     return { date, type: "EXPENSE", amount: million * 1_000_000, category_l1: "Food" };
   });
+}
+
+/** Fourteen months of one budget, oldest first. The last is the running month, and one has no spending. */
+const BUDGET_SPENT = [980, 1420, 1610, 760, 1180, 1340, 1890, 1050, 1275, 1640, 0, 1310, 1720, 640];
+
+function budgetPreview(id) {
+  const month = monthKey(new Date());
+  const { icon, color } = categoryPaint("Shopping", CATEGORIES, "EXPENSE");
+  const months = new Map(BUDGET_SPENT.map((spent, index) => [shiftMonth(month, index - BUDGET_SPENT.length + 1), spent * 1000]));
+  return {
+    name: "Shopping",
+    mark: { color, html: categoryMark(icon, "Shopping", color, id) },
+    month,
+    history: BUDGET_SPENT.length - 6,
+    pointFor: (key) => {
+      const [year, index] = key.split("-").map(Number);
+      return {
+        key,
+        month: new Date(year, index - 1, 1).toLocaleDateString("en-GB", { month: "short" }),
+        year,
+        spent: months.get(key) ?? 0,
+        budget: 1_500_000,
+        finished: key < month && months.has(key),
+      };
+    },
+  };
 }
 
 function netWorthPreview(today = new Date()) {
@@ -445,6 +474,26 @@ export function DesignSystem({ onBack }) {
             <div className="st4-preview">
               <TrendCardV4 transactions={trendV4Preview()} />
               <TrendCardV4 transactions={trendV4Preview()} />
+            </div>
+          </div>
+          <div className="docs-group">
+            <div className="docs-head">
+              <h3>Budget trend v2</h3>
+              <p>One square line that rises to each month’s spending and drops back to the floor, with a dotted fill. A month with no spending stays flat. The dashed line is the average of the finished months on screen, so the running month does not pull it down. Selecting a month lights its part of the line and shows what was spent. The footer shows what is left of that month’s budget, or how far over it went.</p>
+            </div>
+            <div className="br-preview">
+              <BudgetTrendV2 {...budgetPreview("budget-trend-wide")} />
+              <BudgetTrendV2 {...budgetPreview("budget-trend-narrow")} />
+            </div>
+          </div>
+          <div className="docs-group">
+            <div className="docs-head">
+              <h3>Budget bars</h3>
+              <p>The same card with one bar a month. The outline is that month’s budget, the hatched part is what was spent, and a red cap is what went over. Selecting a month lights its bar, and the dot and tip glide to what was spent.</p>
+            </div>
+            <div className="br-preview">
+              <BudgetTrendV2 {...budgetPreview("budget-bars-wide")} chart={BudgetBars} />
+              <BudgetTrendV2 {...budgetPreview("budget-bars-narrow")} chart={BudgetBars} />
             </div>
           </div>
           <div className="docs-group">

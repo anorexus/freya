@@ -103,10 +103,10 @@ export function runwaySummary({ transactions = [], wallets = [], today = new Dat
 export function runwayChoices(summary, plans = []) {
   const last = summary.months.at(-1);
   const rises = (last?.changes?.all ?? []).filter((item) => item.amount > 0).slice(0, 3)
-    .map((item) => ({ id: `c-${item.name}`, name: item.name, detail: `Back to ${last.before.name}'s level`, amount: item.amount }));
+    .map((item) => ({ id: `c-${item.name}`, name: item.name, detail: `If you go back to ${last.before.name}'s level`, amount: item.amount }));
   const recurring = plans
     .filter((plan) => plan.kind === "recurring" && plan.active !== false && plan.frequency !== "annually" && plan.amount > 0)
-    .map((plan) => ({ id: `p-${plan.id}`, name: plan.name, detail: "Stop paying this", amount: monthShare(plan.amount, plan.frequency, MONTH_DAYS) }))
+    .map((plan) => ({ id: `p-${plan.id}`, name: plan.name, detail: "If you stop paying this", amount: monthShare(plan.amount, plan.frequency, MONTH_DAYS) }))
     .sort((a, b) => b.amount - a.amount);
   return { rises, recurring };
 }

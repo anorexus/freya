@@ -36,7 +36,7 @@ function onOrBefore(row, through) {
   return !Number.isNaN(date.getTime()) && utcDay(date) <= utcDay(through);
 }
 
-/** Credit-card debt plus the Debt category still outstanding after collection and repayment. */
+/** Credit-card debt plus the Debt category not yet repaid. Debt Collection is money others pay back, so it never lowers it. */
 function debtSlices(accounts, transactions, categories, through) {
   const cards = accounts
     .filter((account) => isCredit(account) && account.balance < 0)
@@ -47,7 +47,7 @@ function debtSlices(accounts, transactions, categories, through) {
     if (!onOrBefore(row, through)) {continue;}
     const name = row.category_l1 || "";
     if (name === "Debt") {borrowed += amountOf(row);}
-    if (name === "Debt Collection" || name === "Repayment") {repaid += amountOf(row);}
+    if (name === "Repayment") {repaid += amountOf(row);}
   }
   const category = Math.max(0, borrowed - repaid);
   const color = categories?.find((item) => item.l1 === "Debt")?.color || DEBT_ARC;
@@ -57,24 +57,25 @@ function debtSlices(accounts, transactions, categories, through) {
   return rows.sort((a, b) => b.balance - a.balance);
 }
 
-/** Debt ring fills up to liquidity. Past that, net worth is negative and the ring stays empty. */
-function debtArcSweep(liquidity, debt, full) {
+/** Outer ring: liquidity left after debt. Full with no debt, empty once debt reaches liquidity. */
+function worthArcSweep(liquidity, debt, full) {
   const max = full ? Math.PI * 2 : Math.PI;
-  if (debt > liquidity || liquidity <= 0 || debt <= 0) {return 0;}
-  return (debt / liquidity) * max;
+  if (liquidity <= 0 || debt >= liquidity) {return 0;}
+  return ((liquidity - debt) / liquidity) * max;
 }
 
-const debtArcCheck = debtArcSweep(100, 40, true) > 0
-  && debtArcSweep(100, 100, true) === Math.PI * 2
-  && debtArcSweep(100, 140, true) === 0
-  && debtArcSweep(0, 10, true) === 0;
-if (!debtArcCheck) {throw new Error("debt arc");}
+const worthArcCheck = worthArcSweep(100, 25, true) === Math.PI * 1.5
+  && worthArcSweep(100, 0, true) === Math.PI * 2
+  && worthArcSweep(100, 140, true) === 0
+  && worthArcSweep(0, 10, true) === 0;
+if (!worthArcCheck) {throw new Error("net worth arc");}
 
 const debtCheck = debtSlices(
   [{ id: "card", name: "Card", type: "Credit", balance: -40, color: "#111" }, { id: "cash", type: "Cash", balance: 100 }],
   [
     { category_l1: "Debt", signed: 25, date: new Date(2026, 0, 2) },
     { category_l1: "Repayment", signed: -10, date: new Date(2026, 0, 3) },
+    { category_l1: "Debt Collection", signed: 7, date: new Date(2026, 0, 4) },
     { category_l1: "Debt", signed: 5, date: new Date(2026, 2, 1) },
   ],
   [{ l1: "Debt", color: "#4CAF50" }],
@@ -122,7 +123,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
   const liquidity = accounts.reduce((sum, account) => sum + (account.balance > 0 ? account.balance : 0), 0);
   const debt = owed.reduce((sum, account) => sum + account.balance, 0);
   const arcStart = compact ? Math.PI : Math.PI / 2;
-  const arcSweep = debtArcSweep(liquidity, debt, !compact);
+  const arcSweep = worthArcSweep(liquidity, debt, !compact);
   paintGauge.current = () => {
     const svg = pieRef.current?.querySelector("svg");
     if (!svg) {return;}
@@ -202,7 +203,6 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
       ? (legend.find((arc) => arc.id === pinned) ?? null)
       : (arcs.find((arc) => arc.id === hover) ?? null);
   const netWorth = liquidity - debt;
-  const debtShare = liquidity > 0 ? debt / liquidity : (debt > 0 ? 1 : 0);
   const worthDate = through instanceof Date ? through : through ? new Date(through) : new Date();
   const worthNow = new Date();
   const worthLabel = worthDate.getFullYear() === worthNow.getFullYear() && worthDate.getMonth() === worthNow.getMonth()
@@ -377,7 +377,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
               <p className="spend-total">
                 <strong className={netOn ? (netWorth < 0 ? "is-deficit" : "is-surplus") : undefined}><CopyAmount odometer intro={intro} base={restingAmount}>{centerAmount}</CopyAmount></strong>
                 <span>
-                  {netOn ? worthLabel : shown ? `${shown.name} ${formatShare(shown.share)}` : net ? `${formatShare(debtShare)} from available liquidity` : "Total liquidity"}
+                  {netOn ? worthLabel : shown ? `${shown.name} ${formatShare(shown.share)}` : net ? `${formatRupiah(netWorth)} left` : "Total liquidity"}
                 </span>
               </p>
             </div>

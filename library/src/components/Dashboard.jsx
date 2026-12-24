@@ -12,9 +12,8 @@ import { includeSavings, monthStartDay } from "../../../src/data/localLedger.ts"
 import { sampleTransactions } from "../cashflow.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
 import { dashboardSub, goBack, keepDashboardSub, popMoves, recordPage } from "../navHistory.js";
-import { countsTowardRunway, isSavings } from "../money.js";
 import { adoptMonth, chooseMonth, stepMonth, useViewMonth } from "../viewMonth.js";
-import { AddTransactionCardV2, freshDraft } from "./AddTransactionCardV2.jsx";
+import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor, turnPage } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
 import { slidePage } from "./Sidebar.jsx";
@@ -323,11 +322,6 @@ export function Dashboard({
   const closed = monthOffset < 0;
   const closedBalances = closed ? balancesFor(transactions, rangeEnd) : null;
   const keepWallets = closedBalances ? wallets.map((wallet) => ({ ...wallet, balance: closedBalances.get(wallet.id) ?? 0 })) : liveWallets;
-  // The transfer goes from the fullest everyday wallet to the fullest savings one.
-  const fullest = (list) => list.reduce((best, wallet) => (!best || wallet.balance > best.balance ? wallet : best), null);
-  const spendable = liveWallets.filter(countsTowardRunway);
-  const savingFrom = fullest(spendable.filter((wallet) => !isSavings(wallet)));
-  const savingTo = fullest(spendable.filter(isSavings));
   return (
     <div className="dash-stage" data-dir={profileDir || undefined} data-sub={subDir || undefined}>
     {sub === "afford" ? (
@@ -347,6 +341,7 @@ export function Dashboard({
       <InsightsPage
         wallets={liveWallets}
         transactions={transactions}
+        categories={categories}
         plans={plans}
         startDay={startDay}
         today={now}
@@ -354,11 +349,6 @@ export function Dashboard({
         onShowCategory={onShowAll ? (category, offset) => {
           chooseMonth(offset);
           onShowAll({ category, person: "all" });
-        } : undefined}
-        onMoveToSavings={onSave && !addDisabled && savingFrom && savingTo ? (amount) => {
-          setEditDraft({ ...freshDraft(wallets, categories), type: "TRANSFER", amount: String(amount), account: savingFrom.id, toAccount: savingTo.id });
-          setFormKey((key) => key + 1);
-          setLogOpen(true);
         } : undefined}
       />
     ) : null}

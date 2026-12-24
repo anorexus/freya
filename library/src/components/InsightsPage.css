@@ -60,25 +60,29 @@
 }
 
 .in-marks {
-  position: relative;
-  height: 16px;
+  display: flex;
+  justify-content: space-between;
   margin-top: 8px;
 }
 
 .in-marks span {
-  position: absolute;
+  flex: 1;
   color: var(--typography-tertiary);
-  font-family: var(--type-numeric-xs-family);
-  font-weight: var(--type-numeric-xs-weight);
-  font-size: var(--type-numeric-xs-size);
-  line-height: var(--type-numeric-xs-line);
+  font-family: var(--type-caption-l-family);
+  font-weight: var(--type-caption-l-weight);
+  font-size: var(--type-caption-l-size);
+  line-height: var(--type-caption-l-line);
+  text-align: center;
   white-space: nowrap;
-  transform: translateX(-50%);
   transition: color var(--liq-duration) var(--liq-ease);
 }
 
+.in-marks span:first-child {
+  text-align: left;
+}
+
 .in-marks span:last-child {
-  transform: translateX(-100%);
+  text-align: right;
 }
 
 .in-marks .is-hit {
@@ -119,6 +123,73 @@
   border-bottom: 0;
 }
 
+/* Trims the panel's 16px gap to 12px, the same as the first row's own padding below. */
+.in-change {
+  display: flow-root;
+  margin-top: -4px;
+}
+
+.in-text.in-insight {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px 12px 12px;
+  border: 1px solid var(--outline-low);
+  border-radius: 12px;
+  background: var(--background-primary);
+}
+
+.in-change .in-insight {
+  margin: 12px 0;
+}
+
+.in-change .in-note {
+  padding-bottom: 16px;
+}
+
+/* The title already sets the gap above the first row. */
+.in-change .in-note + .in-rows li:first-child {
+  padding-top: 0;
+}
+
+.in-insight svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.in-category {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.in-dot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.in-dot::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.in-dot.is-positive::before {
+  background: var(--fill-positive);
+}
+
+.in-dot.is-negative::before {
+  background: var(--fill-negative);
+}
+
+.in-fold .in-rows + .in-note {
+  padding-top: 16px;
+}
+
 .in-rows b,
 .in-choice b {
   flex: none;
@@ -127,12 +198,33 @@
   font-variant-numeric: tabular-nums;
 }
 
-.in-chart {
+.et-chart.in-chart {
   position: relative;
   flex: none;
+  height: 302px;
+  margin-top: 0;
 }
 
-/* Over the bars, under the chart tip. */
+/* Solid under its gradient, so the goal line stays hidden behind the selected month. */
+.in-chart .et-wash {
+  background-color: var(--background-primary);
+  animation: in-swap 0.3s ease-out;
+}
+
+.in-chart.is-draw .et-capsule {
+  animation: in-rise 900ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+/* Keeps in-swap in the list, so it does not replay when the entrance ends. */
+.in-chart.is-draw .et-wash {
+  animation: in-swap 0.3s ease-out, in-rise 900ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+@keyframes in-rise {
+  from { flex-grow: 0; }
+}
+
+/* Over the bars, but behind the selected one. */
 .in-goal {
   position: absolute;
   z-index: 1;
@@ -142,16 +234,76 @@
   pointer-events: none;
 }
 
+.in-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--fill-quaternary);
+  color: var(--typography-title);
+  font-family: var(--type-numeric-xs-family);
+  font-weight: var(--type-numeric-xs-weight);
+  font-size: var(--type-numeric-xs-size);
+  line-height: var(--type-numeric-xs-line);
+  white-space: nowrap;
+  transform: translate(0, -50%);
+  transition: left 450ms cubic-bezier(0.2, 0, 0, 1), transform 450ms cubic-bezier(0.2, 0, 0, 1);
+  animation: in-tag-left 450ms ease-out;
+}
+
+.in-tag.is-right {
+  left: 100%;
+  transform: translate(-100%, -50%);
+  animation-name: in-tag-right;
+}
+
+/* An arrow on each end; only the one facing the line shows. */
+.in-tag::before,
+.in-tag::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  border: 5px solid transparent;
+  transform: translateY(-50%);
+  transition: opacity 200ms ease-out;
+}
+
+.in-tag::before {
+  right: 100%;
+  border-right-color: var(--fill-quaternary);
+  border-left: 0;
+  opacity: 0;
+}
+
+.in-tag::after {
+  left: 100%;
+  border-left-color: var(--fill-quaternary);
+  border-right: 0;
+}
+
+.in-tag.is-right::before {
+  opacity: 1;
+}
+
+.in-tag.is-right::after {
+  opacity: 0;
+}
+
+/* Two names, so the blur replays on every change of side. */
+@keyframes in-tag-left {
+  50% { filter: blur(var(--transition-blur-side)); }
+}
+
+@keyframes in-tag-right {
+  50% { filter: blur(var(--transition-blur-side)); }
+}
+
 .in-why {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 16px;
-}
-
-.in-why .in-note {
-  margin-top: 4px;
-  text-align: center;
 }
 
 .in-swap {
@@ -188,13 +340,17 @@
   border-top: 1px solid var(--outline-low);
 }
 
+.in-choice b {
+  text-align: right;
+}
+
 .in-choice > span:not(.at2-check) {
   flex: 1;
   min-width: 0;
 }
 
 .in-choice small,
-.in-content .af-rows small {
+.in-totals small {
   display: block;
   color: var(--typography-body);
   font-family: var(--type-caption-l-family);
@@ -203,7 +359,16 @@
   line-height: var(--type-caption-l-line);
 }
 
-.in-content .af-rows b {
+/* The panel's own padding is enough above the first row and below the last. */
+.in-totals {
+  margin: -12px 0;
+}
+
+.in-totals span {
+  color: var(--typography-title);
+}
+
+.in-totals b {
   text-align: right;
 }
 
@@ -276,10 +441,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .in-swap {
+  .in-swap,
+  .in-chart .et-wash,
+  .in-tag,
+  .in-tag.is-right {
     animation: none;
   }
 
+  .in-tag,
+  .in-tag::before,
+  .in-tag::after,
   .in-marks span,
   .in-scale .sts-track .progress-bar-fill,
   .in-steps .sts-track .progress-bar-fill {

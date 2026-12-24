@@ -1,0 +1,190 @@
+.pc {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 16px;
+}
+
+.pc-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pc-line {
+  fill: none;
+  stroke: var(--fill-quaternary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pc-line.is-lit {
+  stroke: var(--typography-title);
+}
+
+.pc-dot {
+  fill: var(--fill-quaternary);
+}
+
+.pc-dot.is-lit {
+  fill: var(--typography-title);
+}
+
+.pc-average {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  pointer-events: none;
+  transition: opacity var(--duration) var(--ease);
+}
+
+.pc-average.is-off {
+  opacity: 0;
+}
+
+.pc-average::before {
+  position: absolute;
+  right: var(--pc-gutter);
+  left: 0;
+  border-top: 1px dashed var(--fill-tertiary);
+  content: "";
+}
+
+.pc-average > span {
+  position: absolute;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--pc-gutter) - 6px);
+  color: var(--typography-body);
+  font-family: var(--type-caption-m-family);
+  font-size: var(--type-caption-m-size);
+  font-weight: var(--type-caption-m-weight);
+  line-height: var(--type-caption-m-line);
+  letter-spacing: var(--type-caption-m-tracking);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.pc-average b {
+  color: var(--typography-title);
+  font-family: var(--type-numeric-xs-family);
+  font-weight: var(--type-numeric-xs-weight);
+}
+
+.pc-points {
+  position: absolute;
+  inset: 0 var(--pc-gutter) 0 0;
+  display: flex;
+}
+
+.pc-point {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+
+.pc-point:focus-visible {
+  outline: 1px solid var(--outline-high);
+}
+
+.pc-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+  animation: pc-swap 300ms var(--ease);
+}
+
+.pc-top {
+  color: var(--typography-body);
+  font-family: var(--type-caption-m-family);
+  font-size: var(--type-caption-m-size);
+  font-weight: var(--type-caption-m-weight);
+  line-height: var(--type-caption-m-line);
+  letter-spacing: var(--type-caption-m-tracking);
+  transition: color var(--duration) var(--ease);
+}
+
+.pc-point.is-on .pc-top {
+  color: var(--typography-title);
+}
+
+.pc-low {
+  color: var(--typography-title);
+  font-family: var(--type-numeric-xs-family);
+  font-size: var(--type-numeric-xs-size);
+  font-weight: var(--type-numeric-xs-weight);
+  line-height: var(--type-numeric-xs-line);
+  letter-spacing: var(--type-numeric-xs-tracking);
+}
+
+/* Beats the cashflow card's own tip, which hides until its column is picked. */
+.pc.pc > .chart-tip {
+  bottom: auto;
+  opacity: 1;
+  filter: none;
+  transform: translateX(-50%);
+  transition: none;
+}
+
+.pc.is-draw .pc-line {
+  stroke-dasharray: 1;
+  animation: pc-draw 1100ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+.pc.is-draw :is(.pc-area, .pc-average, .chart-tip) {
+  animation: pc-in 400ms var(--ease) 800ms backwards;
+}
+
+@keyframes pc-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes pc-in {
+  from { opacity: 0; }
+}
+
+@keyframes pc-swap {
+  from {
+    opacity: 0;
+    filter: blur(var(--transition-blur-side));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-labels,
+  .pc.is-draw .pc-line,
+  .pc.is-draw :is(.pc-area, .pc-average, .chart-tip) { animation: none; }
+
+  .pc-average,
+  .pc-top { transition: none; }
+}
+
+.br-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.br-preview .cf2:first-child {
+  width: 480px;
+}
+
+.br-preview .cf2:last-child {
+  width: 320px;
+}

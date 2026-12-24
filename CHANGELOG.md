@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 — Insights and debt tweaks (0.1.46)
+
+- Redesign the savings rate chart with a goal tag, category marks and an insight line.
+- Explain card debt and net worth on Insights, and remove the Move to savings button.
+- The outer debt ring now shows what is left after debt. Debt Collection no longer lowers the debt.
+- Add budget trend and budget bar previews to the design system.
+
 ## 2026-12-24 — Insights page (0.1.45)
 
 - Add an Insights page with runway and savings rate.

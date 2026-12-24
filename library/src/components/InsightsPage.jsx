@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { scopeSvg } from "../assets/iconography/index.js";
+import { insight, scopeSvg } from "../assets/iconography/index.js";
 import { formatShare } from "../expense.js";
 import { useFirstDraw } from "../firstDraw.js";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
@@ -11,17 +11,20 @@ import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
-import { Column } from "./TrendCardV3.jsx";
+import { categoryMarkUrl, categoryPaint } from "./TransactionListCard.jsx";
+import { ExpenseColumn } from "./TrendCardV2.jsx";
 import "./FreeToSpendCard.css";
 import "./SpendingCard.css";
+import "./TrendCardV3.css";
 import "./InsightsPage.css";
 
 const TOP_GOAL = RUNWAY_GOALS.at(-1);
 const AHEAD = 6;
-/** Height a bar can fill in a TrendCardV3 column, and the column's full height. */
-const PLOT = 250;
-const COLUMN = 274;
-const SHORT_BAR = 80;
+/** Sizes inside the 302px chart: what a bar can fill, the date under it, and the selected column, which runs to the floor. */
+const PLOT = 226;
+const BELOW = 36;
+const COLUMN = 270;
+const SHORT_BAR = 72;
 
 const monthsText = (count) => `${count.toFixed(1)} months`;
 const goalText = (goal) => (goal === 1 ? "1 month" : `${goal} months`);
@@ -75,9 +78,7 @@ function RunwayBar({ months, label }) {
       </div>
       <div className="in-marks" aria-hidden="true">
         {RUNWAY_GOALS.map((goal) => (
-          <span key={goal} className={months >= goal ? "is-hit" : ""} style={{ left: `${(goal / TOP_GOAL) * 100}%` }}>
-            {goal === TOP_GOAL ? goalText(goal) : goal}
-          </span>
+          <span key={goal} className={months >= goal ? "is-hit" : ""}>{`${goal} mo`}</span>
         ))}
       </div>
     </div>
@@ -110,8 +111,8 @@ function RunwayCard({ summary, today }) {
       <p className="in-note">{goal ? `${formatRupiah(goal * spending - money)} more gets you to ${goalText(goal)}.` : `You've passed ${goalText(TOP_GOAL)}.`}</p>
       <Fold open={open}>
         <ul className="in-rows">
-          <li><span>Cash and savings</span><b>{formatRupiah(money + debt)}</b></li>
-          {debt > 0 ? <li><span>Card debt</span><b>{formatRupiah(-debt)}</b></li> : null}
+          <li><span className="in-dot is-positive">Cash and savings</span><b>{formatRupiah(money + debt)}</b></li>
+          {debt > 0 ? <li><span className="in-dot is-negative">Card debt</span><b>{formatRupiah(-debt)}</b></li> : null}
           <li><span>Average monthly spending</span><b>{formatRupiah(spending)}</b></li>
         </ul>
         <p className="in-note">
@@ -133,26 +134,29 @@ function changeText({ income, expense, before }) {
   return parts.length ? `You ${parts.join(" and ")} than in ${before.name}` : `Much the same as ${before.name}`;
 }
 
-function SavingsRateCard({ months, onShowCategory }) {
+function CategoryName({ name, paint }) {
+  return (
+    <span className="in-category">
+      <img src={categoryMarkUrl(paint.icon, name, paint.color)} alt="" width="16" height="16" draggable={false} />
+      {name}
+    </span>
+  );
+}
+
+function SavingsRateCard({ months, categories, onShowCategory }) {
   const [picked, setPicked] = useState(null);
   const drawing = useFirstDraw("savings-rate");
   const month = months.find((item) => item.offset === picked) ?? months.at(-1);
   const top = Math.max(TARGET_SAVING, ...months.map((item) => item.rate ?? 0));
   const lead = month.changes?.top[0];
+  // The goal tag sits on the half away from the selected month, so it never covers it.
+  const tagRight = months.indexOf(month) < months.length / 2;
   return (
     <Card
       title="Savings rate"
-      aside={<Pill>{`Goal ${TARGET_SAVING * 100}%`}</Pill>}
-      foot={month.changes ? (
+      foot={onShowCategory && lead && month.categories.has(lead.name) ? (
         <div className="in-why in-swap" key={month.offset}>
-          <p className="in-text">{changeText(month)}</p>
-          <ul className="in-rows">
-            {month.changes.top.map((item) => <li key={item.name}><span>{item.name}</span><b>{formatSignedRupiah(item.amount)}</b></li>)}
-            {month.changes.rest !== 0 ? <li><span>Everything else</span><b>{formatSignedRupiah(month.changes.rest)}</b></li> : null}
-          </ul>
-          {onShowCategory && lead && month.categories.has(lead.name) ? (
-            <Button variant="secondary" onClick={() => onShowCategory(lead.name, month.offset)}>{`See ${lead.name} transactions`}</Button>
-          ) : null}
+          <Button variant="secondary" onClick={() => onShowCategory(lead.name, month.offset)}>{`See ${lead.name} transactions`}</Button>
         </div>
       ) : null}
     >
@@ -162,24 +166,42 @@ function SavingsRateCard({ months, onShowCategory }) {
           {month.saved >= 0 ? `You kept ${formatRupiah(month.saved)} in ${month.name}` : `You spent ${formatRupiah(-month.saved)} more than you earned in ${month.name}`}
         </p>
       </div>
-      <div className={drawing ? "st3-chart in-chart is-draw" : "st3-chart in-chart"} role="listbox" aria-label="Savings rate by month">
-        <span className="in-goal" aria-hidden="true" style={{ bottom: `${COLUMN - PLOT + (TARGET_SAVING / top) * PLOT}px` }} />
-        {months.map((item, index) => {
+      <div className={drawing ? "et-chart in-chart is-draw" : "et-chart in-chart"} role="listbox" aria-label={`Savings rate by month, goal ${TARGET_SAVING * 100}%`}>
+        <span className="in-goal" aria-hidden="true" style={{ bottom: `${BELOW + (TARGET_SAVING / top) * PLOT}px` }}>
+          <span className={tagRight ? "in-tag is-right" : "in-tag"}>{`Goal ${TARGET_SAVING * 100}%`}</span>
+        </span>
+        {months.map((item) => {
+          const active = item === month;
           const share = Math.max(0, item.rate ?? 0) / top;
           return (
-            <Column
+            <ExpenseColumn
               key={item.offset}
               point={{ weekday: item.date.toLocaleDateString("en-GB", { month: "short" }), day: item.date.getFullYear() }}
               tip={item.rate === null ? "—" : `${Math.round(item.rate * 100)}%`}
-              active={item === month}
-              ratio={(share * PLOT) / COLUMN}
-              delay={index * 60}
+              active={active}
+              // Both kinds of column end at the same height, so the goal line reads true.
+              ratio={active ? (BELOW + share * PLOT) / COLUMN : share}
               minimum={share * PLOT < SHORT_BAR}
               onSelect={() => setPicked(item.offset)}
             />
           );
         })}
       </div>
+      {month.changes ? (
+        <div className="in-change in-swap" key={month.offset}>
+          <p className="in-text in-insight">
+            <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: insight }} />
+            {changeText(month)}
+          </p>
+          {month.changes.top.length ? <p className="in-note">{`Spending change vs ${month.before.name}`}</p> : null}
+          <ul className="in-rows">
+            {month.changes.top.map((item) => (
+              <li key={item.name}><CategoryName name={item.name} paint={categoryPaint(item.name, categories, "EXPENSE")} /><b>{formatSignedRupiah(item.amount)}</b></li>
+            ))}
+            {month.changes.rest !== 0 ? <li><CategoryName name="Everything else" paint={{ icon: "expense", color: "#9E9E9E" }} /><b>{formatSignedRupiah(month.changes.rest)}</b></li> : null}
+          </ul>
+        </div>
+      ) : null}
     </Card>
   );
 }
@@ -190,35 +212,25 @@ function Choice({ item, on, onToggle }) {
       <button type="button" role="checkbox" aria-checked={on} className="in-choice" onClick={onToggle}>
         <Checkbox checked={on} />
         <span>{item.name}<small>{item.detail}</small></span>
-        <b>{formatSignedRupiah(Math.round(item.amount))}</b>
+        <b>{formatSignedRupiah(Math.round(item.amount))}<small>a month</small></b>
       </button>
     </li>
   );
 }
 
-function LongerCard({ summary, choices, chosen, onToggle, save, today, onMoveToSavings }) {
+function LongerCard({ summary, choices, chosen, onToggle, save, today }) {
   const [open, setOpen] = useState(false);
   const { money, spending, months } = summary;
   const last = months.at(-1).name;
   const ahead = Math.max(0, money + AHEAD * save) / spending;
   const by = new Date(today.getFullYear(), today.getMonth() + AHEAD, 1);
-  // Whole ten thousands: nobody transfers an odd amount.
-  const amount = Math.floor(save / 10_000) * 10_000;
   const list = (items) => (
     <ul className="in-choices">
       {items.map((item) => <Choice key={item.id} item={item} on={chosen.has(item.id)} onToggle={() => onToggle(item.id)} />)}
     </ul>
   );
   return (
-    <Card
-      title="Make it last longer"
-      foot={onMoveToSavings && amount > 0 ? (
-        <div className="in-why">
-          <Button variant="primary" onClick={() => onMoveToSavings(amount)}>{`Move ${formatRupiah(amount)} to savings`}</Button>
-          <p className="in-note">Fills in a transfer to log. Move the money itself in your bank app.</p>
-        </div>
-      ) : null}
-    >
+    <Card title="Make it last longer">
       <div className="in-lead" aria-live="polite">
         <MonthsValue count={ahead} />
         <p className="in-note">
@@ -226,10 +238,16 @@ function LongerCard({ summary, choices, chosen, onToggle, save, today, onMoveToS
         </p>
       </div>
       <RunwayBar months={ahead} label={`${monthsText(ahead)} by ${longMonth(by)}`} />
+      {choices.rises.length || choices.recurring.length ? (
+        <p className="in-text in-insight">
+          <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: insight }} />
+          Tick what you could cut to see how much longer your money lasts. It's only an estimate and changes nothing in your ledger.
+        </p>
+      ) : null}
       {choices.rises.length ? list(choices.rises) : <p className="in-text">{`No category rose in ${last}.`}</p>}
       {choices.recurring.length ? (
         <div>
-          <FoldButton open={open} onToggle={() => setOpen((on) => !on)}>{open ? "Hide recurring costs" : "Pick a recurring cost to stop"}</FoldButton>
+          <FoldButton open={open} onToggle={() => setOpen((on) => !on)}>{open ? "See less" : "See more"}</FoldButton>
           <Fold open={open}>{list(choices.recurring)}</Fold>
         </div>
       ) : null}
@@ -281,7 +299,7 @@ function PathCard({ summary, save, today }) {
 }
 
 /** Opened by "See insights" on the free to spend card. */
-export function InsightsPage({ wallets, transactions, plans, startDay, today, onBack, onShowCategory, onMoveToSavings }) {
+export function InsightsPage({ wallets, transactions, categories, plans, startDay, today, onBack, onShowCategory }) {
   const summary = runwaySummary({ transactions, wallets, today, startDay });
   const choices = runwayChoices(summary, plans);
   // The biggest rise starts picked, so the page opens on something to do.
@@ -309,15 +327,23 @@ export function InsightsPage({ wallets, transactions, plans, startDay, today, on
         ) : (
           <>
             <RunwayCard summary={summary} today={today} />
-            <SavingsRateCard months={summary.months} onShowCategory={onShowCategory} />
-            <LongerCard summary={summary} choices={choices} chosen={new Set(picked.map((item) => item.id))} onToggle={toggle} save={save} today={today} onMoveToSavings={onMoveToSavings} />
+            <SavingsRateCard months={summary.months} categories={categories} onShowCategory={onShowCategory} />
+            <LongerCard summary={summary} choices={choices} chosen={new Set(picked.map((item) => item.id))} onToggle={toggle} save={save} today={today} />
             <PathCard summary={summary} save={save} today={today} />
           </>
         )}
-        <ul className="af-card af-rows">
-          <li><span>Card debt</span><b>{formatRupiah(debt)}{debt > 0 && income > 0 ? <small>{`${formatShare(debt / income)} of monthly income`}</small> : null}</b></li>
-          <li><span>Net worth</span><b>{formatRupiah(worth)}{since ? <small>{`${formatSignedRupiah(since.worth)} since ${since.name}`}</small> : null}</b></li>
-        </ul>
+        <Card title="What you owe and own">
+          <ul className="in-rows in-totals">
+            <li>
+              <span>Card debt<small>{debt > 0 ? "What you still owe on credit cards. Your runway already takes this off." : "You owe nothing on your credit cards."}</small></span>
+              <b>{formatRupiah(debt)}{debt > 0 && income > 0 ? <small>{`${formatShare(debt / income)} of a month's income`}</small> : null}</b>
+            </li>
+            <li>
+              <span>Net worth<small>Everything in your accounts, investments included, minus card debt.</small></span>
+              <b>{formatRupiah(worth)}{since ? <small>{`${formatSignedRupiah(since.worth)} since ${since.name}`}</small> : null}</b>
+            </li>
+          </ul>
+        </Card>
       </div>
     </main>
   );
