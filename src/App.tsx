@@ -12,7 +12,7 @@ import type { LibraryDraft } from './pages/Dashboard';
 import { ImportPage } from "../library/src/components/ImportPage.jsx";
 import { SettingsPage } from "../library/src/components/SettingsPage.jsx";
 import { LogDialog } from "./components/LogDialog";
-import { IN_PROFILE_MENU, Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
+import { isStepBack, Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
 import { DesignSystem } from "../library/src/components/DesignSystem.jsx";
 import { dashboardSub, goBack, keepDashboardSub, popMoves, recordPage } from "../library/src/navHistory.js";
 import { AuthCard } from "../library/src/components/AuthCard.jsx";
@@ -206,8 +206,11 @@ function Frame() {
         onClose={() => setMenuOpen(false)}
         onNavigate={(target: string, how?: { still?: boolean }) => {
           // Desktop opens the Dashboard itself; only the phone layout returns to Planner.
-          const reopen = plannerKept.current && ledger.view !== "planner" && window.matchMedia("(width < 1024px)").matches;
+          // From a deeper page, one Dashboard tap goes all the way home.
+          const home = target === "dashboard" && isStepBack(ledger.view, "dashboard");
+          const reopen = !home && plannerKept.current && window.matchMedia("(width < 1024px)").matches;
           const id = target === "dashboard" && reopen ? "planner" : target;
+          if (home) {keepDashboardSub("");}
           if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets" || id === "import" || id === "settings") {
             const open = () => {
               if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}
@@ -215,8 +218,8 @@ function Frame() {
               // The login gate reads the path on the next render, so a path change is recorded here, not in the effect.
               if (window.location.pathname !== viewUrl(id)) {recordPage(id, { url: viewUrl(id) });}
             };
-            // Tab bar taps swap the page without the slide, except Dashboard from a profile page.
-            if (how?.still && !(id === "dashboard" && IN_PROFILE_MENU.includes(ledger.view))) {open();}
+            // Tab bar taps swap the page without the slide, except a step back.
+            if (how?.still && !isStepBack(ledger.view, id)) {open();}
             else {slideTabs(ledger.view, id, open);}
           }
           setMenuOpen(false);
@@ -266,7 +269,7 @@ function Frame() {
           wallets={ledger.wallets}
           onSave={ledger.savePlan}
           onDelete={ledger.deletePlan}
-          onReport={() => ledger.setView("budgets")}
+          onReport={() => slideTabs("planner", "budgets", () => ledger.setView("budgets"))}
           onShowAll={(filter: { category: string; person: string }) => {
             slideTabs(ledger.view, "transactions", () => {
               setTxWallet("all");
@@ -277,7 +280,6 @@ function Frame() {
         />
       ) : ledger.view === "budgets" ? (
         <BudgetReport
-          onMenu={() => setMenuOpen(true)}
           onBack={(how?: { still?: boolean }) => backTo("planner", how?.still)}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
@@ -344,6 +346,13 @@ function Frame() {
             slideTabs(ledger.view, "transactions", () => {
               setTxWallet("all");
               setTxFilter(null);
+              ledger.setView("transactions");
+            });
+          }}
+          onShowAll={(filter: { category: string; person: string }) => {
+            slideTabs(ledger.view, "transactions", () => {
+              setTxWallet("all");
+              setTxFilter(filter);
               ledger.setView("transactions");
             });
           }}

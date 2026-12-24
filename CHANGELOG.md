@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — Insights page (0.1.45)
+
+- Add an Insights page with runway and savings rate.
+- Type a monthly expense for the projection; the sample data keeps its own projection.
+- Say in plain words what the net worth projection is based on.
+- Show all matching transactions from a transaction, and go back or home in one tap.
+- Update income, budget, planner, date picker, and button styling.
+
 ## 2026-12-24 — Category types and transaction breakdown (0.1.44)
 
 - Delete Cursor editor files, an old copy audit, and finished briefs.

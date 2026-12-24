@@ -596,6 +596,11 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
     if (drill && (!parentNames.split("\0").includes(drill) || selected === "all" || (drilled?.slices.length ?? 0) < 2)) {setDrill(null);}
   }, [drill, parentNames, selected]);
 
+  // The pinned slice follows the page filter, so resetting or changing it there clears the arc too.
+  useEffect(() => {
+    setPinned((current) => (current === selected ? current : null));
+  }, [selected]);
+
   // A category chosen outside the chart (filter dropdown) opens the same sub-breakdown a slice click does.
   useEffect(() => {
     if (!landscape || !selected || selected === "all" || selected === drill || showFlow || incomeOpen) {return;}

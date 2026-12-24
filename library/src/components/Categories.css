@@ -261,16 +261,14 @@
 .cat-icons,
 .cat-colors {
   display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   padding: 12px 0;
 }
 
-.cat-icons {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-
 .cat-colors {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 8px;
+  padding: 12px;
 }
 
 .cat-pick,
@@ -291,8 +289,11 @@
 
 .cat-color {
   flex-direction: column;
+  justify-content: flex-start;
   gap: 4px;
-  height: 72px;
+  /* The selected outline sits 4px outside the cell, so the grid keeps its spacing. */
+  margin: -4px;
+  padding: 3px;
   color: var(--typography-title);
   font-family: var(--type-caption-m-family);
   font-size: var(--type-caption-m-size);

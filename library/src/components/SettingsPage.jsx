@@ -207,11 +207,10 @@ export function SettingsPage({ onBack, transactions = [], plans = [], simulation
           planned={outlook.plannedExpenses}
           averages={outlook.averages}
           onClose={() => setIncomeOpen(false)}
-          onSave={(amount, added, nextBasis) => {
+          onExtras={(next) => { setProjectedExtras(next); saved(); }}
+          onSave={(amount, nextBasis) => {
             setProjectedIncome(amount);
-            setProjectedExtras(added);
             setProjectedExpenses(nextBasis);
-            setIncomeOpen(false);
             saved();
           }}
         />

@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { currentDue, dueBeforePayday, isPlanPaid, linkedReceipts, paymentDraft, planReceipts, planWhen, upsertPayment } from "../../../src/data/plans.ts";
-import { add as addIcon, arrowLeft, calendarDuotone, report as reportIcon, scopeSvg, user as userIcon } from "../assets/iconography/index.js";
+import { add as addIcon, arrowLeft, calendarDuotone, scopeSvg, user as userIcon } from "../assets/iconography/index.js";
 import { monthKey, plansForMonth } from "../../../src/data/budgets.ts";
 import { spendableCash } from "../spendable.js";
 import { startSwipeBack } from "../swipeBack.js";
@@ -282,7 +282,6 @@ export function Planner({
             </p>
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
-          {onReport ? <Button className="dash-add" variant="secondary" icon={reportIcon} onClick={onReport}>Budget report</Button> : null}
         </div>
       </header>
       <div className="dash-content">

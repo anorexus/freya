@@ -143,9 +143,18 @@ function unsynced(): Array<SettingKey> {
   }
 }
 
+/** The simulation keeps its own projection, so the real salary never shows there or gets overwritten. */
+function deviceKey(key: SettingKey, simulation = calendarMonth): string {
+  return simulation && key.startsWith("projected_") ? `${SETTINGS[key]}.simulation` : SETTINGS[key];
+}
+
+if (deviceKey("projected_income", true) === INCOME_KEY || deviceKey("projected_income", false) !== INCOME_KEY || deviceKey("include_savings", true) !== SAVINGS_KEY) {
+  throw new Error("settings: the simulation projection stays apart from the real one");
+}
+
 function saveSetting(key: SettingKey, value: string) {
-  localStorage.setItem(SETTINGS[key], value);
-  // The simulation shares this device's settings but never writes them to the ledger.
+  localStorage.setItem(deviceKey(key), value);
+  // The simulation shares this device's other settings but never writes any to the ledger.
   if (calendarMonth) {return;}
   localStorage.setItem(UNSYNCED_KEY, JSON.stringify([...new Set([...unsynced(), key])]));
   settingListener?.();
@@ -206,7 +215,7 @@ export function setIncludeSavings(on: boolean) {
 /** Monthly income typed for the projection; null means use the 12-month median. */
 export function projectedIncome(): number | null {
   try {
-    const amount = Number(localStorage.getItem(INCOME_KEY));
+    const amount = Number(localStorage.getItem(deviceKey("projected_income")));
     return Number.isFinite(amount) && amount > 0 ? amount : null;
   } catch {
     return null;
@@ -222,7 +231,7 @@ export type ExtraIncome = { name: string; month: number; amount: number };
 
 export function projectedExtras(): Array<ExtraIncome> {
   try {
-    const saved = JSON.parse(localStorage.getItem(EXTRAS_KEY) || "[]") as Array<ExtraIncome>;
+    const saved = JSON.parse(localStorage.getItem(deviceKey("projected_extras")) || "[]") as Array<ExtraIncome>;
     return saved.filter((item) => typeof item.name === "string" && item.month >= 1 && item.month <= 12 && item.amount > 0);
   } catch {
     return [];
@@ -233,20 +242,22 @@ export function setProjectedExtras(extras: Array<ExtraIncome>) {
   saveSetting("projected_extras", JSON.stringify(extras));
 }
 
-/** What the projection takes as monthly spending: the planner, or the average of the last 6 or 12 months. */
-export type ExpenseBasis = "planned" | "6" | "12";
+/** What the projection takes as monthly spending: the planner, the average of the last 6 or 12 months, or a typed amount, saved as `custom:<amount>`. */
+export type ExpenseBasis = "planned" | "6" | "12" | number;
 
 export function projectedExpenses(): ExpenseBasis {
   try {
-    const saved = localStorage.getItem(EXPENSES_KEY);
-    return saved === "6" || saved === "12" ? saved : "planned";
+    const saved = localStorage.getItem(deviceKey("projected_expenses"));
+    if (saved === "6" || saved === "12") {return saved;}
+    const amount = saved?.startsWith("custom:") ? Number(saved.slice(7)) : 0;
+    return Number.isFinite(amount) && amount > 0 ? amount : "planned";
   } catch {
     return "planned";
   }
 }
 
 export function setProjectedExpenses(basis: ExpenseBasis) {
-  saveSetting("projected_expenses", basis);
+  saveSetting("projected_expenses", typeof basis === "number" ? `custom:${basis}` : basis);
 }
 
 export type LedgerSnapshot = {

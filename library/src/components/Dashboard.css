@@ -76,11 +76,6 @@
   display: none;
 }
 
-.dash-add.is-login {
-  padding-right: 16px;
-  padding-left: 16px;
-}
-
 .dash-actions,
 .dash-sync,
 .dash-period,
@@ -483,7 +478,7 @@
 
   .dash-period .fy-btn.is-dropdown {
     height: 32px;
-    padding: 4px 8px 4px 12px;
+    padding: 4px 16px;
     font-size: var(--type-label-xs-size);
     font-weight: var(--type-label-xs-weight);
     line-height: var(--type-label-xs-line);
@@ -592,6 +587,4 @@
 
 .fy-btn.dash-add.is-secondary {
   height: 48px;
-  padding-right: 12px;
-  padding-left: 12px;
 }

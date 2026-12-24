@@ -60,7 +60,7 @@ function TrendPill({ change }) {
   );
 }
 
-function Column({ point, active, ratio, minimum, delay, onSelect }) {
+export function Column({ point, tip = null, active, ratio, minimum, delay, onSelect }) {
   return (
     <button
       type="button"
@@ -74,7 +74,7 @@ function Column({ point, active, ratio, minimum, delay, onSelect }) {
         style={{ animationDelay: `${delay}ms`, ...(minimum ? {} : { height: `${ratio * 100}%` }) }}
       >
         {active ? (
-          <ChartTip>{compactLabel(point.amount)}</ChartTip>
+          <ChartTip>{tip ?? compactLabel(point.amount)}</ChartTip>
         ) : null}
         <span className="st3-capsule">
           {minimum ? null : <span className="st3-stem" />}

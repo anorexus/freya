@@ -1,70 +1,200 @@
-.at2.is-install .at2-shell > .income-scroll {
+/* Figma: Freya / 865:41815. One height, so the pages and tabs never resize the sheet. */
+@media (width >= 1024px) {
+  .at2.is-projection {
+    height: min(730px, calc(100dvh - 96px));
+  }
+}
+
+.income-panel {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: 8px;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
 }
 
-.at2.is-install .income-scroll > .at2-types,
-.at2.is-install .income-scroll > .at2-well {
+.is-projection .at2-amount {
+  flex: none;
+  padding: 32px 4px;
+}
+
+/* The rows already carry an 8px margin. */
+.at2.is-projection .at2-well {
+  gap: 0;
+}
+
+.is-projection .at2-types {
   flex: none;
 }
 
-.income-label {
-  margin: 0;
-  padding: 0 12px;
-  color: var(--typography-tertiary);
-  font-family: var(--type-body-m-family);
-  font-size: var(--type-body-m-size);
-  font-weight: var(--type-body-m-weight);
-  line-height: var(--type-body-m-line);
+.is-projection .at2-amount:has(input:read-only) .at2-amount-fit::after {
+  display: none;
 }
 
+/* The bonus name reads as the title of its page. */
+.at2.is-projection .at2-title-row input {
+  font-family: var(--type-title-m-family);
+  font-size: var(--type-title-m-size);
+  font-weight: var(--type-title-m-weight);
+  line-height: var(--type-title-m-line);
+}
+
+.income-note {
+  margin: 0;
+  color: var(--typography-body);
+  font-family: var(--type-label-xs-family);
+  font-size: var(--type-label-xs-size);
+  font-weight: var(--type-label-xs-weight);
+  line-height: var(--type-label-xs-line);
+  letter-spacing: var(--type-label-xs-tracking);
+}
+
+.income-row,
 .income-basis {
-  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  color: var(--typography-body);
+  text-align: left;
+  font-family: var(--type-body-s-family);
+  font-size: var(--type-body-s-size);
+  font-weight: var(--type-body-s-weight);
+  line-height: var(--type-body-s-line);
 }
 
-.income-extra {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+.income-row {
+  padding: 0 0 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+
+button.income-row,
+.income-basis {
+  cursor: pointer;
+}
+
+.income-bonus {
+  padding-block: 8px;
+}
+
+.income-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.income-bonus,
+.income-value {
+  color: var(--typography-title);
+}
+
+.income-name small {
+  color: var(--typography-body);
+  font-family: var(--type-label-s-family);
+  font-size: var(--type-label-s-size);
+  font-weight: var(--type-label-s-weight);
+  line-height: var(--type-label-s-line);
+}
+
+.income-value {
+  display: flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  padding-right: 12px;
+  gap: 12px;
+  padding: 8px;
+}
+
+.income-glyph,
+.income-glyph svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.income-glyph svg path[fill] {
+  fill: var(--typography-body);
 }
 
 .income-month {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 12px;
 }
 
 .income-month span {
-  width: 40px;
+  min-width: 28px;
   color: var(--typography-title);
   text-align: center;
-  font-family: var(--type-body-m-family);
-  font-size: var(--type-body-m-size);
-  font-weight: var(--type-body-m-weight);
-  line-height: var(--type-body-m-line);
 }
 
-.income-add {
-  padding: 8px 12px 12px;
+.income-basis {
+  position: relative;
+  padding: 16px;
+  border: 1px solid var(--outline-low);
+  border-radius: 12px;
+  color: var(--typography-title);
+}
+
+/* Covers the row unseen, so the browser keeps the arrow keys and the focus. */
+.income-basis input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.income-basis:has(input:checked) {
+  border-color: var(--outline-medium);
+}
+
+.income-row:focus-visible,
+.income-basis:has(input:focus-visible) {
+  outline: 1px solid var(--outline-high);
+  outline-offset: -1px;
+}
+
+.income-actions .fy-btn.at2-save {
+  height: 48px;
+}
+
+/* The track the bin slides on is positioned against the footer. */
+.at2.is-install .at2-detail-actions.income-actions {
+  position: relative;
 }
 
 @media (width < 1024px) {
-  .income-extra {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .at2.is-projection .at2-shell.is-form {
+    padding-bottom: max(34px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Replays on every tab change, since the panel is keyed by tab. */
+  .income-panel {
+    animation: income-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .income-month {
-    padding-left: 12px;
+  .income-actions,
+  .income-basis .at2-radio-fill {
+    animation: income-in 0.2s ease-out;
   }
 
-  .income-remove {
-    justify-self: end;
+  .income-basis {
+    transition: border-color 0.15s ease-out;
+  }
+}
+
+@keyframes income-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--transition-blur-center));
+    transform: translateY(-4px);
   }
 }

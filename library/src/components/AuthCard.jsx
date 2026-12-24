@@ -77,7 +77,7 @@ export function AuthCard({
               <div className="auth-split-actions">
                 {error ? <p className="auth-error">{error}</p> : null}
                 <div className="auth-split-buttons">
-                  <button type="button" className={google ? "auth-google" : "auth-google auth-google--plain"} onClick={onPrimary} disabled={primaryDisabled}>
+                  <button type="button" className="auth-google" onClick={onPrimary} disabled={primaryDisabled}>
                     {google ? <span className="auth-google-slot" aria-hidden="true" /> : null}
                     <span>{primary}</span>
                     {google ? (

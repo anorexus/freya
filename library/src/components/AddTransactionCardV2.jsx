@@ -243,7 +243,31 @@ export function WalletMark({ id, icon, color, large = false }) {
   );
 }
 
-function Radio({ state = "unselected" }) {
+/** The large amount field. Without `onChange` it is read-only; `value` is a string of digits. */
+export function BigAmount({ label, value, onChange = null, note = null }) {
+  return (
+    <div className="at2-amount">
+      <span>{label}</span>
+      <label className={value ? "is-filled" : ""}>
+        <span className="at2-amount-fit">
+          <span aria-hidden="true">{formatAmount(value)}</span>
+          <input
+            inputMode="numeric"
+            aria-label={label}
+            readOnly={!onChange}
+            value={formatAmount(value)}
+            onChange={(event) => onChange?.(event.target.value.replaceAll(/\D/g, "").replace(/^0+/, ""))}
+            onKeyDown={(event) => { if (event.key === "Enter") {event.preventDefault();} }}
+          />
+        </span>
+        {value ? null : <span aria-hidden="true">0</span>}
+      </label>
+      {note}
+    </div>
+  );
+}
+
+export function Radio({ state = "unselected" }) {
   return (
     <span className={`at2-radio is-${state}`} aria-hidden="true">
       {state === "selected" ? <span className="at2-radio-fill" /> : null}
@@ -331,7 +355,7 @@ function rowsFromDraft(draft) {
   ];
 }
 
-function freshDraft(wallets, categories = CATEGORIES) {
+export function freshDraft(wallets, categories = CATEGORIES) {
   const first = categories.find((category) => category.type === "EXPENSE");
   return {
     type: "EXPENSE",
@@ -1111,29 +1135,6 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     });
   }
 
-  function bigAmount(label, value, onChange, note = null) {
-    return (
-      <div className="at2-amount">
-        <span>{label}</span>
-        <label className={value ? "is-filled" : ""}>
-          <span className="at2-amount-fit">
-            <span aria-hidden="true">{formatAmount(value)}</span>
-            <input
-              inputMode="numeric"
-              aria-label={label}
-              readOnly={!onChange}
-              value={formatAmount(value)}
-              onChange={(event) => onChange?.(event.target.value.replaceAll(/\D/g, "").replace(/^0+/, ""))}
-              onKeyDown={(event) => { if (event.key === "Enter") {event.preventDefault();} }}
-            />
-          </span>
-          {value ? null : <span aria-hidden="true">0</span>}
-        </label>
-        {note}
-      </div>
-    );
-  }
-
   function lineFooter(label, onClick) {
     return (
       <div className="at2-footer">
@@ -1168,7 +1169,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     const addSwatch = <Glyph svg={addMark} className="at2-swatch" />;
     return (
       <>
-        {bigAmount("Details amount", sum > 0 ? String(sum) : "", null, draft.amount ? <small role="status">Out of {formatAmount(draft.amount)}{problem ? ` · ${problem}` : ""}</small> : null)}
+        <BigAmount label="Details amount" value={sum > 0 ? String(sum) : ""} note={draft.amount ? <small role="status">Out of {formatAmount(draft.amount)}{problem ? ` · ${problem}` : ""}</small> : null} />
         <div className="at2-list at2-lines">
           {items.map((item, index) => lineRow({
             key: item.key,
@@ -1201,7 +1202,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     const amount = priced && item.unitPrice ? String(itemTotal(item)) : item.unitPrice;
     return (
       <>
-        {bigAmount("Transaction amount", amount, (unitPrice) => patchItem(item.key, { unitPrice, quantity: "1", discount: "" }))}
+        <BigAmount label="Transaction amount" value={amount} onChange={(unitPrice) => patchItem(item.key, { unitPrice, quantity: "1", discount: "" })} />
         <div className="at2-well">
           <label className="at2-title-row">
             <input aria-label={payslip ? "Line name" : "Item name"} placeholder={payslip ? "Name" : "Item name"} value={item.name} onChange={(event) => patchItem(item.key, { name: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") {event.preventDefault();} }} />
@@ -1235,7 +1236,7 @@ export function AddTransactionCardV2({ open, wallets = [], onClose, onSave, cate
     const tax = CHARGE_CATEGORY.categoryL1;
     return (
       <>
-        {bigAmount(name, draft[field] ?? "", (value) => patchReceipt(() => ({ [field]: value })))}
+        <BigAmount label={name} value={draft[field] ?? ""} onChange={(value) => patchReceipt(() => ({ [field]: value }))} />
         <div className="at2-well">
           <div className="at2-title-row">{name}</div>
           <div className="at2-row">

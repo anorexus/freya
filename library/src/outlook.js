@@ -75,7 +75,7 @@ function plannedMonth(plans, due) {
 /**
  * Twelve payday months ahead of `today`, starting from `netWorth`. `income` is the monthly
  * salary the user typed; without it the median of the last 12 months stands in. `extras` (THR,
- * bonus) come on top of it every year, in their `month` (1-12). `expenseBasis` is "planned" (the
+ * bonus) come on top of it every year, in their `month` (1-12). `expenseBasis` is a typed monthly amount, "planned" (the
  * planner's budgets, allowances and bills), or "6" or "12" for the average of that many past months.
  * Without monthly plans, "planned" falls back to the 6-month average.
  */
@@ -111,10 +111,11 @@ export function wealthOutlook({ transactions, plans = [], netWorth, income = nul
   });
   const plannedExpenses = ahead.reduce((sum, month) => sum + month.base, 0) / AHEAD;
   const basis = expenseBasis === "planned" && !plannedExpenses ? "6" : expenseBasis;
+  const flat = typeof basis === "number" ? basis : averages[basis];
   let worth = netWorth;
   const months = ahead.map(({ date, due, base, over }) => {
     const planned = basis === "planned" ? over : due.map((plan) => ({ name: plan.name, amount: plan.amount }));
-    const expenses = basis === "planned" ? base : averages[basis];
+    const expenses = basis === "planned" ? base : flat;
     const added = extras.filter((item) => item.month === date.getMonth() + 1);
     worth += salary + total(added) - total(planned) - expenses;
     return { date, value: worth, salary, extras: added, expenses, planned };
@@ -123,7 +124,7 @@ export function wealthOutlook({ transactions, plans = [], netWorth, income = nul
     months,
     salary,
     medianIncome,
-    expenses: basis === "planned" ? plannedExpenses : averages[basis],
+    expenses: basis === "planned" ? plannedExpenses : flat,
     expenseBasis: basis,
     plannedExpenses,
     averages,
@@ -153,6 +154,7 @@ if (check.salary !== 1000 || check.expenses !== 200 || check.months[0].value !==
   || check.months[1].planned[0]?.name !== "Laptop" || check.months[1].value !== 2200 || check.months.filter((month) => month.extras.length).length !== 1) {
   throw new Error("outlook adds the median salary and yearly extras, and takes average expenses and dated plans once");
 }
+if (wealthOutlook({ ...sample, expenseBasis: 300 }).months[0].value !== 800) {throw new Error("a typed expense replaces the average");}
 if (wealthOutlook({ ...sample, expenseBasis: "6", income: 1500 }).months[0].value !== 1400) {throw new Error("a typed income replaces the median");}
 {
   const plans = [

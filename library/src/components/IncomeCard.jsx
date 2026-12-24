@@ -1,16 +1,23 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { scopeSvg } from "../assets/iconography/index.js";
 import { formatRupiah } from "../money.js";
+import { startSheetDrag } from "../sheetDrag.js";
+import { BigAmount, Radio } from "./AddTransactionCardV2.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
+import { SlideDelete } from "./SlideDelete.jsx";
+import { turnPage } from "./TransactionDetails.jsx";
 import "./AddTransactionCardV2.css";
 import "./InstallmentCard.css";
 import "./IncomeCard.css";
 
-const SOURCES = [["typed", "Set amount"], ["median", "Typical salary"]];
-const BASES = [["planned", "Planned"], ["6", "6-month avg"], ["12", "12-month avg"]];
+const TABS = [["income", "Income", buttonIcons.income], ["expense", "Expense", buttonIcons.expense]];
+const SOURCES = [["typed", "Set amount"], ["median", "Typical income"]];
+const BASES = [["custom", "Custom"], ["planned", "Based on monthly plan"], ["6", "6-month average"], ["12", "12-month average"]];
 
-const digits = (text) => text.replaceAll(/\D/g, "").replace(/^0+/, "").slice(0, 12);
-const monthName = (month) => new Date(2026, month - 1, 1).toLocaleDateString("en-GB", { month: "short" });
+const digits = (text) => text.slice(0, 12);
+const rounded = (amount) => (amount > 0 ? String(Math.round(amount)) : "");
+const monthName = (month, style) => new Date(2026, month - 1, 1).toLocaleDateString("en-GB", { month: style });
 
 export function Choice({ label, options, value, onChange, disabled = false }) {
   const tabsRef = useRef(null);
@@ -55,113 +62,198 @@ export function Choice({ label, options, value, onChange, disabled = false }) {
   );
 }
 
-/** Sets what the projection counts: monthly income, yearly bonuses and the expense basis. `onSave` gets a null income for the median. */
-export function IncomeCard({ income, extras, median, months, expenseBasis, planned, averages, onSave, onClose }) {
+function Glyph({ svg }) {
+  const uid = useId().replaceAll(":", "");
+  return <span className="income-glyph" aria-hidden="true" dangerouslySetInnerHTML={{ __html: scopeSvg(svg, uid) }} />;
+}
+
+/** Folds away when there is nothing to say, and keeps its last words while it does. */
+function Note({ text }) {
+  const last = useRef(text);
+  useEffect(() => { if (text) {last.current = text;} }, [text]);
+  return (
+    <div className={text ? "at2-slot is-open" : "at2-slot"} inert={!text}>
+      <div className="at2-slot-in"><p className="income-note" role="status">{text || last.current}</p></div>
+    </div>
+  );
+}
+
+/** Adds a bonus, or opens a saved one, which turns editable once a field is touched. */
+function BonusPage({ bonus, onSave, onDelete }) {
+  const [amount, setAmount] = useState(bonus ? String(bonus.amount) : "");
+  const [name, setName] = useState(bonus?.name ?? "");
+  const [month, setMonth] = useState(bonus?.month ?? new Date().getMonth() + 1);
+  const [editing, setEditing] = useState(!bonus);
+  const nameRef = useRef(null);
+  const busyRef = useRef(false);
+  const step = (by) => { setMonth((current) => ((current + by + 11) % 12) + 1); setEditing(true); };
+
+  return (
+    <form
+      className="at2-shell is-form"
+      onFocus={(event) => { if (event.target.matches("input")) {setEditing(true);} }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (amount && name.trim()) {onSave({ name: name.trim(), month, amount: Number(amount) });}
+      }}
+    >
+      <BigAmount label="Amount" value={amount} onChange={(next) => setAmount(digits(next))} />
+      <div className="at2-well">
+        <label className="at2-title-row">
+          <input ref={nameRef} aria-label="Bonus name" placeholder="Bonus name" maxLength={40} value={name} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <div className="install-line" />
+        <div className="income-row">
+          <span>Bonus every</span>
+          <div className="income-month">
+            <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Earlier month" onClick={() => step(-1)} />
+            <span aria-live="polite">{monthName(month, "short")}</span>
+            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Later month" onClick={() => step(1)} />
+          </div>
+        </div>
+      </div>
+      {editing ? (
+        <div className="at2-footer income-actions" key="save">
+          <Button variant="primary" className="at2-save" type="submit" disabled={!amount || !name.trim()}>Save</Button>
+        </div>
+      ) : (
+        <SlideDelete key="view" className="income-actions" busyRef={busyRef} onDelete={onDelete}>
+          <Button variant="secondary" className="at2-detail-edit" icon={buttonIcons.edit} onClick={() => nameRef.current?.focus()}>Edit</Button>
+        </SlideDelete>
+      )}
+    </form>
+  );
+}
+
+/**
+ * Sets what the projection counts: monthly income, yearly bonuses and the expense basis.
+ * Bonuses save on their own page through `onExtras`. `onSave` gets a null income for the median, and a number as the basis for typed expenses.
+ */
+export function IncomeCard({ income, extras, median, months, expenseBasis, planned, averages, onExtras, onSave, onClose }) {
   const titleId = useId();
+  const [tab, setTab] = useState("income");
   const [source, setSource] = useState(income === null && months > 0 ? "median" : "typed");
   const [amount, setAmount] = useState(income === null ? "" : String(income));
-  const [basis, setBasis] = useState(expenseBasis);
-  const averaged = basis === "12" ? months : Math.min(6, months);
+  const [basis, setBasis] = useState(typeof expenseBasis === "number" ? "custom" : expenseBasis);
+  const [custom, setCustom] = useState(typeof expenseBasis === "number" ? String(expenseBasis) : "");
+  // null: the settings. An index into `extras`, or -1 for a new bonus.
+  const [bonus, setBonus] = useState(null);
+  const [out, setOut] = useState(false);
   const typed = source === "typed";
-  const nextKey = useRef(extras.length);
-  const [rows, setRows] = useState(() => extras.map((item, index) => ({ ...item, amount: String(item.amount), key: index })));
-  const patch = (key, change) => setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)));
-  const filled = rows.filter((row) => row.name.trim() || row.amount);
-  const incomplete = filled.some((row) => !row.name.trim() || !row.amount);
+  const basisAmount = basis === "planned" ? planned || averages[6] : averages[basis];
+  const blank = tab === "income" ? typed && !amount : basis === "custom" && !custom;
+  const close = () => setOut(true);
+  const leaveBonus = () => turnPage("back", () => setBonus(null));
 
   useEffect(() => {
     function onKey(event) {
-      if (event.key === "Escape") {onClose();}
+      if (event.key !== "Escape") {return;}
+      if (bonus === null) {close();} else {leaveBonus();}
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  });
+
+  function incomeNote() {
+    if (typed) {return "";}
+    return months ? `The middle value of your salary over the last ${months} full ${months === 1 ? "month" : "months"}` : "No full month logged yet. Set an amount instead.";
+  }
+
+  function expenseNote() {
+    if (basis === "custom") {return "";}
+    if (basis === "planned" && planned) {return "Budgets, allowances and bills in your planner";}
+    if (!months) {return "No full month logged yet, so there's no average";}
+    if (basis === "planned") {return "No monthly plans yet, so this uses your 6-month average";}
+    const averaged = basis === "12" ? months : Math.min(6, months);
+    return `Average spending over your last ${averaged} full ${averaged === 1 ? "month" : "months"}`;
+  }
+
+  function pickBasis(next) {
+    // Starts from the figure on screen, so there is something to adjust.
+    if (next === "custom" && !custom) {setCustom(rounded(basisAmount));}
+    setBasis(next);
+  }
+
+  function settingsPage() {
+    return (
+      <form
+        className="at2-shell is-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (blank) {return;}
+          // A field left blank on the other tab keeps what was saved.
+          const nextIncome = amount ? Number(amount) : income;
+          const nextCustom = custom ? Number(custom) : expenseBasis;
+          onSave(typed ? nextIncome : null, basis === "custom" ? nextCustom : basis);
+          close();
+        }}
+      >
+        <Choice label="Projection settings" options={TABS} value={tab} onChange={setTab} />
+        {tab === "income" ? (
+          <div className="income-panel" key="income">
+            <BigAmount
+              label={typed ? "Monthly income" : "Typical income"}
+              value={typed ? amount : rounded(median)}
+              onChange={typed ? (next) => setAmount(digits(next)) : null}
+              note={<Note text={incomeNote()} />}
+            />
+            <div className="at2-well">
+              <Choice label="Income source" options={SOURCES} value={source} onChange={setSource} />
+              <div className="install-line" />
+              {extras.map((item, index) => (
+                <button type="button" className="income-row income-bonus" key={index} onClick={() => turnPage("forward", () => setBonus(index))}>
+                  <span className="income-name">{item.name}<small>Every {monthName(item.month, "long")}</small></span>
+                  <span className="income-value">{formatRupiah(item.amount)}<Glyph svg={buttonIcons.arrowRight} /></span>
+                </button>
+              ))}
+              <button type="button" className="income-row" onClick={() => turnPage("forward", () => setBonus(-1))}>
+                <span>Add bonus</span>
+                <span className="income-value"><Glyph svg={buttonIcons.addOutline} /></span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="income-panel" key="expense">
+            <BigAmount
+              label="Monthly expenses"
+              value={basis === "custom" ? custom : rounded(basisAmount)}
+              onChange={basis === "custom" ? (next) => setCustom(digits(next)) : null}
+              note={<Note text={expenseNote()} />}
+            />
+            <div className="at2-well" role="radiogroup" aria-label="Expenses based on">
+              {BASES.map(([id, label]) => (
+                <label className="income-basis" key={id}>
+                  <input type="radio" name={`${titleId}-basis`} checked={basis === id} onChange={() => pickBasis(id)} />
+                  {label}
+                  <Radio state={basis === id ? "selected" : "unselected"} />
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="at2-footer income-actions">
+          <Button variant="primary" className="at2-save" type="submit" disabled={blank}>Save</Button>
+        </div>
+      </form>
+    );
+  }
 
   return createPortal(
-    <div className="at2-overlay" onMouseDown={onClose}>
-      <section className="at2 is-install" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.stopPropagation()}>
+    <div className={`at2-overlay${out ? " is-out" : ""}`} onPointerDown={(event) => event.stopPropagation()} onMouseDown={close} onAnimationEnd={(event) => { if (out && event.target.classList.contains("at2")) {onClose();} }}>
+      <section className="at2 is-install is-projection" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.stopPropagation()} onPointerDown={(event) => startSheetDrag(event, () => { setOut(true); window.setTimeout(onClose, 200); })}>
         <header className="at2-nav">
-          <h2 id={titleId}>Projection</h2>
-          <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" onClick={onClose} />
+          <div className="at2-handle" aria-hidden="true" />
+          {bonus === null ? null : <Button variant="secondary" iconOnly className="at2-icon at2-back" icon={buttonIcons.arrowLeft} aria-label="Back" onClick={leaveBonus} />}
+          <h2 id={titleId}>{bonus === null ? "Projection settings" : bonus < 0 ? "Add bonus" : "Bonus"}</h2>
+          {bonus === null ? <Button variant="secondary" iconOnly className="at2-icon at2-close" icon={buttonIcons.closeBasic} aria-label="Close" onClick={close} /> : null}
         </header>
-        <form
-          className="at2-shell is-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSave(typed ? Number(amount) : null, filled.map((row) => ({ name: row.name.trim(), month: row.month, amount: Number(row.amount) })), basis);
-          }}
-        >
-          <div className="income-scroll">
-            <h3 className="income-label">Monthly income</h3>
-            <Choice label="Income source" options={SOURCES} value={source} onChange={setSource} />
-            <div className="at2-well">
-              <label className="at2-title-row">
-                <input
-                  autoFocus
-                  inputMode="numeric"
-                  aria-label="Monthly income"
-                  placeholder="Take-home pay a month"
-                  readOnly={!typed}
-                  value={typed ? (amount ? formatRupiah(Number(amount)) : "") : formatRupiah(median)}
-                  onChange={(event) => setAmount(digits(event.target.value))}
-                />
-              </label>
-              <p className="install-hint">
-                {typed
-                  ? "Your normal take-home pay. Add bonuses below."
-                  : months ? `The middle value of your salary over the last ${months} full ${months === 1 ? "month" : "months"}. It updates as you log.` : "No full month logged yet. Set an amount instead."}
-              </p>
-              <div className="install-line" />
-              {rows.map((row) => (
-                <div className="income-extra" role="group" aria-label={row.name || "Bonus"} key={row.key}>
-                  <label className="at2-title-row income-name">
-                    <input aria-label="Name" placeholder="Bonus name" maxLength={40} value={row.name} onChange={(event) => patch(row.key, { name: event.target.value })} />
-                  </label>
-                  <label className="at2-title-row income-amount">
-                    <input inputMode="numeric" aria-label="Bonus amount" placeholder="Amount" value={row.amount ? formatRupiah(Number(row.amount)) : ""} onChange={(event) => patch(row.key, { amount: digits(event.target.value) })} />
-                  </label>
-                  <div className="income-month">
-                    <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Earlier month" onClick={() => patch(row.key, { month: ((row.month + 10) % 12) + 1 })} />
-                    <span aria-live="polite">{monthName(row.month)}</span>
-                    <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Later month" onClick={() => patch(row.key, { month: (row.month % 12) + 1 })} />
-                  </div>
-                  <Button variant="secondary" iconOnly className="income-remove" icon={buttonIcons.delete} aria-label={`Remove ${row.name || "bonus"}`} onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))} />
-                </div>
-              ))}
-              <div className="income-add">
-                <Button
-                  variant="secondary"
-                  icon={buttonIcons.addOutline}
-                  onClick={() => {
-                    const key = nextKey.current;
-                    nextKey.current += 1;
-                    setRows((current) => [...current, { name: "", month: new Date().getMonth() + 1, amount: "", key }]);
-                  }}
-                >
-                  Add bonus
-                </Button>
-              </div>
-              <p className="install-hint">
-                {incomplete ? "Give each bonus a name and an amount to save." : "Enter only what you get on top of normal pay that month, after tax. It repeats every year."}
-              </p>
-            </div>
-            <h3 className="income-label">Monthly expenses</h3>
-            <Choice label="Expenses based on" options={BASES} value={basis} onChange={setBasis} />
-            <div className="at2-well">
-              <p className="at2-title-row income-basis" aria-live="polite">{formatRupiah(Math.round(basis === "planned" ? planned || averages[6] : averages[basis]))}</p>
-              <p className="install-hint">
-                {basis === "planned"
-                  ? planned
-                    ? `Budgets, allowances and bills in your planner. Your 6-month average is ${formatRupiah(Math.round(averages[6]))}.`
-                    : "No monthly plans yet, so this uses your 6-month average."
-                  : months ? `Average spending over your last ${averaged} full ${averaged === 1 ? "month" : "months"}, one-time purchases included.` : "No full month logged yet, so there's no average."}
-              </p>
-            </div>
-          </div>
-          <div className="at2-footer">
-            <Button variant="primary" className="at2-save" type="submit" disabled={(typed && !amount) || incomplete}>Save</Button>
-          </div>
-        </form>
+        {bonus === null ? settingsPage() : (
+          <BonusPage
+            bonus={extras[bonus]}
+            onSave={(next) => { onExtras(bonus < 0 ? [...extras, next] : extras.map((item, index) => (index === bonus ? next : item))); leaveBonus(); }}
+            onDelete={() => { onExtras(extras.filter((_, index) => index !== bonus)); leaveBonus(); }}
+          />
+        )}
       </section>
     </div>,
     document.body,

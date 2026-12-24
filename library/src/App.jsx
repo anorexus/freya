@@ -106,7 +106,7 @@ export default function App() {
       ) : page === "planner" ? (
         <Planner onMenu={() => setMenuOpen(true)} onBack={() => navigate("dashboard")} onReport={() => navigate("budgets")} />
       ) : page === "budgets" ? (
-        <BudgetReport onMenu={() => setMenuOpen(true)} />
+        <BudgetReport />
       ) : (
         <Dashboard onMenu={() => setMenuOpen(true)} />
       )}
