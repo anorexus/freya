@@ -297,7 +297,10 @@ export function appendTransaction(current: Array<StoredRow>, input: NewTransacti
       item_name: line.itemName,
       notes: input.notes,
       wallet_id: input.walletId,
-      beneficiary: input.beneficiary,
+      beneficiary: line.beneficiary ?? input.beneficiary,
+      quantity: line.quantity ?? "",
+      unit_price: line.unitPrice ?? "",
+      discount: line.discount ?? "",
     })),
   ];
 }
@@ -421,7 +424,7 @@ export function snapshotFromGrid(
 }
 
 function storedToCells(row: StoredRow): Array<string> {
-  return TRANSACTION_HEADERS.map((header) => row[header]);
+  return TRANSACTION_HEADERS.map((header) => row[header] ?? "");
 }
 
 function rowFromCells(headers: Array<string>, cells: Array<string>): StoredRow {
@@ -440,6 +443,9 @@ function rowFromCells(headers: Array<string>, cells: Array<string>): StoredRow {
     notes: value("notes"),
     wallet_id: value("wallet_id"),
     beneficiary: value("beneficiary"),
+    quantity: value("quantity"),
+    unit_price: value("unit_price"),
+    discount: value("discount"),
   };
 }
 

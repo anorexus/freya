@@ -1,6 +1,6 @@
 import { CATEGORIES, type CategoryOption } from "./categories";
 import { renamedCells, type CategoryDraft } from "./categoryEdits";
-import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, WALLET_HEADERS } from "../domain/contract";
+import { BASE_TRANSACTION_HEADERS, BREAKDOWN_HEADERS, CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, WALLET_HEADERS } from "../domain/contract";
 import { newPlanId, newTransactionId, parseLedgerStamp, storedAmount } from "../domain/money";
 import type { NewTransaction, StoredRow } from "../domain/types";
 import { applySheetSettings, markSettingsSynced,monthStartDay, unsyncedSettings } from "./localLedger";
@@ -47,6 +47,8 @@ export type SheetGrid = {
   budgetMonthRows: Array<string>[];
   /** The whole `Settings` tab, header row first. */
   settingsGrid: Array<string>[];
+  /** The whole `Transaction_Lines` tab, header row first. Read only. */
+  lineGrid: Array<string>[];
 };
 
 export function readSheetLink(): SheetLink | null {
@@ -83,7 +85,10 @@ export function transactionRows(input: NewTransaction, transactionId: string = i
     item_name: line.itemName,
     notes: input.notes,
     wallet_id: input.walletId,
-    beneficiary: input.beneficiary,
+    beneficiary: line.beneficiary ?? input.beneficiary,
+    quantity: line.quantity ?? "",
+    unit_price: line.unitPrice ?? "",
+    discount: line.discount ?? "",
   }));
 }
 
@@ -157,7 +162,7 @@ export async function createFreyaSheet(accessToken: string): Promise<SheetLink> 
           },
           {
             updateDimensionProperties: {
-              range: { sheetId, dimension: "COLUMNS", startIndex: 0, endIndex: 10 },
+              range: { sheetId, dimension: "COLUMNS", startIndex: 0, endIndex: TRANSACTION_HEADERS.length },
               properties: { pixelSize: 140 },
               fields: "pixelSize",
             },
@@ -261,7 +266,7 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string,
   if (peopleTab) {ranges.push(peopleTab);}
   if (tabs.includes("Plans")) {ranges.push("Plans");}
   if (tabs.includes("Recurring")) {ranges.push("Recurring");}
-  const extra = ["Payments", "Budgets", "BudgetMonths", "Settings"].filter((tab) => tabs.includes(tab));
+  const extra = ["Payments", "Budgets", "BudgetMonths", "Settings", "Transaction_Lines"].filter((tab) => tabs.includes(tab));
   ranges.push(...extra);
   const batch = await googleJson<{ valueRanges?: Array<{ values?: string[][] }> }>(
     accessToken,
@@ -281,7 +286,11 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string,
   const budgets = extraGrid("Budgets");
   const budgetMonths = extraGrid("BudgetMonths");
   if (migrate) {
+    const columns = headerCells(transactions[0]);
     const pending = [
+      columns.join() === BASE_TRANSACTION_HEADERS.join()
+        ? async () => {await ensureColumns(accessToken, spreadsheetId, "Transactions", columns, [...BREAKDOWN_HEADERS]);}
+        : null,
       needsPaymentMigration(tabs, plans, recurring, payments) ? migratePayments : null,
       needsBudgetMigration(budgets, budgetMonths) ? migrateBudgets : null,
     ].filter((task) => task !== null);
@@ -322,6 +331,7 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string,
     budgetMonthHeaders: headerCells(budgetMonths[0]),
     budgetMonthRows: bodyRows(budgetMonths),
     settingsGrid: extraGrid("Settings"),
+    lineGrid: extraGrid("Transaction_Lines"),
   };
 }
 
@@ -584,6 +594,7 @@ function cellValue(header: keyof StoredRow, row: StoredRow) {
     const serial = sheetsDateSerial(row.date);
     if (serial != null) {return { numberValue: serial };}
   }
+  if (isBreakdown(header) && row[header]) {return { numberValue: Number(row[header]) };}
   return { stringValue: row[header] ?? "" };
 }
 
@@ -595,8 +606,13 @@ function ledgerAppendValues(row: StoredRow): Array<string | number> {
       const serial = sheetsDateSerial(row.date);
       if (serial != null) {return serial;}
     }
+    if (isBreakdown(header) && row[header]) {return Number(row[header]);}
     return row[header] ?? "";
   });
+}
+
+function isBreakdown(header: string): boolean {
+  return (BREAKDOWN_HEADERS as ReadonlyArray<string>).includes(header);
 }
 
 /** Sheets date serial so the cell is a date, not text with a leading apostrophe. */

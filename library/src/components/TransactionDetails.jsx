@@ -9,6 +9,7 @@ import gopayMark from "../assets/wallets/gopay.png";
 import { netSpend } from "../expense.js";
 import { formatRupiah } from "../money.js";
 import { transferSides } from "../transfer.js";
+import { FEE_NAME, TAX_NAME, SERVICE_NAME, LEGACY_TAX_NAME, isPayslip, breakdownMatches, breakdownText } from "../priceBreakdown.js";
 import { accountMarkSvg } from "./accountMark.js";
 import { Button, ProcessingButton, buttonIcons } from "./Button.jsx";
 import { InstallmentCard } from "./InstallmentCard.jsx";
@@ -121,15 +122,42 @@ export function draftFromRow(row, beneficiaries = [], lines = []) {
   const people = names
     .map((name) => beneficiaries.find((person) => person.name === name)?.id)
     .filter(Boolean);
+  // The fee row opens as the transfer it belongs to.
+  const transfer = lines.find((line) => line.type === "TRANSFER");
+  if (transfer && row.type !== "TRANSFER") {row = transfer;}
+  const fee = row.type === "TRANSFER" ? lines.find((line) => line.type === "EXPENSE" && line.name === FEE_NAME) : undefined;
   const sides = row.type === "TRANSFER" ? transferSides(row, lines) : null;
   const date = row.date;
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
+  // A plain expense receipt is edited as a whole. Anything mixed keeps editing one row.
+  const payslip = isPayslip({ type: row.type, categoryL1: row.category_l1 }) && lines.length > 1;
+  const itemized = (payslip || ((row.type === "EXPENSE" || row.type === "INCOME") && (lines.length > 1 || Boolean(row.quantity))))
+    && lines.every((line) => line.type === row.type && (row.type === "INCOME" || !(line.signed > 0)) && line.wallet_id === row.wallet_id && line.note === row.note);
+  const charge = (...names) => itemized && !payslip ? lines.find((line) => names.includes(line.name) && !line.quantity) : undefined;
+  const taxLine = charge(TAX_NAME, LEGACY_TAX_NAME);
+  const serviceLine = charge(SERVICE_NAME);
+  const items = itemized ? lines.filter((line) => line !== taxLine && line !== serviceLine).map((line, index) => {
+    const known = breakdownMatches(line);
+    return {
+      key: `row-${line.row_number ?? index}`,
+      name: line.name || "",
+      categoryL1: line.category_l1 || "",
+      categoryL2: line.category_l2 || "",
+      quantity: known ? String(line.quantity) : "1",
+      unitPrice: String(known ? line.unit_price : Math.abs(line.amount)),
+      discount: known ? String(line.discount || "") : "",
+      deduction: payslip && line.signed < 0,
+      people: String(line.beneficiary || "").split(",").map((name) => name.trim()).filter(Boolean),
+    };
+  }) : [];
   return {
     transactionId: row.transaction_id,
-    rowNumber: row.row_number,
+    // With a fee the whole receipt is rewritten, so the fee row is updated or removed with it.
+    rowNumber: itemized || fee ? undefined : row.row_number,
+    fee: fee ? String(Math.abs(fee.amount)) : "",
     type: row.type === "INCOME" || row.type === "TRANSFER" ? row.type : "EXPENSE",
-    amount: String(Math.round(Math.abs(row.amount || 0))),
+    amount: itemized ? String(Math.abs(Math.round(lines.reduce((sum, line) => sum + (payslip ? line.signed : Math.abs(line.amount)), 0) * 100) / 100)) : String(Math.round(Math.abs(row.amount || 0))),
     name: row.name || "",
     categoryL1: row.category_l1 || "",
     categoryL2: row.category_l2 || "",
@@ -139,6 +167,9 @@ export function draftFromRow(row, beneficiaries = [], lines = []) {
     time: row.time || "",
     notes: row.note || "",
     people,
+    items,
+    tax: taxLine ? String(Math.abs(taxLine.amount)) : "",
+    service: serviceLine ? String(Math.abs(serviceLine.amount)) : "",
   };
 }
 
@@ -259,10 +290,11 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
     };
   }, [present, preview]);
 
-  const view = row || held.current;
-  if (preview ? !row : !present || !view) {return null;}
+  const opened = row || held.current;
+  if (preview ? !row : !present || !opened) {return null;}
 
-  const receipt = lines?.length ? lines : [view];
+  const receipt = lines?.length ? lines : [opened];
+  const view = receipt.find((line) => line.type === "TRANSFER") ?? opened;
   const type = TYPES.some((item) => item.id === view.type) ? view.type : "EXPENSE";
   const categoryName = view.category_l1 || "";
   const paint = categoryPaint(categoryName, categories, type);
@@ -273,9 +305,10 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
     ? [["From", sides.from.wallet_id], ["To", sides.to.wallet_id]]
     : [["Account", view.wallet_id]];
   const categoryLabel = categoryName || (paint.icon === "unknown" ? "Unknown" : "Transaction");
-  const people = peopleNames(view.beneficiary);
+  const people = [...new Set(receipt.flatMap((line) => peopleNames(line.beneficiary)))];
   const total = shownTotal(view, receipt);
   const skus = receipt.length > 1 ? receipt : [];
+  const fee = type === "TRANSFER" ? receipt.find((line) => line.type === "EXPENSE" && line.name === FEE_NAME) : undefined;
   // Only a card purchase that is not already an installment, or already on a plan, can be converted.
   const canInstall = Boolean(onInstallment) && type === "EXPENSE" && String(account?.assetClass ?? "").toLowerCase().includes("credit") && !receipt.some((line) => String(line.note || "").startsWith("Installment "));
   const plan = onInstallment && type === "EXPENSE" ? installmentPlan(view.note, transactions) : null;
@@ -346,7 +379,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 <p>{view.note}</p>
               </div>
             ) : null}
-            {type === "TRANSFER" ? null : (
+            {type === "TRANSFER" && (!view.name || view.name.startsWith("Transfer: ")) ? null : (
               <div className="at2-title-row">{title || categoryLabel}</div>
             )}
             {breakdown ? (
@@ -361,6 +394,12 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                     <ProgressBar value={breakdown.percent} level={breakdown.level} />
                   </span>
                 </div>
+              </div>
+            ) : null}
+            {type !== "TRANSFER" && !skus.length && breakdownText(view) ? (
+              <div className="at2-row">
+                <span>Price</span>
+                <span className="at2-value">{breakdownText(view)}</span>
               </div>
             ) : null}
             {type !== "TRANSFER" && view.category_l2 ? (
@@ -379,6 +418,12 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
             {hideAccount && type !== "TRANSFER" ? null : accountRows.map(([label, id]) => (
               <AccountRow key={label} label={label} id={id} wallet={wallets.find((wallet) => wallet.id === id)} />
             ))}
+            {fee ? (
+              <div className="at2-row">
+                <span>{FEE_NAME}</span>
+                <span className="at2-value">{formatRupiah(Math.abs(fee.amount))}</span>
+              </div>
+            ) : null}
             {facts.map((fact) => (
               <div className="at2-row" key={fact.label}>
                 <span>{fact.label}</span>
@@ -403,7 +448,7 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
               </span>
             </div>
             )}
-            {type === "EXPENSE" && people.length ? (
+            {type !== "INCOME" && people.length ? (
               <div className="at2-row">
                 <span>Beneficiary</span>
                 <span className="at2-value">
@@ -416,18 +461,34 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 </span>
               </div>
             ) : null}
-            {type === "EXPENSE" && skus.length ? (
+            {type !== "TRANSFER" && skus.length ? (
               <>
                 <div className="at2-row">
-                  <span>Receipt details</span>
+                  <span>{isPayslip({ type, categoryL1: categoryName }) ? "Payslip details" : "Receipt details"}</span>
                 </div>
                 {skus.map((line, index) => (
                   <div className="at2-row" key={`${line.transaction_id || "sku"}-${index}`}>
-                    <span>{line.name || line.category_l1}</span>
-                    <span className="at2-value">{formatRupiah(line.amount)}</span>
+                    <span>
+                      {line.name || line.category_l1}
+                      {breakdownText(line) ? <small className="at2-price-note">{breakdownText(line)}</small> : null}
+                    </span>
+                    <span className="at2-value">{type === "INCOME" && line.signed < 0 ? "−" : ""}{formatRupiah(line.amount)}</span>
                   </div>
                 ))}
               </>
+            ) : null}
+            {!skus.length && view.payslip ? (
+              <div className="at2-payslip">
+                <div className="at2-row">
+                  <span>Payslip details</span>
+                </div>
+                {view.payslip.map((line, index) => (
+                  <div className="at2-row" key={index}>
+                    <span>{line.name}</span>
+                    <span className="at2-value">{line.amount < 0 ? "−" : ""}{formatRupiah(Math.abs(line.amount))}</span>
+                  </div>
+                ))}
+              </div>
             ) : null}
             {canInstall ? (
               <Button variant="secondary" onClick={() => setConverting(true)}>Convert to installment</Button>

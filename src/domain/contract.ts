@@ -5,7 +5,7 @@ import type { StoredRow } from "./types";
  * Users may edit cells and add other tabs. Freya requires these three; it also keeps Plans, Recurring, Payments, Budgets and BudgetMonths. They may not rename these headers.
  * wallet_id and beneficiary are reserved now and used in later milestones.
  */
-export const TRANSACTION_HEADERS = [
+export const BASE_TRANSACTION_HEADERS = [
   "transaction_id",
   "date",
   "type",
@@ -17,6 +17,11 @@ export const TRANSACTION_HEADERS = [
   "wallet_id",
   "beneficiary",
 ] as const satisfies ReadonlyArray<keyof StoredRow>;
+
+/** Optional per-item price breakdown. Sheets without these columns still pass. */
+export const BREAKDOWN_HEADERS = ["quantity", "unit_price", "discount"] as const;
+
+export const TRANSACTION_HEADERS = [...BASE_TRANSACTION_HEADERS, ...BREAKDOWN_HEADERS] as const satisfies ReadonlyArray<keyof StoredRow>;
 
 export const CATEGORY_HEADERS = ["type", "category_l1", "category_l2", "icon", "color"] as const;
 
@@ -50,7 +55,7 @@ export function validateSheet(input: { tabs: Array<string>; headers: Array<strin
     };
   }
 
-  const transactions = headerCheck(input.headers, TRANSACTION_HEADERS, "Transactions");
+  const transactions = headerCheck(input.headers, input.headers.length > BASE_TRANSACTION_HEADERS.length ? TRANSACTION_HEADERS : BASE_TRANSACTION_HEADERS, "Transactions");
   if (transactions) {return transactions;}
 
   const categoryHeaders = input.categoryHeaders.filter((header) => !LEGACY_CATEGORY_HEADERS.includes(header));
@@ -73,4 +78,9 @@ function headerCheck(actual: Array<string>, expected: ReadonlyArray<string>, tab
     ok: false,
     message: `Some column headers in your Google Sheet changed. ${detail} Change them back to add new rows. You can still view your data.`,
   };
+}
+
+const passes = (headers: ReadonlyArray<string>) => validateSheet({ tabs: [...SHEET_TABS], headers: [...headers], categoryHeaders: [...CATEGORY_HEADERS] }).ok;
+if (!passes(BASE_TRANSACTION_HEADERS) || !passes(TRANSACTION_HEADERS) || passes(TRANSACTION_HEADERS.slice(0, 11))) {
+  throw new Error("transaction headers: with or without the price breakdown");
 }

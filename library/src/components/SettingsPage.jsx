@@ -177,8 +177,8 @@ export function SettingsPage({ onMenu, onBack, onCategories, transactions = [], 
                 )}
               </div>
             ) : null}
-            <div className="set-rule" />
-            <button type="button" className="set-row" onClick={onCategories}>
+            <div className="set-rule set-desktop" />
+            <button type="button" className="set-row set-desktop" onClick={onCategories}>
               <Icon svg={category} uid={`${uid}-categories`} />
               <Text title="Categories" detail="Add, rename or delete categories" />
               <Icon svg={arrowRight} uid={`${uid}-categories-go`} />

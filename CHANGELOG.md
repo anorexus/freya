@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 — Item price breakdown (0.1.43)
+
+- Record quantity, unit price, and discount per item. The app adds three columns to Transactions on sync.
+- Show payslip lines on salary transactions, read from Transaction_Lines.
+- Update the date picker, installments, plan composer, settings, and add-transaction card.
+
 ## 2026-12-23 — Settings and categories (0.1.42)
 
 - Add a Settings page. Settings are saved to a Settings tab in the ledger, so they survive a new device.

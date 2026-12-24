@@ -8,7 +8,7 @@ const NO_PLANS = [];
 import { dashboard as dashboardIcon, scopeSvg } from "../assets/iconography/index.js";
 import logomarkNav from "../assets/nav/logomark-nav.svg";
 import wordmarkNav from "../assets/nav/wordmark-nav.svg";
-import { includeSavings, monthStartDay, setIncludeSavings, } from "../../../src/data/localLedger.ts";
+import { includeSavings, monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
 import { dashboardSub, goBack, keepDashboardSub, popMoves, recordPage } from "../navHistory.js";
@@ -155,6 +155,7 @@ export function Dashboard({
   onSignOut = null,
   onImport = null,
   onSettings = null,
+  onCategories = null,
   onLibrary = null,
   onResetLedger = null,
   onPlanner = undefined,
@@ -207,7 +208,6 @@ export function Dashboard({
   const profileTimer = useRef(0);
   // Read on every render, so a value synced from the ledger shows.
   const withSavings = includeSavings();
-  const [, setSettingsTick] = useState(0);
   const now = new Date();
   const startDay = monthStartDay();
   const transactions = transactionsProp ?? sampleTransactions(now);
@@ -409,7 +409,6 @@ export function Dashboard({
               wallets={keepWallets}
               cash={liveCash}
               withSavings={withSavings}
-              onWithSavings={(on) => { setIncludeSavings(on); setSettingsTick((tick) => tick + 1); }}
               today={closed ? rangeEnd : liveToday}
               closed={closed}
               periodStartDay={startDay}
@@ -553,6 +552,7 @@ export function Dashboard({
         onBack={closePage}
         onImport={onImport ? () => leaveProfile(onImport) : null}
         onSettings={onSettings ? () => leaveProfile(onSettings) : null}
+        onCategories={onCategories ? () => leaveProfile(onCategories) : null}
         onLibrary={onLibrary ? () => leaveProfile(onLibrary) : null}
         onSignOut={onSignOut}
         onResetLedger={onResetLedger}

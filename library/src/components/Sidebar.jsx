@@ -33,7 +33,6 @@ const NAV = [
   { id: "transactions", label: "Transactions", icon: transactionsIcon, key: "T" },
   { id: "accounts", label: "Accounts", icon: walletIcon, key: "W" },
   { id: "planner", label: "Monthly planner", icon: plannerIconDuotone, key: "P" },
-  { id: "budgets", label: "Budget report", icon: ledgerIcon, key: "B" },
   { id: "import", label: "Import statements", icon: importStatements, key: "I" },
   { id: "settings", label: "Settings", icon: settingsIcon, key: "S" },
   { id: "system", label: "Library", icon: libraryIcon, key: "L" },
@@ -294,8 +293,8 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           <button
             key={item.id}
             type="button"
-            className={item.id === page ? "is-active" : undefined}
-            aria-current={item.id === page ? "page" : undefined}
+            className={item.id === (page === "budgets" ? "planner" : page) ? "is-active" : undefined}
+            aria-current={item.id === (page === "budgets" ? "planner" : page) ? "page" : undefined}
             aria-label={item.label}
             aria-keyshortcuts={SHORTCUTS_ENABLED ? item.key : undefined}
             onClick={() => onNavigate(item.id)}

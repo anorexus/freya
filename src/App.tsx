@@ -7,7 +7,7 @@ import { Planner } from "../library/src/components/Planner.jsx";
 import { BudgetReport } from "../library/src/components/BudgetReport.jsx";
 import { Analytics } from "../library/src/components/Analytics.jsx";
 import { formatSynced } from "./domain/money";
-import { saveDraft, toLibraryRow } from './pages/Dashboard';
+import { libraryRows, saveDraft } from './pages/Dashboard';
 import type { LibraryDraft } from './pages/Dashboard';
 import { ImportPage } from "../library/src/components/ImportPage.jsx";
 import { SettingsPage } from "../library/src/components/SettingsPage.jsx";
@@ -232,7 +232,7 @@ function Frame() {
       ) : ledger.view === "analytics" ? (
         <Analytics
           onMenu={() => setMenuOpen(true)}
-          transactions={ledger.rows.map(toLibraryRow)}
+          transactions={libraryRows(ledger)}
           wallets={ledger.wallets}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
@@ -253,7 +253,7 @@ function Frame() {
           categories={ledger.categories}
           beneficiaries={ledger.beneficiaries}
           plans={ledger.plans}
-          transactions={ledger.rows.map(toLibraryRow)}
+          transactions={libraryRows(ledger)}
           wallets={ledger.wallets}
           onSave={ledger.savePlan}
           onDelete={ledger.deletePlan}
@@ -274,7 +274,7 @@ function Frame() {
           onSync={ledger.sync}
           syncDisabled={ledger.busy}
           plans={ledger.plans}
-          transactions={ledger.rows.map(toLibraryRow)}
+          transactions={libraryRows(ledger)}
           categories={ledger.categories}
           beneficiaries={ledger.beneficiaries}
           onSave={ledger.savePlan}
@@ -290,7 +290,7 @@ function Frame() {
               ledger.setView("transactions");
             });
           }}
-          transactions={ledger.rows.map(toLibraryRow)}
+          transactions={libraryRows(ledger)}
           wallets={ledger.wallets}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
@@ -315,7 +315,7 @@ function Frame() {
         <SettingsPage
           onMenu={() => setMenuOpen(true)}
           onBack={(how?: { still?: boolean }) => backTo("dashboard", how?.still)}
-          transactions={ledger.rows.map(toLibraryRow)}
+          transactions={libraryRows(ledger)}
           plans={ledger.plans}
           simulation={ledger.gate === "simulation"}
           onCategories={() => ledger.setView("categories")}
@@ -323,7 +323,7 @@ function Frame() {
       ) : ledger.view === "categories" ? (
         <CategoriesPage
           onMenu={() => setMenuOpen(true)}
-          onBack={(how?: { still?: boolean }) => backTo("settings", how?.still)}
+          onBack={(how?: { still?: boolean }) => backTo(window.matchMedia("(width < 1024px)").matches ? "dashboard" : "settings", how?.still)}
           categories={ledger.categories}
           transactions={ledger.rows}
           canWrite={ledger.gate === "simulation" || (Boolean(ledger.sheet && ledger.session) && ledger.schema.ok)}

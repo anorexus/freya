@@ -134,10 +134,12 @@ function weeksFor(cursor) {
   return weeks;
 }
 
-export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCancel, focusToken = 0, onTabOut }) {
+export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCancel, focusToken = 0, onTabOut, page = false }) {
   const timeRef = useRef(null);
   const dateInputRef = useRef(null);
   const applyRef = useRef(null);
+  // As a card page it is the phone layout.
+  const phone = page;
   const source = value ?? defaultValue;
   const initial = withTime(source, { hours: source.getHours(), minutes: source.getMinutes() });
   const [committed, setCommitted] = useState(initial);
@@ -219,11 +221,12 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
   const skip = onTabOut ? -1 : undefined;
 
   useLayoutEffect(() => {
-    if (!focusToken) {return;}
+    // A phone would raise its keyboard over the calendar.
+    if (!focusToken || phone) {return;}
     const input = timeRef.current;
     input?.focus();
     input?.setSelectionRange(0, 0);
-  }, [focusToken]);
+  }, [focusToken, phone]);
 
   function focusStop(node) {
     node?.focus();
@@ -250,7 +253,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
   }
 
   return (
-    <section className="dp-card" aria-label="Calendar" onKeyDown={cycleTab}>
+    <section className={page ? "dp-card is-page" : "dp-card"} aria-label="Calendar" onKeyDown={cycleTab}>
       <div className="dp-body">
         <header className="dp-month">
           <Button
@@ -276,10 +279,17 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
             ref={timeRef}
             className="dp-field dp-time"
             aria-label="Time"
+            // Phone keyboards send no usable key events for the mask, so they get the native time input.
+            type={phone ? "time" : "text"}
             inputMode="numeric"
             maxLength={5}
             value={timeField}
-            onChange={() => {}}
+            onChange={phone ? (event) => {
+              const next = parseTime(event.target.value);
+              if (!next) {return;}
+              setTimeField(event.target.value);
+              setTime(next);
+            } : () => {}}
             onBlur={commitTime}
             onPaste={(event) => {
               event.preventDefault();
@@ -288,7 +298,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
                 setTime(parseTime(next));
               });
             }}
-            onKeyDown={editTime}
+            onKeyDown={phone ? undefined : editTime}
           />
           <input
             ref={dateInputRef}
@@ -351,7 +361,7 @@ export function DatePickerCard({ value, defaultValue = new Date(), onApply, onCa
       </div>
       <footer className="dp-foot">
         <Button variant="secondary" tabIndex={skip} onClick={cancel}>Cancel</Button>
-        <Button ref={applyRef} variant="primary" onClick={apply}>Apply</Button>
+        <Button ref={applyRef} variant="primary" onClick={apply}>{phone ? "Confirm" : "Apply"}</Button>
       </footer>
     </section>
   );

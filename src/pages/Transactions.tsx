@@ -1,7 +1,7 @@
 import { formatSynced } from "../domain/money";
 import { useLedger } from "../state/LedgerContext";
 import { Transactions as LibraryTransactions } from "../../library/src/components/Transactions.jsx";
-import { installmentInputs, planCredit, saveDraft, toLibraryRow, walletsFrom } from './Dashboard';
+import { installmentInputs, planCredit, libraryRows, saveDraft, walletsFrom } from './Dashboard';
 import type { InstallmentMonth, LibraryDraft, LibraryRow, TxFilter } from './Dashboard';
 
 export function Transactions({ onMenu = () => {}, initialWallet = "all", initialFilter = null }: { onMenu?: () => void; initialWallet?: string; initialFilter?: TxFilter | null }) {
@@ -10,7 +10,7 @@ export function Transactions({ onMenu = () => {}, initialWallet = "all", initial
   return (
     <LibraryTransactions
       onMenu={onMenu}
-      transactions={ledger.rows.map(toLibraryRow)}
+      transactions={libraryRows(ledger)}
       wallets={walletsFrom(ledger.rows, ledger.wallets, ledger.isSample)}
       syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
       onSync={ledger.sync}

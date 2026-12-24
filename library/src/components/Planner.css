@@ -38,6 +38,12 @@
   min-width: 0;
 }
 
+/* The left menu opens rightwards, or the card edge crops it. */
+.plan-filters .fy-drop:first-child .fy-wallet-menu {
+  right: auto;
+  left: 0;
+}
+
 .plan-filters .fy-btn {
   width: 100%;
 }

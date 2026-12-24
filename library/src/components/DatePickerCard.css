@@ -123,9 +123,18 @@
 
 .dp-day.is-selected {
   border-color: var(--outline-low);
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.48));
+  background: linear-gradient(to bottom, var(--neutral-0), var(--neutral-50));
   box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.72);
   color: var(--typography-inverted);
+  animation: dp-select var(--duration) var(--ease);
+}
+
+@keyframes dp-select {
+  from { transform: scale(0.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-day.is-selected { animation: none; }
 }
 
 .dp-foot {
@@ -139,4 +148,68 @@
   width: 100%;
   padding-left: 16px;
   padding-right: 16px;
+}
+
+/* A page inside the add, plan and installment cards. */
+.dp-card.is-page,
+.dp-card.is-page * {
+  box-sizing: border-box;
+}
+
+.dp-card.is-page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.dp-card.is-page .dp-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 8px;
+}
+
+.dp-card.is-page .dp-tools {
+  order: -1;
+}
+
+.dp-card.is-page .dp-tools > :not(.dp-time) {
+  display: none;
+}
+
+.dp-card.is-page .dp-time {
+  width: 100%;
+  height: 48px;
+  background: var(--background-primary);
+  color-scheme: dark;
+}
+
+.dp-card.is-page .dp-month,
+.dp-card.is-page .dp-well {
+  flex-shrink: 0;
+}
+
+.dp-card.is-page .dp-month {
+  padding: 4px 8px;
+}
+
+.dp-card.is-page .dp-well {
+  background: var(--background-primary);
+}
+
+/* The shell already pads 8px. */
+.dp-card.is-page .dp-foot {
+  gap: 8px;
+  padding: 4px 0 26px;
+}
+
+.dp-card.is-page .dp-foot .fy-btn {
+  height: 48px;
 }

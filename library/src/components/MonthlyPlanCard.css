@@ -121,3 +121,9 @@
     display: none;
   }
 }
+
+.fy-btn.mpc-report {
+  height: 48px;
+  padding-right: 12px;
+  padding-left: 12px;
+}

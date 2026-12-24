@@ -2,7 +2,6 @@ import { useState } from "react";
 import { afford, arrowDown, insight } from "../assets/iconography/index.js";
 import { formatRupiah, freeToSpend } from "../money.js";
 import { PERIOD_START_DAY, formatDay, liquidityPeriod } from "../period.js";
-import { Checkbox } from "./AddTransactionCardV2.jsx";
 import { Button } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
@@ -48,7 +47,6 @@ export function FreeToSpendCard({
   today = new Date(),
   closed = false,
   withSavings = false,
-  onWithSavings,
   onAfford,
   onInsight,
 }) {
@@ -99,13 +97,6 @@ export function FreeToSpendCard({
               ))}
               <Row free total name={title} share={percent(free, base)} amount={free} />
             </ul>
-            {savings !== 0 && onWithSavings ? (
-              <button type="button" role="checkbox" aria-checked={withSavings} className="sts-savings" onClick={() => onWithSavings(!withSavings)}>
-                <Checkbox checked={withSavings} />
-                <span>Include savings</span>
-                <b>{formatRupiah(savings)}</b>
-              </button>
-            ) : null}
             <button type="button" className="sts-toggle" aria-label="Hide breakdown" onClick={() => setOpen(false)}>
               <span className="sts-chevron is-open" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arrowDown }} />
             </button>
