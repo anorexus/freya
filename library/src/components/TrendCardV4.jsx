@@ -640,8 +640,8 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
           {outlook ? (
             <div className="st4-basis">
               <p>
-                {income === null ? `Salary: ${outlook.incomeMonths}-month median.` : "Salary: your amount."}
-                {outlook.expenseBasis === "planned" ? " Expenses: your plans." : ` Expenses: ${outlook.expenseMonths}-month average.`}
+                Projection uses {income === null ? "your typical salary and " : "the salary you set and your "}
+                {outlook.expenseBasis === "planned" ? "planned expenses." : `${outlook.expenseMonths}-month average expenses.`}
               </p>
             </div>
           ) : wealth ? (
