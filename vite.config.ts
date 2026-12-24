@@ -12,9 +12,6 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
   plugins: [react()],
-  build: {
-    rollupOptions: { input: ["index.html", "privacy.html"] },
-  },
   server: {
     port: 5173,
     strictPort: true,
