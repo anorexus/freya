@@ -131,8 +131,8 @@ function dayKey(date) {
 function sortedRows(rows, sort) {
   const copy = [...rows];
   if (sort === "oldest") {copy.sort((a, b) => a.date - b.date || a.amount - b.amount);}
-  else if (sort === "highest") {copy.sort((a, b) => b.amount - a.amount || b.date - a.date);}
-  else if (sort === "lowest") {copy.sort((a, b) => a.amount - b.amount || a.date - b.date);}
+  else if (sort === "highest") {copy.sort((a, b) => b.spent - a.spent || b.date - a.date);}
+  else if (sort === "lowest") {copy.sort((a, b) => a.spent - b.spent || a.date - b.date);}
   else if (sort === "az") {copy.sort((a, b) => (a.category_l1 || "").localeCompare(b.category_l1 || "") || b.date - a.date);}
   else if (sort === "za") {copy.sort((a, b) => (b.category_l1 || "").localeCompare(a.category_l1 || "") || b.date - a.date);}
   return copy;

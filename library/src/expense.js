@@ -13,6 +13,9 @@ function when(row, index) {
 
 /** What still counts. A later opposite line reduces the receipt's other lines, earliest first. Anything left over counts on that later line, as income when the money came in. */
 export function netting(transactions) {
+  if (transactions.length > 0 && transactions.every((row) => row.settled)) {
+    return { spend: transactions.map((row) => row.settled.spend), type: transactions.map((row) => row.settled.type) };
+  }
   const spend = transactions.map((row) => (
     row.type === "INCOME" || row.type === "EXPENSE" ? Math.abs(signedAmount(row)) : 0
   ));
@@ -51,6 +54,18 @@ export function netting(transactions) {
 export function netSpend(transactions) {
   return netting(transactions).spend;
 }
+
+/** Rows that carry their net amount, so a later filter that hides the refund still shows what the purchase cost. */
+export function settledRows(transactions) {
+  const { spend, type } = netting(transactions);
+  return transactions.map((row, index) => ({ ...row, settled: { spend: spend[index], type: type[index] } }));
+}
+
+const hiddenRefund = settledRows([
+  { type: "EXPENSE", amount: 1_605_500, signed: -1_605_500, category_l1: "Family", transaction_id: "aqiqah", date: "2026-12-25T09:42" },
+  { type: "INCOME", amount: 1_600_000, signed: 1_600_000, category_l1: "Refund", transaction_id: "aqiqah", date: "2026-12-25T10:25" },
+]).filter((row) => row.category_l1 === "Family");
+if (netSpend(hiddenRefund).join() !== "5500" || hiddenRefund[0].amount !== 1_605_500) {throw new Error("a filtered row keeps its net amount");}
 
 const refundCheck = netSpend([
   { type: "EXPENSE", amount: 50, signed: -50, transaction_id: "id1", date: "2026-12-01" },

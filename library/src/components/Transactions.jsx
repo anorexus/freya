@@ -10,7 +10,7 @@ import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
-import { netSpend, subcategoryName } from "../expense.js";
+import { settledRows, subcategoryName } from "../expense.js";
 import { inLabeledMonth, labeledPeriod, useHolidayYears } from "../period.js";
 import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
@@ -306,10 +306,12 @@ export function Transactions({
   const needle = query.trim().toLowerCase();
   const canFilter = transactions.some((row) => row.wallet_id);
   // Fully cancelled receipts leave before the filters: a search that finds only one side would show it as real money.
-  const settled = netSpend(transactions);
-  const live = new Set(transactions.filter((row, index) => row.type === "TRANSFER" || settled[index] > 0).map((row) => row.transaction_id));
-  const counted = transactions.filter((row) => live.has(row.transaction_id));
-  const inWallet = !canFilter || walletId === "all" ? counted : counted.filter((row) => row.wallet_id === walletId);
+  const settled = settledRows(transactions);
+  const live = new Set(settled.filter((row) => row.type === "TRANSFER" || row.settled.spend > 0).map((row) => row.transaction_id));
+  // One wallet nets only its own rows: a refund paid into another wallet did not come back to this one.
+  const inWallet = !canFilter || walletId === "all"
+    ? settled.filter((row) => live.has(row.transaction_id))
+    : settledRows(transactions.filter((row) => live.has(row.transaction_id) && row.wallet_id === walletId));
   const inCategory = rowsInCategory(inWallet, categoryId, subId);
   const monthPeople = [...new Set(monthRows.flatMap(rowPeople))].sort();
   const byPerson = (rows) => (person === "all" ? rows : rows.filter((row) => rowPeople(row).includes(person)));
@@ -426,7 +428,7 @@ export function Transactions({
         </div>
         <SpendingCardLandscape
           transactions={byPerson(inWallet)}
-          incomeBase={walletId === "all" ? null : byPerson(transactions)}
+          incomeBase={walletId === "all" ? null : byPerson(settled)}
           shareLimit={cardLimitOf(wallets.find((wallet) => wallet.id === walletId))}
           categories={categories}
           wallets={wallets}
