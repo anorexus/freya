@@ -19,6 +19,7 @@ import {
   add as plusIcon,
   addOutline,
   importStatements,
+  insight as uxGoalsIcon,
   hamburger as hamburgerIcon,
   category as categoryIcon,
 } from "../assets/iconography/index.js";
@@ -37,10 +38,11 @@ const NAV = [
   { id: "settings", label: "Settings", icon: settingsIcon, key: "S" },
   { id: "system", label: "Library", icon: libraryIcon, key: "L" },
   { id: "categories", label: "Categories", icon: categoryIcon, key: "C" },
+  { id: "ux", label: "UX goals", icon: uxGoalsIcon, key: "U" },
 ];
 
 // The site map puts these under Profile: the dropdown lists them, the nav never does.
-export const IN_PROFILE_MENU = ["import", "settings", "system", "categories"];
+export const IN_PROFILE_MENU = ["import", "settings", "system", "categories", "ux"];
 
 const TABS = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon },
@@ -359,6 +361,17 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
               >
                 <Icon svg={libraryIcon} />
                 <span>Library</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigate("ux");
+                }}
+              >
+                <Icon svg={uxGoalsIcon} />
+                <span>UX goals</span>
               </button>
               <button
                 type="button"

@@ -25,6 +25,11 @@ const PLOT = 226;
 const BELOW = 36;
 const COLUMN = 270;
 const SHORT_BAR = 72;
+/** Half the percentage pill on the selected column. */
+const HALF_PILL = 12;
+/** Vertical padding of a bar and of the selected column. Flex adds it before sharing out the height. */
+const BAR_PAD = 32;
+const COLUMN_PAD = 24;
 
 const monthsText = (count) => `${count.toFixed(1)} months`;
 const goalText = (goal) => (goal === 1 ? "1 month" : `${goal} months`);
@@ -179,8 +184,8 @@ function SavingsRateCard({ months, categories, onShowCategory }) {
               point={{ weekday: item.date.toLocaleDateString("en-GB", { month: "short" }), day: item.date.getFullYear() }}
               tip={item.rate === null ? "—" : `${Math.round(item.rate * 100)}%`}
               active={active}
-              // Both kinds of column end at the same height, so the goal line reads true.
-              ratio={active ? (BELOW + share * PLOT) / COLUMN : share}
+              // The middle of the pill marks the value, level with the goal line at exactly the goal.
+              ratio={active ? (BELOW + share * PLOT - HALF_PILL - COLUMN_PAD) / (COLUMN - COLUMN_PAD) : (share * PLOT - BAR_PAD) / (PLOT - BAR_PAD)}
               minimum={share * PLOT < SHORT_BAR}
               onSelect={() => setPicked(item.offset)}
             />

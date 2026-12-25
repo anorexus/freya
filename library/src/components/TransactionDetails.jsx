@@ -6,7 +6,7 @@ import { scopeSvg } from "../assets/iconography/index.js";
 import bcaMark from "../assets/wallets/bca.svg";
 import cashMark from "../assets/wallets/cash.svg";
 import gopayMark from "../assets/wallets/gopay.png";
-import { netSpend } from "../expense.js";
+import { netSpend, receiptAmounts } from "../expense.js";
 import { formatRupiah } from "../money.js";
 import { transferSides } from "../transfer.js";
 import { FEE_NAME, TAX_NAME, SERVICE_NAME, LEGACY_TAX_NAME, isPayslip, breakdownMatches, breakdownText } from "../priceBreakdown.js";
@@ -270,8 +270,9 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
   const plan = onInstallment && type === "EXPENSE" ? installmentPlan(view.note, transactions) : null;
 
   // A receipt's own rows, or the lines behind a single row such as a payslip.
+  const amounts = receiptAmounts(skus);
   const breakdownLines = type === "TRANSFER" ? []
-    : skus.length ? skus.map((line) => ({ name: line.name || line.category_l1, note: breakdownText(line), amount: type === "INCOME" && line.signed < 0 ? -line.amount : line.amount }))
+    : skus.length ? skus.map((line, index) => ({ name: line.name || line.category_l1, note: breakdownText(line), amount: amounts[index] }))
     : view.payslip ?? [];
   if (showLines) {
     page = (
@@ -291,6 +292,12 @@ export function TransactionDetails({ row, lines, categories = [], wallets = [], 
                 <span className="at2-value">{line.amount < 0 ? "−" : ""}{formatRupiah(Math.abs(line.amount))}</span>
               </div>
             ))}
+            {breakdownLines.some((line) => line.amount < 0) ? (
+              <div className="at2-row">
+                <span>Total</span>
+                <span className="at2-value">{formatRupiah(total)}</span>
+              </div>
+            ) : null}
           </div>
         </div>
       </>

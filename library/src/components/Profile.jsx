@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { arrowLeft, arrowRight, category, importStatements, library, logout, reset, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
+import { arrowLeft, arrowRight, category, importStatements, insight, library, logout, reset, scopeSvg, settings, user as userIcon } from "../assets/iconography/index.js";
 import expenseSvg from "../assets/iconography/category/variants=expense.svg?raw";
 import googleMark from "../assets/login/google.png";
 import { startSwipeBack } from "../swipeBack.js";
@@ -21,7 +21,7 @@ if (!guestCheck.includes("scale(0.5)") || !guestCheck.includes("linearGradient")
   throw new Error("guest avatar keeps a 16px user glyph on the category container");
 }
 
-export function Profile({ user = null, onBack = () => {}, onImport = null, onSignOut = null, onResetLedger = null, onLogIn = null, loginDisabled = false, onSettings = null, onCategories = null, onLibrary = null }) {
+export function Profile({ user = null, onBack = () => {}, onImport = null, onSignOut = null, onResetLedger = null, onLogIn = null, loginDisabled = false, onSettings = null, onCategories = null, onLibrary = null, onUxGoals = null }) {
   const uid = useId().replaceAll(":", "");
   const name = user?.name || "Profile";
   const email = user?.email || "";
@@ -75,6 +75,11 @@ export function Profile({ user = null, onBack = () => {}, onImport = null, onSig
               <Icon svg={library} uid={uid} />
               Library
               <span className="profile-chevron" aria-hidden="true" dangerouslySetInnerHTML={{ __html: scopeSvg(arrowRight, `${uid}-Library`.replaceAll(" ", "-")) }} />
+            </button>
+            <button type="button" className="profile-row" onClick={onUxGoals ?? undefined} disabled={!onUxGoals}>
+              <Icon svg={insight} uid={uid} />
+              UX goals
+              <span className="profile-chevron" aria-hidden="true" dangerouslySetInnerHTML={{ __html: scopeSvg(arrowRight, `${uid}-UX-goals`) }} />
             </button>
             {onResetLedger ? (
               <button type="button" className="profile-row" onClick={() => {

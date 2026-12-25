@@ -62,6 +62,8 @@ Then `git push origin main` and `git push origin v0.1.6`. A failed typecheck sta
 
 After a push that lands, add one dated section at the top of `history.md` in `C:\Users\armas\My Drive\Armas Obsidian Vault\10 Projects\Freya`. Short bullets of what that push contains and why. Set `updated` to today. Do not write that file on Go, commit, or a failed push.
 
+After a push that lands, also delete the local branches it published: every branch in `git branch --merged origin/main` except `main`, with `git branch -d`. Never use `-D`. Leave branches on GitHub alone.
+
 Report the version and the tag with the merge result.
 
 ## Also

@@ -109,15 +109,17 @@ function formatStamp(date, time = "") {
   return time ? `${label}, ${time}` : label;
 }
 
-function rowsFor(transactions, today, limit, startDay) {
-  const settled = netting(transactions);
-  const rows = transactions
+/** `ledger` holds the rows before filtering, so a refund the filter hides still reduces its purchase. */
+function rowsFor(transactions, today, limit, startDay, ledger = transactions) {
+  const settled = netting(ledger);
+  const shown = new Set(transactions);
+  const rows = ledger
     .map((row, index) => {
       const signed = typeof row.signed === "number" ? row.signed : Number(row.amount);
       const transfer = row.type === "TRANSFER" && signed !== 0;
       return { ...row, spent: transfer ? Math.abs(signed) : settled.spend[index], shownType: transfer ? "TRANSFER" : settled.type[index] };
     })
-    .filter((row) => row.spent > 0)
+    .filter((row, index) => shown.has(ledger[index]) && row.spent > 0)
     .filter((row) => inLabeledMonth(row.date, today, startDay))
     .filter((row) => row.type === "INCOME" || row.type === "EXPENSE" || row.type === "TRANSFER")
     .sort((a, b) => b.date - a.date || b.amount - a.amount);
@@ -131,11 +133,20 @@ function dayKey(date) {
 function sortedRows(rows, sort) {
   const copy = [...rows];
   if (sort === "oldest") {copy.sort((a, b) => a.date - b.date || a.amount - b.amount);}
-  else if (sort === "highest") {copy.sort((a, b) => b.amount - a.amount || b.date - a.date);}
-  else if (sort === "lowest") {copy.sort((a, b) => a.amount - b.amount || a.date - b.date);}
+  else if (sort === "highest") {copy.sort((a, b) => b.spent - a.spent || b.date - a.date);}
+  else if (sort === "lowest") {copy.sort((a, b) => a.spent - b.spent || a.date - b.date);}
   else if (sort === "az") {copy.sort((a, b) => (a.category_l1 || "").localeCompare(b.category_l1 || "") || b.date - a.date);}
   else if (sort === "za") {copy.sort((a, b) => (b.category_l1 || "").localeCompare(a.category_l1 || "") || b.date - a.date);}
   return copy;
+}
+
+const partRefunded = [
+  { type: "EXPENSE", amount: 50, signed: -50, category_l1: "Family", transaction_id: "a", date: new Date(2026, 11, 2) },
+  { type: "INCOME", amount: 45, signed: 45, category_l1: "Refund", transaction_id: "a", date: new Date(2026, 11, 3) },
+  { type: "EXPENSE", amount: 20, signed: -20, category_l1: "Family", transaction_id: "b", date: new Date(2026, 11, 2) },
+];
+if (sortedRows(rowsFor(partRefunded.filter((row) => row.category_l1 === "Family"), new Date(2026, 11, 9), 0, 1, partRefunded), "highest").map((row) => row.spent).join() !== "20,5") {
+  throw new Error("a refund hidden by a filter still reduces its purchase");
 }
 
 function groupsFor(rows) {
@@ -264,9 +275,9 @@ export function TransactionRow({ row, iconId, categories, wallets, onOpen, showB
   );
 }
 
-export function TransactionListCard({ transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, onOpen, grouped = false, sort = "newest", sortLabel = "", startDay = 25 }) {
+export function TransactionListCard({ transactions, ledger = transactions, categories = CATEGORIES, wallets = [], today = new Date(), onSeeMore, onOpen, grouped = false, sort = "newest", sortLabel = "", startDay = 25 }) {
   const baseId = useId().replaceAll(':', "");
-  const rows = sortedRows(rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT, startDay), sort);
+  const rows = sortedRows(rowsFor(transactions, today, grouped ? 0 : ROW_LIMIT, startDay, ledger), sort);
 
   if (!grouped) {
     return (

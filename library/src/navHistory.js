@@ -4,7 +4,7 @@
 // where a Back button shows. Bottom tabs have no parent.
 
 /** Pages with a Back button on phones, and where it goes: "view" or "view/sub". A Dashboard sub-page goes to the Dashboard. */
-const PARENT = { planner: "dashboard", budgets: "planner", settings: "dashboard/profile", import: "dashboard/profile", system: "dashboard/profile", categories: "dashboard/profile" };
+const PARENT = { planner: "dashboard", budgets: "planner", settings: "dashboard/profile", import: "dashboard/profile", system: "dashboard/profile", categories: "dashboard/profile", ux: "dashboard/profile" };
 
 let keptSub = "";
 let quiet = false;
@@ -119,7 +119,7 @@ if (
   throw new Error("a history entry names the entry below it, and a replaced one keeps that name");
 }
 const budgets = pageChain("budgets");
-if (["settings", "import", "system", "categories"].some((view) => (
+if (["settings", "import", "system", "categories", "ux"].some((view) => (
   pageChain(view).map((entry) => `${entry.view}/${entry.sub ?? ""}`).join() !== `dashboard/,dashboard/profile,${view}/`
   || pageChain(view)[2].from !== "dashboard/profile"
 ))) {

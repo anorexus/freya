@@ -1,0 +1,125 @@
+.ux-intro,
+.ux-answers p,
+.ux-facts,
+.ux-answers table {
+  margin: 0;
+  color: var(--typography-body);
+  font-family: var(--type-body-s-family);
+  font-weight: var(--type-body-s-weight);
+  font-size: var(--type-body-s-size);
+  line-height: var(--type-body-s-line);
+}
+
+.ux-intro {
+  padding: 0 16px;
+}
+
+.ux-list,
+.ux-facts ul {
+  margin: 0;
+  list-style: none;
+}
+
+.ux-list h3 {
+  margin: 0;
+}
+
+.ux-list > li + li {
+  border-top: 1px solid var(--outline-low);
+}
+
+.ux-list .set-row:focus-visible {
+  outline: 1px solid var(--outline-high);
+  outline-offset: -1px;
+}
+
+.ux-arrow {
+  transition: transform var(--liq-duration) var(--liq-ease);
+}
+
+[aria-expanded="true"] > .ux-arrow {
+  transform: rotate(180deg);
+}
+
+/* No gap above to cancel, unlike the free to spend card. */
+.ux-fold.sts-fold {
+  margin-top: 0;
+}
+
+.ux-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 72ch;
+  padding: 4px 12px 20px;
+}
+
+.ux-facts dt {
+  color: var(--typography-body);
+}
+
+.ux-facts dd {
+  margin: 0;
+  color: var(--typography-title);
+}
+
+.ux-facts ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+}
+
+.ux-facts b {
+  display: block;
+  font-weight: var(--type-body-s-medium-weight);
+}
+
+.ux-facts dd li:has(b) {
+  color: var(--typography-body);
+}
+
+.ux-facts b {
+  color: var(--typography-title);
+}
+
+.ux-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.ux-answers table {
+  width: 100%;
+  max-width: 72ch;
+  border-collapse: collapse;
+}
+
+.ux-answers th,
+.ux-answers td {
+  padding: 10px 8px 10px 0;
+  border-bottom: 1px solid var(--outline-low);
+  font-weight: inherit;
+  text-align: left;
+}
+
+.ux-answers td {
+  color: var(--typography-title);
+}
+
+.ux-answers tr > :last-child {
+  padding-right: 0;
+}
+
+@media (max-width: 640px) {
+  .ux-answers {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ux-arrow {
+    transition: none;
+  }
+}

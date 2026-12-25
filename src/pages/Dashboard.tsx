@@ -35,6 +35,7 @@ const LibraryDashboard = RawDashboard as (props: {
   onSettings?: () => void;
   onCategories?: () => void;
   onLibrary?: () => void;
+  onUxGoals?: () => void;
   onSavePlan?: (plan: never) => Promise<void>;
   onDeletePlan?: (plan: never) => Promise<void>;
 }) => ReturnType<typeof RawDashboard>;
@@ -103,6 +104,7 @@ export function Dashboard({ onMenu = () => {}, onSeeMore, onShowAll }: { onMenu?
       onSettings={() => ledger.setView("settings")}
       onCategories={() => ledger.setView("categories")}
       onLibrary={() => ledger.setView("system")}
+      onUxGoals={() => ledger.setView("ux")}
       onPlanner={() => slideTabs("dashboard", "planner", () => ledger.setView("planner"))}
     />
   );
