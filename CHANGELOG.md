@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25 — Refunds, affordability and UX goals (0.1.48)
+
+- Count a purchase at its amount after refunds, even when a filter hides the refund row.
+- "Can I afford it?" takes an optional category and warns when it goes over that budget.
+- Add a UX goals page under the profile.
+- Line up the savings rate columns with the goal line.
+
 ## 2026-12-25 — Figma logo (0.1.47)
 
 - Use the white circle artwork for the Figma biller logo.

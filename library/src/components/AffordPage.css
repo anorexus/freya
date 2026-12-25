@@ -64,6 +64,12 @@
   border-bottom-color: var(--liq-accent);
 }
 
+.af-field.af-category {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .af-amount {
   font-family: var(--type-numeric-xl-family);
   font-weight: var(--type-numeric-xl-weight);
@@ -114,6 +120,7 @@
 
 .af-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -227,6 +234,31 @@
   color: var(--typography-title);
   font-variant-numeric: tabular-nums;
   font-weight: var(--type-body-m-medium-weight);
+}
+
+.af-rows b {
+  flex: none;
+}
+
+.af-rows .is-over {
+  color: var(--typography-warning);
+}
+
+.af-swap {
+  animation: af-swap 0.3s ease-out;
+}
+
+@keyframes af-swap {
+  from {
+    opacity: 0;
+    filter: blur(var(--transition-blur-center));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-swap {
+    animation: none;
+  }
 }
 
 .af-note {

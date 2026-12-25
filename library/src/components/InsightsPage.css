@@ -211,6 +211,11 @@
   animation: in-swap 0.3s ease-out;
 }
 
+/* A low bar shrinks its stem instead of pushing it through the pill. */
+.in-chart .et-stem.is-on {
+  min-height: 0;
+}
+
 .in-chart.is-draw .et-capsule {
   animation: in-rise 900ms cubic-bezier(0.2, 0, 0, 1) backwards;
 }

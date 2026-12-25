@@ -31,7 +31,7 @@ function Text({ title, detail }) {
   return <span className="set-text">{title}<small>{detail}</small></span>;
 }
 
-function Select({ label, options, value, onChange, disabled = false, icon = null }) {
+export function Select({ label, options, value, onChange, disabled = false, icon = null }) {
   const [open, setOpen] = useState(false);
   const root = useRef(null);
   useDismiss(open, root, () => setOpen(false));

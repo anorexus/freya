@@ -21,7 +21,7 @@ import { SIMULATION_REVISION, SIMULATION_ROWS, readSimulationPlans, resetSimulat
 import type { CategoryDraft } from "../data/categoryEdits";
 import type { CategoryOption } from "../data/categories";
 
-export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner" | "budgets" | "import" | "settings";
+export type AppView = "dashboard" | "transactions" | "categories" | "system" | "accounts" | "analytics" | "planner" | "budgets" | "import" | "settings" | "ux";
 export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "app";
 
 type LedgerState = LedgerSnapshot & {

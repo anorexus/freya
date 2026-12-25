@@ -11,6 +11,7 @@ import { libraryRows, saveDraft } from './pages/Dashboard';
 import type { LibraryDraft } from './pages/Dashboard';
 import { ImportPage } from "../library/src/components/ImportPage.jsx";
 import { SettingsPage } from "../library/src/components/SettingsPage.jsx";
+import { UxGoalsPage } from "../library/src/components/UxGoalsPage.jsx";
 import { LogDialog } from "./components/LogDialog";
 import { isStepBack, Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
 import { DesignSystem } from "../library/src/components/DesignSystem.jsx";
@@ -69,7 +70,7 @@ function Frame() {
   }, []);
 
   useEffect(() => {
-    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system" || ledger.view === "import" || ledger.view === "settings" || ledger.view === "categories");
+    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system" || ledger.view === "import" || ledger.view === "settings" || ledger.view === "categories" || ledger.view === "ux");
     document.documentElement.classList.toggle("is-library", library);
     return () => document.documentElement.classList.remove("is-library");
   }, [inside, ledger.view]);
@@ -132,7 +133,7 @@ function Frame() {
     else {slideTabs(ledger.view, parent, () => ledger.setView(parent));}
   }
 
-  /** Settings, Import, Library and Categories sit on the profile page, a Dashboard sub-page. */
+  /** Settings, Import, Library, UX goals and Categories sit on the profile page, a Dashboard sub-page. */
   function backToProfile(how?: { still?: boolean }) {
     if (goBack("dashboard/profile", how?.still)) {return;}
     keepDashboardSub("profile");
@@ -211,7 +212,7 @@ function Frame() {
           const reopen = !home && plannerKept.current && window.matchMedia("(width < 1024px)").matches;
           const id = target === "dashboard" && reopen ? "planner" : target;
           if (home) {keepDashboardSub("");}
-          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets" || id === "import" || id === "settings") {
+          if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets" || id === "import" || id === "settings" || id === "ux") {
             const open = () => {
               if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}
               ledger.setView(id);
@@ -337,6 +338,8 @@ function Frame() {
           canWrite={ledger.gate === "simulation" || (Boolean(ledger.sheet && ledger.session) && ledger.schema.ok)}
           onSave={ledger.saveCategory}
         />
+      ) : ledger.view === "ux" ? (
+        <UxGoalsPage onBack={backToProfile} />
       ) : ledger.view === "system" ? (
         <DesignSystem onBack={backToProfile} />
       ) : (

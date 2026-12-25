@@ -77,6 +77,49 @@ const overType = netting([
 ]).type;
 if (overType[1] !== "INCOME") {throw new Error("refund extra is income");}
 
+/** Rows at their net amount, without the cancelled ones, so a later filter can't separate a refund from its purchase. Netting them again changes nothing. `source` is the untouched row. */
+export function settledRows(transactions) {
+  const settled = netting(transactions);
+  return transactions.flatMap((row, index) => {
+    if (row.type !== "INCOME" && row.type !== "EXPENSE") {return [row];}
+    const amount = settled.spend[index];
+    return amount > 0 ? [{ ...row, type: settled.type[index], amount, signed: Math.sign(signedAmount(row)) * amount, source: row }] : [];
+  });
+}
+
+const settledCheck = settledRows([
+  { type: "EXPENSE", amount: 50, signed: -50, transaction_id: "part", date: "2026-12-01" },
+  { type: "INCOME", amount: 45, signed: 45, transaction_id: "part", date: "2026-12-02" },
+  { type: "EXPENSE", amount: 40, signed: -40, transaction_id: "over", date: "2026-12-01" },
+  { type: "EXPENSE", amount: 60, signed: 60, transaction_id: "over", date: "2026-12-02" },
+  { type: "TRANSFER", amount: 8, signed: -8, transaction_id: "move", date: "2026-12-01" },
+]);
+if (settledCheck.map((row) => `${row.type}:${row.signed}`).join() !== "EXPENSE:-5,INCOME:20,TRANSFER:-8" || netSpend(settledCheck).join() !== "5,20,0" || settledCheck[0].source.amount !== 50) {
+  throw new Error("settled rows keep the net amount");
+}
+
+/** One receipt's amounts, positive in the direction the money went overall and negative against it. A receipt that nets to zero follows its earliest line. */
+export function receiptAmounts(lines) {
+  const amounts = lines.map(signedAmount);
+  const net = Math.round(amounts.reduce((sum, amount) => sum + amount, 0) * 100);
+  const first = lines.map((_, index) => index).sort((a, b) => when(lines[a], a) - when(lines[b], b) || a - b)[0];
+  const direction = Math.sign(net || amounts[first]) || 1;
+  return amounts.map((amount) => amount * direction);
+}
+
+const buy = { signed: -1_605_500, date: "2026-12-01" };
+const refund = (signed) => ({ signed, date: "2026-12-02" });
+for (const [lines, expected] of [
+  [[buy, refund(1_600_000)], "1605500,-1600000"],
+  [[refund(1_605_500), buy], "-1605500,1605500"],
+  [[buy, refund(1_700_000)], "-1605500,1700000"],
+  [[{ signed: 1000 }, { signed: -100 }], "1000,-100"],
+  [[{ signed: -30 }, { signed: -20 }], "30,20"],
+  [[{ amount: 30 }, { amount: 20 }], "30,20"],
+]) {
+  if (receiptAmounts(lines).join() !== expected) {throw new Error("receipt line signs");}
+}
+
 export function expenseBreakdown(transactions, categories, today = new Date(), startDay = 25, type = "EXPENSE") {
   const colors = new Map(
     categories.filter((category) => category.type === type).map((category) => [category.l1, category.color]),

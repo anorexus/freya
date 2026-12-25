@@ -10,7 +10,7 @@ import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
-import { netSpend, subcategoryName } from "../expense.js";
+import { netSpend, settledRows, subcategoryName } from "../expense.js";
 import { inLabeledMonth, labeledPeriod, useHolidayYears } from "../period.js";
 import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
 import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
@@ -425,8 +425,8 @@ export function Transactions({
           <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>
         <SpendingCardLandscape
-          transactions={byPerson(inWallet)}
-          incomeBase={walletId === "all" ? null : byPerson(transactions)}
+          transactions={byPerson(settledRows(inWallet))}
+          incomeBase={walletId === "all" ? null : byPerson(settledRows(transactions))}
           shareLimit={cardLimitOf(wallets.find((wallet) => wallet.id === walletId))}
           categories={categories}
           wallets={wallets}
@@ -435,7 +435,7 @@ export function Transactions({
           transferIn={walletId !== "all"}
           selected={categoryId}
           selectedSub={subId}
-          onOpen={setDetail}
+          onOpen={(row) => setDetail(row.source ?? row)}
           onSelect={(name, subcategory) => {
             if (subcategory) {
               setSubId((current) => (current === name ? null : name));
@@ -448,7 +448,7 @@ export function Transactions({
             setSort(next === "all" ? "newest" : "highest");
           }}
         />
-        <TransactionListCard transactions={visible} categories={categories} wallets={wallets} today={today} startDay={startDay} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />
+        <TransactionListCard transactions={visible} ledger={inWallet} categories={categories} wallets={wallets} today={today} startDay={startDay} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />
         </div>
       </div>
       <AddTransactionCardV2 key={formKey} open={logOpen} wallets={wallets} categories={categories} beneficiaries={beneficiaries} heading={editDraft ? "Edit transaction" : "Add transaction"} initial={editDraft} onClose={() => { setLogOpen(false); setEditDraft(null); }} onSave={(draft) => onSave?.(draft)} />

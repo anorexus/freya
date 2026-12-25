@@ -158,6 +158,7 @@ export function Dashboard({
   onSettings = null,
   onCategories = null,
   onLibrary = null,
+  onUxGoals = null,
   onResetLedger = null,
   onPlanner = undefined,
   onSavePlan = undefined,
@@ -327,11 +328,13 @@ export function Dashboard({
     {sub === "afford" ? (
       <AffordPage
         cash={liveCash}
+        cashAfter={(purchase) => plannerCash(plans, categories, beneficiaries, [...transactions, { ...purchase, date: liveToday }], startDay, liveToday)}
+        categories={categories}
         wallets={liveWallets}
         withSavings={withSavings}
         onBack={closePage}
-        onAddToPlan={onSavePlan ? ({ name, amount, walletId }) => {
-          setPlanEdit({ id: "", kind: "once", name, amount, category: "", categoryL2: "", personId: "", frequency: "", every: "", date: new Date().toISOString().slice(0, 10), walletId, paidMonth: "", transactionId: "", rowNumber: 0 });
+        onAddToPlan={onSavePlan ? ({ name, amount, walletId, category, categoryL2 }) => {
+          setPlanEdit({ id: "", kind: "once", name, amount, category, categoryL2, personId: "", frequency: "", every: "", date: new Date().toISOString().slice(0, 10), walletId, paidMonth: "", transactionId: "", rowNumber: 0 });
           setPlanFormKey((key) => key + 1);
         } : undefined}
       />
@@ -561,6 +564,7 @@ export function Dashboard({
         onSettings={onSettings ? () => leaveProfile(onSettings) : null}
         onCategories={onCategories ? () => leaveProfile(onCategories) : null}
         onLibrary={onLibrary ? () => leaveProfile(onLibrary) : null}
+        onUxGoals={onUxGoals ? () => leaveProfile(onUxGoals) : null}
         onSignOut={onSignOut}
         onResetLedger={onResetLedger}
         onLogIn={onLogIn}
