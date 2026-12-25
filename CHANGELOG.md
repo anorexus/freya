@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 — Figma logo (0.1.47)
+
+- Use the white circle artwork for the Figma biller logo.
+
 ## 2026-12-24 — Insights and debt tweaks (0.1.46)
 
 - Redesign the savings rate chart with a goal tag, category marks and an insight line.
