@@ -169,10 +169,6 @@
   width: 100%;
 }
 
-.dash-grid.dash-phone {
-  display: none;
-}
-
 .dash:not(.docs) .liq-card,
 .dash:not(.docs) .tx-card,
 .dash:not(.docs) .spend-card {
@@ -512,10 +508,6 @@
 
   .dash.is-dashboard .dash-grid[aria-label="Summary"] > .liq-card:nth-last-child(-n + 2) {
     display: none;
-  }
-
-  .dash-grid.dash-phone {
-    display: grid;
   }
 
   .dash-balance .sts {

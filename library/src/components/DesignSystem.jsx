@@ -28,6 +28,7 @@ import { TransactionDetails } from "./TransactionDetails.jsx";
 import { TransactionListCard, TransactionRow, categoryMark, categoryPaint } from "./TransactionListCard.jsx";
 import { TrendCardV3 } from "./TrendCardV3.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
+import { TrendCardV5 } from "./TrendCardV5.jsx";
 import "./Dashboard.css";
 import "./DesignSystem.css";
 
@@ -474,6 +475,16 @@ export function DesignSystem({ onBack }) {
             <div className="st4-preview">
               <TrendCardV4 transactions={trendV4Preview()} />
               <TrendCardV4 transactions={trendV4Preview()} />
+            </div>
+          </div>
+          <div className="docs-group">
+            <div className="docs-head">
+              <h3>Liquidity and spending</h3>
+              <p>Two step lines on one plot: available liquidity in positive, spending in negative. Each has its own scale, so where they cross means nothing. Liquidity is every account but cards at the end of the period. Hovering marks the period on both lines and shows both amounts.</p>
+            </div>
+            <div className="st4-preview">
+              <TrendCardV5 transactions={[...netWorthPreview(), ...trendV4Preview()]} wallets={WALLETS} />
+              <TrendCardV5 transactions={[...netWorthPreview(), ...trendV4Preview()]} wallets={WALLETS} />
             </div>
           </div>
           <div className="docs-group">

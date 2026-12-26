@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — Liquidity trend and flat account lists (0.1.53)
+
+- Analytics leads with net worth and adds a chart of available liquidity against spending.
+- Analytics on a phone drops the cashflow, spending and month picker blocks.
+- Account cards list their rows flat instead of stacked.
+- The "Invested" line shows the cost of what was held each day.
+- Describe USDT and trading balances in the investment tab rules.
+
 ## 2026-12-26 — Asset logos and a month per page (0.1.52)
 
 - Investments shows asset logos, and money taken out now comes off "Invested".
