@@ -1,125 +1,220 @@
-.ux-intro,
-.ux-answers p,
-.ux-facts,
-.ux-answers table {
-  margin: 0;
-  color: var(--typography-body);
-  font-family: var(--type-body-s-family);
-  font-weight: var(--type-body-s-weight);
-  font-size: var(--type-body-s-size);
-  line-height: var(--type-body-s-line);
+.docs-body.ux-wiki {
+  display: grid;
+  grid-template-columns: minmax(0, 720px) 200px;
+  gap: 48px 64px;
+  align-items: start;
 }
 
-.ux-intro {
-  padding: 0 16px;
+.ux-articles {
+  display: flex;
+  flex-direction: column;
+  grid-row: 2;
+  grid-column: 1;
+  gap: 72px;
 }
 
-.ux-list,
-.ux-facts ul {
+.ux-contents {
+  position: sticky;
+  top: 104px;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.ux-contents,
+.ux-contents h2 {
+  color: var(--typography-tertiary);
+  font-family: var(--type-label-m-family);
+  font-weight: var(--type-label-m-weight);
+  font-size: var(--type-label-m-size);
+  line-height: var(--type-label-m-line);
+  letter-spacing: var(--type-label-m-tracking);
+}
+
+.ux-contents h2 {
+  margin: 0 0 12px;
+  color: var(--typography-title);
+}
+
+.ux-contents ul {
   margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.ux-list h3 {
-  margin: 0;
-}
-
-.ux-list > li + li {
-  border-top: 1px solid var(--outline-low);
-}
-
-.ux-list .set-row:focus-visible {
-  outline: 1px solid var(--outline-high);
-  outline-offset: -1px;
-}
-
-.ux-arrow {
-  transition: transform var(--liq-duration) var(--liq-ease);
-}
-
-[aria-expanded="true"] > .ux-arrow {
-  transform: rotate(180deg);
-}
-
-/* No gap above to cancel, unlike the free to spend card. */
-.ux-fold.sts-fold {
-  margin-top: 0;
-}
-
-.ux-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 72ch;
-  padding: 4px 12px 20px;
-}
-
-.ux-facts dt {
-  color: var(--typography-body);
-}
-
-.ux-facts dd {
-  margin: 0;
-  color: var(--typography-title);
-}
-
-.ux-facts ul {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0;
-}
-
-.ux-facts b {
-  display: block;
-  font-weight: var(--type-body-s-medium-weight);
-}
-
-.ux-facts dd li:has(b) {
-  color: var(--typography-body);
-}
-
-.ux-facts b {
-  color: var(--typography-title);
-}
-
-.ux-answers {
+.ux-contents > ul {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px 20px;
 }
 
-.ux-answers table {
+.ux-contents button {
   width: 100%;
-  max-width: 72ch;
+  padding: 4px 0 4px 12px;
+  border: 0;
+  border-left: 1px solid var(--outline-low);
+  background: none;
+  color: var(--typography-body);
+  font: inherit;
+  font-weight: var(--type-body-m-weight);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--liq-duration) var(--liq-ease), border-color var(--liq-duration) var(--liq-ease);
+}
+
+.ux-contents ul ul {
+  margin-top: 4px;
+}
+
+.ux-contents button:hover {
+  color: var(--typography-title);
+}
+
+.ux-article {
+  scroll-margin-top: 96px;
+}
+
+.ux-article,
+.ux-article p {
+  margin: 0;
+  color: var(--typography-body);
+  font-family: var(--type-body-m-family);
+  font-weight: var(--type-body-m-weight);
+  font-size: var(--type-body-m-size);
+  line-height: var(--type-body-m-line);
+  letter-spacing: var(--type-body-m-tracking);
+}
+
+.ux-article h3 {
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--outline-low);
+  outline: none;
+  color: var(--typography-title);
+  font-family: var(--type-heading-h3-family);
+  font-weight: var(--type-heading-h3-weight);
+  font-size: var(--type-heading-h3-size);
+  line-height: var(--type-heading-h3-line);
+  letter-spacing: var(--type-heading-h3-tracking);
+}
+
+.ux-article h4 {
+  margin: 20px 0 4px;
+  color: var(--typography-title);
+  font-family: var(--type-title-m-family);
+  font-weight: var(--type-title-m-weight);
+  font-size: var(--type-title-m-size);
+  line-height: var(--type-title-m-line);
+  letter-spacing: var(--type-title-m-tracking);
+}
+
+.ux-article .ux-question {
+  margin-bottom: 8px;
+  color: var(--typography-title);
+}
+
+.ux-article ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.ux-article b {
+  color: var(--typography-title);
+  font-weight: var(--type-body-m-medium-weight);
+}
+
+.ux-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--typography-title);
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--outline-medium);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: text-decoration-color var(--liq-duration) var(--liq-ease);
+}
+
+.ux-link:hover {
+  text-decoration-color: var(--outline-high);
+}
+
+.ux-link:focus-visible,
+.ux-contents button:focus-visible {
+  outline: 1px solid var(--outline-high);
+  outline-offset: 2px;
+}
+
+.ux-article table {
+  width: 100%;
+  margin-top: 12px;
   border-collapse: collapse;
 }
 
-.ux-answers th,
-.ux-answers td {
+.ux-article th,
+.ux-article td {
   padding: 10px 8px 10px 0;
   border-bottom: 1px solid var(--outline-low);
   font-weight: inherit;
   text-align: left;
 }
 
-.ux-answers td {
+.ux-article td {
   color: var(--typography-title);
 }
 
-.ux-answers tr > :last-child {
+.ux-article tr > :last-child {
   padding-right: 0;
 }
 
-@media (max-width: 640px) {
-  .ux-answers {
-    padding: 12px;
+@media (width >= 1024px) {
+  /* Lets the last article reach the top, so the contents list can mark it. */
+  .docs-section:last-child > .ux-article:last-child {
+    min-height: calc(100vh - 200px);
+  }
+
+  .ux-contents button[aria-current] {
+    border-color: var(--outline-high);
+    color: var(--typography-title);
+  }
+}
+
+@media (width < 1024px) {
+  .docs-body.ux-wiki {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .ux-contents {
+    position: static;
+    grid-row: auto;
+    grid-column: 1;
+    padding: 16px;
+    border: 1px solid var(--outline-low);
+    border-radius: 16px;
+    background: var(--background-secondary);
+  }
+
+  .ux-contents button {
+    padding-block: 8px;
+  }
+
+  .ux-articles {
+    grid-row: auto;
+  }
+
+  .ux-article {
+    scroll-margin-top: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ux-arrow {
+  .ux-link,
+  .ux-contents button {
     transition: none;
   }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 — Investments page (0.1.49)
+
+- Add an Investments page under Accounts, with value, gain and a chart over time. It only reads the sheet and never counts toward liquidity.
+- Add `docs/prices.gs`, which saves daily prices, and describe the investment tabs.
+- Redesign the UX goals page.
+- The "MAX" range is now "All" and shows every month.
+
 ## 2026-12-25 — Refunds, affordability and UX goals (0.1.48)
 
 - Count a purchase at its amount after refunds, even when a filter hides the refund row.

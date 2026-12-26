@@ -1,0 +1,194 @@
+.inv-lists {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.inv-stage {
+  cursor: default;
+}
+
+.inv-dots {
+  position: absolute;
+  inset: 50% 0 0;
+  background: radial-gradient(circle, var(--fill-quaternary) 1px, transparent 1.2px) 0 0 / 5px 5px;
+  opacity: 0.72;
+  mask-image: linear-gradient(black, transparent);
+  animation: inv-fade 1.1s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.inv-note {
+  position: absolute;
+  inset: auto 0 calc(50% + 12px);
+  margin: 0;
+  color: var(--typography-body);
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  font-weight: var(--type-body-s-medium-weight);
+  line-height: var(--type-body-s-medium-line);
+  text-align: center;
+}
+
+.is-investments .st4-ranges button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.inv-head {
+  justify-content: space-between;
+  padding-right: 20px;
+}
+
+.inv-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inv-key {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.inv-rows li {
+  animation: inv-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.inv-facts {
+  display: grid;
+  flex: 1.6;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.inv-split {
+  padding-top: 4px;
+}
+
+.inv-facts dt {
+  color: var(--typography-body);
+  font-family: var(--type-caption-l-family);
+  font-size: var(--type-caption-l-size);
+  font-weight: var(--type-caption-l-weight);
+  line-height: var(--type-caption-l-line);
+}
+
+.inv-facts dd {
+  margin: 2px 0 0;
+  color: var(--typography-title);
+  font-family: var(--type-numeric-s-family);
+  font-size: var(--type-numeric-s-size);
+  font-weight: var(--type-numeric-s-weight);
+  line-height: var(--type-numeric-s-line);
+  letter-spacing: var(--type-numeric-s-tracking);
+}
+
+.inv-value {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+  min-width: 170px;
+}
+
+.inv-gain {
+  color: var(--typography-title);
+  white-space: nowrap;
+}
+
+.inv-value .inv-gain {
+  font-family: var(--type-numeric-xs-family);
+  font-size: var(--type-numeric-xs-size);
+  font-weight: var(--type-numeric-xs-weight);
+  line-height: var(--type-numeric-xs-line);
+  letter-spacing: var(--type-numeric-xs-tracking);
+}
+
+.inv-gain.is-up,
+.acct-balance.is-up {
+  color: var(--typography-positive);
+}
+
+.inv-gain.is-down,
+.acct-balance.is-down {
+  color: var(--typography-negative);
+}
+
+.inv-from {
+  color: var(--typography-body);
+  font-family: var(--type-label-m-family);
+  font-size: var(--type-label-m-size);
+  font-weight: var(--type-label-m-weight);
+  line-height: var(--type-label-m-line);
+}
+
+.inv-paid {
+  fill: none;
+  stroke: var(--neutral-60);
+  stroke-width: 1.5;
+}
+
+.inv-paid-label {
+  fill: var(--typography-body);
+  font-family: var(--type-caption-m-family);
+  font-size: var(--type-caption-m-size);
+  font-weight: var(--type-caption-m-weight);
+}
+
+.is-investments .st4-stage:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--outline-high);
+  outline-offset: 2px;
+}
+
+@keyframes inv-fade {
+  from { opacity: 0; }
+}
+
+@keyframes inv-rise {
+  from { opacity: 0; transform: translateY(8px); filter: blur(var(--transition-blur-side)); }
+}
+
+@media (width < 1024px) {
+  /* Five tabs fit a phone only with tight sides. */
+  .is-investments .spend-tabs .spend-tab {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+  }
+
+  .inv-rows li {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .inv-rows .inv-facts {
+    flex: 1 0 100%;
+    grid-template-columns: 0.8fr 1.2fr 1.2fr;
+    order: 1;
+  }
+
+  /* A Bitcoin price in rupiah has ten digits. */
+  .inv-rows .inv-facts dd {
+    font-size: var(--type-numeric-xs-size);
+    line-height: var(--type-numeric-xs-line);
+  }
+
+  .inv-value {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-dots,
+  .inv-rows li { animation: none; }
+}
+
+/* The list rarely needs a pager here, so the space kept for one goes to the chart. */
+.is-investments .st4-legend:not(:has(.spend-grip)) {
+  padding-bottom: 4px;
+}

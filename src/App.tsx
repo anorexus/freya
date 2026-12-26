@@ -3,6 +3,7 @@ import { CategoriesPage } from "../library/src/components/CategoriesPage.jsx";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
 import { Accounts } from "../library/src/components/Accounts.jsx";
+import { InvestmentsPage } from "../library/src/components/InvestmentsPage.jsx";
 import { Planner } from "../library/src/components/Planner.jsx";
 import { BudgetReport } from "../library/src/components/BudgetReport.jsx";
 import { Analytics } from "../library/src/components/Analytics.jsx";
@@ -70,7 +71,7 @@ function Frame() {
   }, []);
 
   useEffect(() => {
-    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system" || ledger.view === "import" || ledger.view === "settings" || ledger.view === "categories" || ledger.view === "ux");
+    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system" || ledger.view === "import" || ledger.view === "settings" || ledger.view === "categories" || ledger.view === "ux" || ledger.view === "investments");
     document.documentElement.classList.toggle("is-library", library);
     return () => document.documentElement.classList.remove("is-library");
   }, [inside, ledger.view]);
@@ -237,7 +238,7 @@ function Frame() {
         onRefresh={ledger.sync}
         busy={ledger.busy}
         // Only the pages that have a Sync button.
-        disabled={!["dashboard", "transactions", "accounts", "analytics", "planner", "budgets"].includes(ledger.view)}
+        disabled={!["dashboard", "transactions", "accounts", "analytics", "planner", "budgets", "investments"].includes(ledger.view)}
       />
       <div className="lib-page">
       {ledger.view === "transactions" ? (
@@ -295,6 +296,8 @@ function Frame() {
         <Accounts
           onMenu={() => setMenuOpen(true)}
           plans={ledger.plans}
+          investments={ledger.investments.positions}
+          onInvestments={() => slideTabs("accounts", "investments", () => ledger.setView("investments"))}
           onOpenWallet={(id: string) => {
             slideTabs(ledger.view, "transactions", () => {
               setTxWallet(id);
@@ -313,6 +316,14 @@ function Frame() {
           onLogIn={ledger.signIn}
           categories={ledger.categories}
           beneficiaries={ledger.beneficiaries}
+        />
+      ) : ledger.view === "investments" ? (
+        <InvestmentsPage
+          onBack={(how?: { still?: boolean }) => backTo("accounts", how?.still)}
+          investments={ledger.investments}
+          syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
+          onSync={ledger.sync}
+          syncDisabled={ledger.busy}
         />
       ) : ledger.view === "import" ? (
         <ImportPage
