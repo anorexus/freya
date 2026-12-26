@@ -57,12 +57,10 @@ export const UX_GOALS = [
         question: "Where is my money, and how much of it can I use?",
         about: "You open it to move money, or to check a balance against the bank. If a balance looks wrong, open that account and look for the cause in [[transactions]].",
         shows: [
-          ["Wealth distribution", "Which accounts hold your liquid money, and how much is left after debt."],
           ["Accounts", "The balance of each account."],
-          ["Net worth", "How the total changes over time."],
+          ["Card debt", "What you owe on each credit card, and in total."],
         ],
         avoid: "Budgets and plans. They aren't tied to an account.",
-        gaps: ["Net worth comes first on the screen, above the distribution."],
       },
     ],
   },
@@ -110,7 +108,6 @@ export const UX_GOALS = [
         about: "You come here to look for a purchase, or because a number looks off. You find the entry, then fix it or delete it. If it was never logged, try [[import]].",
         shows: [
           ["Search and filters", "Narrow the list to one account, category or person."],
-          ["Spending", "What the filtered entries add up to."],
           ["Transactions", "The entries themselves."],
         ],
         avoid: "Forecasts. This screen is only about what is already logged.",
@@ -122,11 +119,12 @@ export const UX_GOALS = [
         about: "You open it when spending feels higher than usual, to find the habit or category behind it. Then check the entries in [[transactions]].",
         shows: [
           ["Net cashflow", "Whether the month is up or down."],
-          ["Monthly spending", "How much went out."],
+          ["Monthly spending", "How much went out, and by category on desktop."],
           ["Spending trend and Cashflow trend", "How this month compares with earlier ones."],
+          ["Net worth", "How the total of every account changes over time."],
         ],
         avoid: "Whether you can afford something. That is the job of the [[dashboard]].",
-        devices: "Phone tab only. Desktop shows these cards on the [[dashboard]].",
+        devices: "A tab on the phone, in the sidebar on desktop. Desktop also shows the spending and cashflow cards on the [[dashboard]].",
         decided: ["The charts stay here on a phone. On its dashboard they would slow down the yes or no."],
       },
       {

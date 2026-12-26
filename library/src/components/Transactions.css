@@ -6,10 +6,6 @@
   order: 0;
 }
 
-.tx-screen .spend-card {
-  order: 1;
-}
-
 .tx-filters {
   order: 2;
   display: flex;
@@ -83,7 +79,9 @@
 }
 
 @media (width < 1024px) {
-  .tx-screen .dash-bar {
+  /* The tab has no header. Opened from another page, the header carries the back arrow. */
+  .tx-screen:not(:has(.plan-back)) .dash-bar,
+  .tx-screen .dash-actions {
     display: none;
   }
 

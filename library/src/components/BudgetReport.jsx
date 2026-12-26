@@ -10,7 +10,7 @@ import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { labeledPeriod, periodForMonth, useHolidayYears } from "../period.js";
 import { monthShare } from "../spendable.js";
 import { startSwipeBack } from "../swipeBack.js";
-import { stepMonth, useViewMonth } from "../viewMonth.js";
+import { useViewMonth } from "../viewMonth.js";
 import { BudgetCard } from "./BudgetCard.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
 import { MonthPicker } from "./MonthPicker.jsx";
@@ -118,7 +118,7 @@ export function BudgetReport({
 }) {
   const iconUid = useId().replaceAll(":", "");
   useHolidayYears();
-  const { offset } = useViewMonth();
+  const { offset, chooseMonth, stepMonth } = useViewMonth(0);
   const [editing, setEditing] = useState(null);
   const [composer, setComposer] = useState({ open: false, key: 0 });
   const now = new Date();
@@ -188,7 +188,7 @@ export function BudgetReport({
             <span className="dash-prev">
               <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={offset <= months.min} onClick={() => stepMonth(-1, months.min, Math.max(months.max, latest, 0))} />
             </span>
-            <MonthPicker view={monthDate(month)} offset={offset} min={months.min} max={Math.max(months.max, 0)} range={`Ends ${end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`} />
+            <MonthPicker view={monthDate(month)} offset={offset} onChoose={chooseMonth} min={months.min} max={Math.max(months.max, 0)} range={`Ends ${end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`} />
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={offset >= Math.max(months.max, 0)} onClick={() => stepMonth(1, months.min, Math.max(months.max, 0))} />
           </div>
         </div>

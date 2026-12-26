@@ -52,7 +52,7 @@ function Card({ title, aside, children, foot }) {
   );
 }
 
-function Fold({ open, children }) {
+export function Fold({ open, children }) {
   return (
     <div className={`sts-fold in-fold${open ? " is-open" : ""}`} inert={!open}>
       <div>{children}</div>
@@ -60,7 +60,7 @@ function Fold({ open, children }) {
   );
 }
 
-function FoldButton({ open, onToggle, children }) {
+export function FoldButton({ open, onToggle, children }) {
   return (
     <div className="spend-more-bar">
       <Button variant="nude" className="spend-more" icon={open ? buttonIcons.arrowUp : buttonIcons.arrowDown} aria-expanded={open} onClick={onToggle}>

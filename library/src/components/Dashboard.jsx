@@ -12,7 +12,7 @@ import { includeSavings, monthStartDay } from "../../../src/data/localLedger.ts"
 import { sampleTransactions } from "../cashflow.js";
 import { activeMonth, labeledPeriod, useHolidayYears, utcDay } from "../period.js";
 import { dashboardSub, goBack, keepDashboardSub, popMoves, recordPage } from "../navHistory.js";
-import { adoptMonth, chooseMonth, stepMonth, useViewMonth } from "../viewMonth.js";
+import { useViewMonth } from "../viewMonth.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor, turnPage } from "./TransactionDetails.jsx";
 import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
@@ -173,7 +173,18 @@ export function Dashboard({
   const [planFormKey, setPlanFormKey] = useState(0);
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
-  const { offset: monthOffset } = useViewMonth();
+  const now = new Date();
+  const startDay = monthStartDay();
+  const [phone, setPhone] = useState(() => window.matchMedia("(width < 1024px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(width < 1024px)");
+    const update = () => setPhone(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const { offset: viewedOffset, chooseMonth, stepMonth } = useViewMonth(transactionsProp ? monthOffsetFor(transactionsProp, now, startDay) : 0);
+  // Phones have no month selector here: the Dashboard is always about the current month.
+  const monthOffset = phone ? 0 : viewedOffset;
   const skipPillReplay = useRef(true);
   useEffect(() => {
     if (skipPillReplay.current) {
@@ -210,13 +221,7 @@ export function Dashboard({
   const profileTimer = useRef(0);
   // Read on every render, so a value synced from the ledger shows.
   const withSavings = includeSavings();
-  const now = new Date();
-  const startDay = monthStartDay();
   const transactions = transactionsProp ?? sampleTransactions(now);
-  useEffect(() => {
-    if (transactionsProp === undefined) {return;}
-    adoptMonth(monthOffsetFor(transactionsProp, now, startDay));
-  }, [transactionsProp, now.getFullYear(), now.getMonth(), startDay]);
   const wallets = walletsProp ?? WALLETS;
   const canFilter = transactions.some((row) => row.wallet_id);
   const visible = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
@@ -234,7 +239,6 @@ export function Dashboard({
   const months = transactionMonthSpan(transactions, now, startDay);
   function showProfile(open, after, still = false) {
     window.clearTimeout(profileTimer.current);
-    // Survives the Dashboard unmounting when another tab is open, so the Dashboard tab returns to Profile.
     keepDashboardSub(open ? "profile" : "");
     if (still || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setProfileDir("");
@@ -298,18 +302,6 @@ export function Dashboard({
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
-  const profileLive = useRef(false);
-  profileLive.current = profileOpen || profileDir === "forward" || profileDir === "back";
-  const closePageRef = useRef(closePage);
-  closePageRef.current = closePage;
-  useEffect(() => {
-    function onRoot(event) {
-      if (event.detail !== "dashboard" || !profileLive.current) {return;}
-      closePageRef.current();
-    }
-    window.addEventListener("freya-tab-root", onRoot);
-    return () => window.removeEventListener("freya-tab-root", onRoot);
-  }, []);
   const profileShown = profileOpen || profileDir === "back";
   const cash = plannerCash(plans, categories, beneficiaries, visible, startDay, today);
   // Free to spend and "Can I afford it?" are about now and all wallets: plans are not tied to the wallet being viewed.
@@ -350,8 +342,7 @@ export function Dashboard({
         today={now}
         onBack={closePage}
         onShowCategory={onShowAll ? (category, offset) => {
-          chooseMonth(offset);
-          onShowAll({ category, person: "all" });
+          onShowAll({ category, person: "all" }, offset);
         } : undefined}
       />
     ) : null}
@@ -360,26 +351,6 @@ export function Dashboard({
         <button type="button" className="dash-title" onClick={onMenu}>
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(dashboardIcon, iconUid) }} />
           Dashboard
-        </button>
-        <div className="dash-brand">
-          <img src={logomarkNav} alt="" width="24" height="24" />
-          <img src={wordmarkNav} alt="Freya" width="109" height="24" />
-        </div>
-        <button
-          type="button"
-          className="dash-avatar"
-          aria-label="Profile"
-          onClick={() => {
-            if (window.matchMedia("(width < 1024px)").matches) {openPage("profile");}
-          }}
-        >
-          {user?.picture ? (
-            <img src={user.picture} alt="" referrerPolicy="no-referrer" />
-          ) : user ? (
-            <span aria-hidden="true">{(user.name || user.email || "?").slice(0, 1)}</span>
-          ) : (
-            <span className="dash-guest" aria-hidden="true" dangerouslySetInnerHTML={{ __html: guestUserMark(iconUid) }} />
-          )}
         </button>
         <div className="dash-actions">
           <div className="dash-sync">
@@ -398,16 +369,18 @@ export function Dashboard({
         </div>
       </header>
       <div className="dash-content">
-        <div className="dash-period">
-          <div className="dash-period-main">
-            <span className="dash-prev">
-              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
-            </span>
-            <MonthPicker view={view} offset={monthOffset} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
+        {phone ? null : (
+          <div className="dash-period">
+            <div className="dash-period-main">
+              <span className="dash-prev">
+                <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
+              </span>
+              <MonthPicker view={view} offset={monthOffset} onChoose={chooseMonth} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
+              <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
+            </div>
+            <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
           </div>
-          <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
-        </div>
+        )}
         {banner ? (
           <Notification tone="notice" title={banner.title}>
             {banner.detail}
@@ -416,7 +389,30 @@ export function Dashboard({
         <section className="dash-grid" aria-label="Summary">
           <div className="dash-balance">
             <LiquidityCard wallets={visibleWallets} today={today} periodStartDay={startDay} monthEnd={monthEnd} />
+            {/* Phones only, where the card carries the brand and the way to Profile. */}
             <FreeToSpendCard
+              header={
+                <>
+                  <div className="dash-brand">
+                    <img src={logomarkNav} alt="" width="24" height="24" />
+                    <img src={wordmarkNav} alt="Freya" width="109" height="24" />
+                  </div>
+                  <button
+                    type="button"
+                    className="dash-avatar"
+                    aria-label="Profile"
+                    onClick={() => openPage("profile")}
+                  >
+                    {user?.picture ? (
+                      <img src={user.picture} alt="" referrerPolicy="no-referrer" />
+                    ) : user ? (
+                      <span aria-hidden="true">{(user.name || user.email || "?").slice(0, 1)}</span>
+                    ) : (
+                      <span className="dash-guest" aria-hidden="true" dangerouslySetInnerHTML={{ __html: guestUserMark(iconUid) }} />
+                    )}
+                  </button>
+                </>
+              }
               wallets={keepWallets}
               cash={liveCash}
               withSavings={withSavings}
@@ -450,7 +446,7 @@ export function Dashboard({
             categories={categories}
             wallets={wallets}
             today={today}
-            onSeeMore={onSeeMore ?? (() => { window.location.hash = "transactions"; })}
+            onSeeMore={onSeeMore ? () => onSeeMore(monthOffset) : () => { window.location.hash = "transactions"; }}
             onOpen={setDetail}
           />
         </section>

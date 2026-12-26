@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CategoriesPage } from "../library/src/components/CategoriesPage.jsx";
 import { Dashboard } from "./pages/Dashboard";
 import { Transactions } from "./pages/Transactions";
@@ -14,9 +14,9 @@ import { ImportPage } from "../library/src/components/ImportPage.jsx";
 import { SettingsPage } from "../library/src/components/SettingsPage.jsx";
 import { UxGoalsPage } from "../library/src/components/UxGoalsPage.jsx";
 import { LogDialog } from "./components/LogDialog";
-import { isStepBack, Sidebar as LibrarySidebar, slideTabs } from "../library/src/components/Sidebar.jsx";
+import { pageScroller, Sidebar as LibrarySidebar, slidePage, slideTabs } from "../library/src/components/Sidebar.jsx";
 import { DesignSystem } from "../library/src/components/DesignSystem.jsx";
-import { dashboardSub, goBack, keepDashboardSub, popMoves, recordPage } from "../library/src/navHistory.js";
+import { dashboardSub, goBack, keepDashboardSub, pageChain, popMoves, recordPage } from "../library/src/navHistory.js";
 import { AuthCard } from "../library/src/components/AuthCard.jsx";
 import { blockTextSelection, onNumericCopy } from "../library/src/numericCopy.js";
 import { PullToRefresh } from "../library/src/components/PullToRefresh.jsx";
@@ -55,10 +55,14 @@ export function App() {
 function Frame() {
   const ledger = useLedger();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [investmentTab, setInvestmentTab] = useState("All");
   const [txWallet, setTxWallet] = useState("all");
   const [txFilter, setTxFilter] = useState<{ category: string; person: string } | null>(null);
-  // Planner is a Dashboard sub-page: on phones the Dashboard tab reopens it from other tabs.
-  const plannerKept = useRef(false);
+  // The month a link opens Transactions on. Null opens the latest one.
+  const [txMonth, setTxMonth] = useState<number | null>(null);
+  // The page that opened Transactions with a filter: "view" or "view/sub". Empty when it is the tab itself.
+  const [txFrom, setTxFrom] = useState("");
+  const child = ledger.view === "transactions" && txFrom !== "";
   const inside = ledger.gate === "simulation" || ledger.gate === "app";
 
   useEffect(() => {
@@ -71,15 +75,35 @@ function Frame() {
   }, []);
 
   useEffect(() => {
-    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system" || ledger.view === "import" || ledger.view === "settings" || ledger.view === "categories" || ledger.view === "ux" || ledger.view === "investments");
+    const library = inside && (ledger.view === "dashboard" || ledger.view === "transactions" || ledger.view === "accounts" || ledger.view === "analytics" || ledger.view === "planner" || ledger.view === "budgets" || ledger.view === "system" || ledger.view === "import" || ledger.view === "settings" || ledger.view === "categories" || ledger.view === "ux" || ledger.view === "investments");
     document.documentElement.classList.toggle("is-library", library);
     return () => document.documentElement.classList.remove("is-library");
   }, [inside, ledger.view]);
 
+  // Phones: a page keeps its scroll while a deeper page or another tab is open. A page opened from its parent starts at the top.
+  const scrolls = useRef(new Map<string, number>());
+  const shown = useRef<string>(ledger.view);
   useEffect(() => {
-    if (ledger.view === "planner") {plannerKept.current = true;}
-    else if (ledger.view === "dashboard") {plannerKept.current = false;}
-  }, [ledger.view]);
+    function onScroll(event: Event) {
+      if (event.target instanceof HTMLElement && event.target === pageScroller()) {
+        // Insights and Can I afford it? are Dashboard sub-pages with their own scroll.
+        const sub = shown.current === "dashboard" ? window.history.state?.sub : "";
+        scrolls.current.set(sub ? `dashboard/${sub}` : shown.current, event.target.scrollTop);
+      }
+    }
+    window.addEventListener("scroll", onScroll, true);
+    return () => window.removeEventListener("scroll", onScroll, true);
+  }, []);
+  useLayoutEffect(() => {
+    const key = child ? `transactions/${txFrom}` : ledger.view;
+    const last = shown.current;
+    if (last === key) {return;}
+    shown.current = key;
+    if (!window.matchMedia("(width < 1024px)").matches) {return;}
+    const parents = pageChain(ledger.view, "", child ? txFrom : undefined).slice(0, -1);
+    const scroller = pageScroller();
+    if (scroller) {scroller.scrollTop = parents.some((entry) => entry.view === last) ? 0 : scrolls.current.get(ledger.view === "dashboard" && dashboardSub() ? `dashboard/${dashboardSub()}` : key) ?? 0;}
+  }, [ledger.view, child, txFrom]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -106,12 +130,19 @@ function Frame() {
       const view: AppView = isLibraryPath() ? "system" : event.state?.view ?? "dashboard";
       setMenuOpen(false);
       if (view === ledger.view) {return;}
-      if (popMoves()) {slideTabs(ledger.view, view, () => ledger.setView(view));}
-      else {ledger.setView(view);}
+      // Transactions opened from another page is one level deeper, not a tab.
+      const from = view === "transactions" && event.state?.depth ? event.state.from : "";
+      const open = () => {
+        setTxFrom(from);
+        ledger.setView(view);
+      };
+      if (!popMoves()) {open();}
+      else if (child || from) {slidePage(!child, open);}
+      else {slideTabs(ledger.view, view, open);}
     }
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
-  }, [ledger]);
+  }, [ledger, child]);
 
   // Records every view change, whoever made it. Changes that came from history already match their entry.
   const recording = useRef(false);
@@ -123,24 +154,34 @@ function Frame() {
     const entering = !recording.current;
     recording.current = true;
     if (!entering && window.history.state?.view === ledger.view) {return;}
-    recordPage(ledger.view, { sub: ledger.view === "dashboard" ? dashboardSub() : "", url: viewUrl(ledger.view), replace: entering });
+    recordPage(ledger.view, { sub: ledger.view === "dashboard" ? dashboardSub() : "", url: viewUrl(ledger.view), replace: entering, parent: child ? txFrom : undefined });
   }, [inside, ledger.view]);
 
   /** Back arrow and swipe: a history step when the parent is right below, else the parent takes this entry's place. */
-  function backTo(parent: AppView, still = false) {
+  function backTo(parent: string, still = false) {
     if (goBack(parent, still)) {return;}
-    recordPage(parent, { url: viewUrl(parent), replace: true });
-    if (still) {ledger.setView(parent);}
-    else {slideTabs(ledger.view, parent, () => ledger.setView(parent));}
+    const [name, sub = ""] = parent.split("/");
+    const view = name as AppView;
+    if (view === "dashboard") {keepDashboardSub(sub);}
+    recordPage(view, { sub, url: viewUrl(view), replace: true });
+    if (still) {ledger.setView(view);}
+    else {slidePage(false, () => ledger.setView(view));}
   }
 
   /** Settings, Import, Library, UX goals and Categories sit on the profile page, a Dashboard sub-page. */
   function backToProfile(how?: { still?: boolean }) {
-    if (goBack("dashboard/profile", how?.still)) {return;}
-    keepDashboardSub("profile");
-    recordPage("dashboard", { sub: "profile", url: viewUrl("dashboard"), replace: true });
-    if (how?.still) {ledger.setView("dashboard");}
-    else {slideTabs(ledger.view, "dashboard", () => ledger.setView("dashboard"));}
+    backTo("dashboard/profile", how?.still);
+  }
+
+  /** Opens Transactions one level below the page that asked, so Back returns there. */
+  function openTransactions(from: string, wallet: string, filter: { category: string; person: string } | null, month: number | null = null) {
+    slidePage(true, () => {
+      setTxWallet(wallet);
+      setTxFilter(filter);
+      setTxMonth(month);
+      setTxFrom(from);
+      ledger.setView("transactions");
+    });
   }
 
   if (!isLibraryPath() && (ledger.gate === "login" || ledger.gate === "opening")) {
@@ -206,22 +247,17 @@ function Frame() {
         page={ledger.view}
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
-        onNavigate={(target: string, how?: { still?: boolean }) => {
-          // Desktop opens the Dashboard itself; only the phone layout returns to Planner.
-          // From a deeper page, one Dashboard tap goes all the way home.
-          const home = target === "dashboard" && isStepBack(ledger.view, "dashboard");
-          const reopen = !home && plannerKept.current && window.matchMedia("(width < 1024px)").matches;
-          const id = target === "dashboard" && reopen ? "planner" : target;
-          if (home) {keepDashboardSub("");}
+        onNavigate={(id: string, how?: { still?: boolean }) => {
+          if (id === "dashboard") {keepDashboardSub("");}
           if (id === "dashboard" || id === "transactions" || id === "categories" || id === "system" || id === "accounts" || id === "analytics" || id === "planner" || id === "budgets" || id === "import" || id === "settings" || id === "ux") {
             const open = () => {
-              if (id === "transactions") {setTxWallet("all"); setTxFilter(null);}
+              if (id === "transactions") {setTxWallet("all"); setTxFilter(null); setTxMonth(null); setTxFrom("");}
               ledger.setView(id);
               // The login gate reads the path on the next render, so a path change is recorded here, not in the effect.
               if (window.location.pathname !== viewUrl(id)) {recordPage(id, { url: viewUrl(id) });}
             };
-            // Tab bar taps swap the page without the slide, except a step back.
-            if (how?.still && !isStepBack(ledger.view, id)) {open();}
+            // Tab bar taps swap the page without the slide.
+            if (how?.still) {open();}
             else {slideTabs(ledger.view, id, open);}
           }
           setMenuOpen(false);
@@ -242,10 +278,13 @@ function Frame() {
       />
       <div className="lib-page">
       {ledger.view === "transactions" ? (
-        <Transactions onMenu={() => setMenuOpen(true)} initialWallet={txWallet} initialFilter={txFilter} />
+        <Transactions onMenu={() => setMenuOpen(true)} initialWallet={txWallet} initialFilter={txFilter} initialMonth={txMonth} onBack={child ? (how?: { still?: boolean }) => backTo(txFrom, how?.still) : null} />
       ) : ledger.view === "analytics" ? (
         <Analytics
           onMenu={() => setMenuOpen(true)}
+          plans={ledger.plans}
+          investments={ledger.investments}
+          addDisabled={!ledger.schema.ok || ledger.busy}
           transactions={libraryRows(ledger)}
           wallets={ledger.wallets}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
@@ -272,13 +311,7 @@ function Frame() {
           onSave={ledger.savePlan}
           onDelete={ledger.deletePlan}
           onReport={() => slideTabs("planner", "budgets", () => ledger.setView("budgets"))}
-          onShowAll={(filter: { category: string; person: string }) => {
-            slideTabs(ledger.view, "transactions", () => {
-              setTxWallet("all");
-              setTxFilter(filter);
-              ledger.setView("transactions");
-            });
-          }}
+          onShowAll={(filter: { category: string; person: string }) => openTransactions("planner", "all", filter)}
         />
       ) : ledger.view === "budgets" ? (
         <BudgetReport
@@ -295,17 +328,12 @@ function Frame() {
       ) : ledger.view === "accounts" ? (
         <Accounts
           onMenu={() => setMenuOpen(true)}
-          plans={ledger.plans}
           investments={ledger.investments}
-          onInvestments={() => slideTabs("accounts", "investments", () => ledger.setView("investments"))}
-          onOpenWallet={(id: string) => {
-            slideTabs(ledger.view, "transactions", () => {
-              setTxWallet(id);
-              setTxFilter(null);
-              ledger.setView("transactions");
-            });
-          }}
-          transactions={libraryRows(ledger)}
+          onInvestments={(type: string) => slideTabs("accounts", "investments", () => {
+            setInvestmentTab(type);
+            ledger.setView("investments");
+          })}
+          onOpenWallet={(id: string) => openTransactions("accounts", id, null)}
           wallets={ledger.wallets}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
@@ -319,6 +347,7 @@ function Frame() {
         />
       ) : ledger.view === "investments" ? (
         <InvestmentsPage
+          initialTab={investmentTab}
           onBack={(how?: { still?: boolean }) => backTo("accounts", how?.still)}
           investments={ledger.investments}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
@@ -356,20 +385,16 @@ function Frame() {
       ) : (
         <Dashboard
           onMenu={() => setMenuOpen(true)}
-          onSeeMore={() => {
+          onSeeMore={(month: number) => {
             slideTabs(ledger.view, "transactions", () => {
               setTxWallet("all");
               setTxFilter(null);
+              setTxMonth(month);
+              setTxFrom("");
               ledger.setView("transactions");
             });
           }}
-          onShowAll={(filter: { category: string; person: string }) => {
-            slideTabs(ledger.view, "transactions", () => {
-              setTxWallet("all");
-              setTxFilter(filter);
-              ledger.setView("transactions");
-            });
-          }}
+          onShowAll={(filter: { category: string; person: string }, month: number) => openTransactions("dashboard/insights", "all", filter, month)}
         />
       )}
       </div>

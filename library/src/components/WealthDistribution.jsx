@@ -61,6 +61,7 @@ if (debtCheck.length !== 2 || debtCheck[0].balance !== 40 || debtCheck[1].balanc
   throw new Error("debt is card balance plus what is still borrowed");
 }
 
+/** Hidden for now: no page renders it since it left Accounts. */
 export function WealthDistribution({ accounts, cards = accounts, transactions = [], categories = [], through = null, onOpenWallet }) {
   const uid = useId().replaceAll(":", "");
   const [view, setView] = useState("accounts");

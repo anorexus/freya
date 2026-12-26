@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { startSwipeStep } from "../swipeBack.js";
-import { chooseMonth } from "../viewMonth.js";
 import { Button, buttonIcons, useDismiss } from "./Button.jsx";
 import { useResetPresence } from "./SpendingCard.jsx";
 import "./DatePickerCard.css";
@@ -16,7 +15,7 @@ if (offsetOf(new Date(2026, 11, 1), -1, 2027, 0) !== 0 || offsetOf(new Date(2026
 }
 
 /** The month title between the arrows. It opens a year of months; `min` and `max` are the offsets the arrows stop at. On phones a swipe steps the month, or the year while the menu is open. */
-export function MonthPicker({ view, offset, min, max, range }) {
+export function MonthPicker({ view, offset, min, max, range, onChoose }) {
   const [open, setOpen] = useState(false);
   const [year, setYear] = useState(view.getFullYear());
   const rootRef = useRef(null);
@@ -47,7 +46,7 @@ export function MonthPicker({ view, offset, min, max, range }) {
   }
   function swipeMonth(by) {
     if (offset + by < min || offset + by > max) {return;}
-    chooseMonth(offset + by);
+    onChoose(offset + by);
     slide(by, ".dash-month, .dash-range");
   }
 
@@ -99,7 +98,7 @@ export function MonthPicker({ view, offset, min, max, range }) {
                     disabled={target < min || target > max}
                     onClick={() => {
                       close();
-                      chooseMonth(target);
+                      onChoose(target);
                     }}
                   >
                     {date.toLocaleDateString("en-US", { month: "short" })}

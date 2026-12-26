@@ -1,13 +1,16 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import { category as analyticsIcon, scopeSvg } from "../assets/iconography/index.js";
+import { NO_INVESTMENTS } from "../../../src/data/investments.ts";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
+import { settledRows } from "../expense.js";
 import { labeledPeriod, useHolidayYears } from "../period.js";
-import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
+import { useViewMonth } from "../viewMonth.js";
+import { accountsFrom } from "./Accounts.jsx";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
-import { Button, WalletDropdown, buttonIcons } from "./Button.jsx";
+import { Button, buttonIcons } from "./Button.jsx";
 import { MonthPicker } from "./MonthPicker.jsx";
 import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
@@ -17,6 +20,9 @@ import { TrendCardV4 } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
 
 const NO_PEOPLE = [];
+
+/** @type {import("../../../src/data/plans.ts").PlanRecord[]} */
+const NO_PLANS = [];
 
 const WALLETS = [
   { id: "bca", name: "BCA", balance: 12_400_000 },
@@ -39,27 +45,32 @@ export function Analytics({
   onSync,
   syncDisabled = false,
   onSave,
+  addDisabled = false,
   loggedIn = false,
   onLogIn,
   categories = CATEGORIES,
   beneficiaries = NO_PEOPLE,
+  plans = NO_PLANS,
+  investments = NO_INVESTMENTS,
 }) {
   const iconUid = useId().replaceAll(":", "");
   useHolidayYears();
-  const { offset: monthOffset } = useViewMonth();
   const [logOpen, setLogOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
-  const [walletId, setWalletId] = useState("all");
+  const [phone, setPhone] = useState(() => window.matchMedia("(width < 1024px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(width < 1024px)");
+    const update = () => setPhone(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const now = new Date();
   const startDay = monthStartDay();
   const transactions = useMemo(
     () => transactionsProp ?? sampleTransactions(now),
     [transactionsProp, now.getFullYear(), now.getMonth(), now.getDate()],
   );
-  useEffect(() => {
-    if (transactionsProp === undefined) {return;}
-    adoptMonth(monthOffsetFor(transactionsProp, now, startDay));
-  }, [transactionsProp, now.getFullYear(), now.getMonth(), startDay]);
+  const { offset: monthOffset, chooseMonth, stepMonth } = useViewMonth(transactionsProp ? monthOffsetFor(transactionsProp, now, startDay) : 0);
   useEffect(() => {
     function onAdd() {
       if (!loggedIn && onLogIn) {
@@ -73,11 +84,23 @@ export function Analytics({
     return () => window.removeEventListener("freya-add-transaction", onAdd);
   }, [loggedIn, onLogIn]);
   const wallets = walletsProp ?? WALLETS;
+  const accounts = accountsFrom(walletsProp);
+  const total = accounts.reduce((sum, account) => sum + account.balance, 0);
   const months = transactionMonthSpan(transactions, now, startDay);
   const { start: rangeStart, end: rangeEnd, asOf: today } = labeledPeriod(now, monthOffset, startDay);
   const view = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth(), 1);
-  const canFilter = transactions.some((row) => row.wallet_id);
-  const inWallet = !canFilter || walletId === "all" ? transactions : transactions.filter((row) => row.wallet_id === walletId);
+
+  const period = (
+    <div className="dash-period">
+      <div className="dash-period-main">
+        <span className="dash-prev">
+          <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
+        </span>
+        <MonthPicker view={view} offset={monthOffset} onChoose={chooseMonth} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
+        <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
+      </div>
+    </div>
+  );
 
   return (
     <main className="dash is-analytics">
@@ -95,36 +118,36 @@ export function Analytics({
             </p>
             <Button variant="secondary" icon={buttonIcons.sync} onClick={onSync} disabled={syncDisabled}>Sync</Button>
           </div>
+          {loggedIn ? (
+            <Button className="dash-add" variant="primary" icon={buttonIcons.addOutline} disabled={addDisabled} onClick={() => { setFormKey((key) => key + 1); setLogOpen(true); }}>Add transaction</Button>
+          ) : (
+            <Button className="dash-add is-login" variant="primary" onClick={onLogIn}>Sign in with Google</Button>
+          )}
         </div>
       </header>
       <div className="dash-content">
-        <div className="dash-period">
-          <div className="dash-period-main">
-            <span className="dash-prev">
-              <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
-            </span>
-            <MonthPicker view={view} offset={monthOffset} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
-            <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
-          </div>
-          <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
-        </div>
+        {phone ? period : null}
         {/* Phone only: these two leave the Dashboard below 1024px. */}
         <section className="dash-grid dash-phone" aria-label="Cashflow and spending">
-          <CashflowCard transactions={inWallet} today={today} includeTransfers={walletId !== "all"} startDay={startDay} />
-          <ExpenseCard transactions={inWallet} categories={categories} today={today} startDay={startDay} />
+          <CashflowCard transactions={transactions} today={today} startDay={startDay} />
+          <ExpenseCard transactions={transactions} categories={categories} today={today} startDay={startDay} />
         </section>
         <SpendingCard
           tabs
-          transactions={inWallet}
+          landscape={!phone}
+          limit={phone ? 6 : 12}
+          header={phone ? null : period}
+          transactions={settledRows(transactions)}
           categories={categories}
           wallets={wallets}
           today={today}
           startDay={startDay}
         />
         <section className="dash-grid is-trends" aria-label="Trends">
-          <TrendCardV4 transactions={inWallet} today={now} focus={today} />
-          <CashflowCardV2 transactions={inWallet} today={now} focus={today} />
+          <TrendCardV4 transactions={transactions} today={now} focus={today} />
+          <CashflowCardV2 transactions={transactions} today={now} focus={today} />
         </section>
+        <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} plans={plans} investments={investments} detail={`From ${accounts.length} accounts`} />
       </div>
       <AddTransactionCardV2
         key={formKey}

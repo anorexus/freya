@@ -185,24 +185,26 @@
   height: 100%;
 }
 
-.dash.is-analytics .spend-card {
-  height: auto;
-  min-height: 0;
-}
+@media (width < 1024px) {
+  .dash.is-analytics .spend-card {
+    height: auto;
+    min-height: 0;
+  }
 
-.dash.is-analytics .spend-chart {
-  flex: none;
-}
+  .dash.is-analytics .spend-chart {
+    flex: none;
+  }
 
-.dash.is-analytics .spend-pie {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 1;
-}
+  .dash.is-analytics .spend-pie {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+  }
 
-.dash.is-analytics .spend-chart svg {
-  width: 100%;
-  height: auto;
+  .dash.is-analytics .spend-chart svg {
+    width: 100%;
+    height: auto;
+  }
 }
 
 .dash-grid:not(.is-trends) > .liq-card {
@@ -317,13 +319,17 @@
     gap: 0;
   }
 
-  .is-dashboard .dash-bar {
-    padding: 8px 16px;
+  /* The Free to spend card carries the brand and avatar, so it leads the page. */
+  .is-dashboard > .dash-bar {
+    display: none;
   }
 
-  .is-dashboard .dash-title,
-  .is-dashboard .dash-actions {
-    display: none;
+  .is-dashboard > .dash-content {
+    padding-top: 8px;
+  }
+
+  .is-dashboard .dash-grid:has(> .dash-balance) {
+    order: -1;
   }
 
   .is-dashboard .dash-brand {

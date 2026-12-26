@@ -663,6 +663,18 @@
     border-radius: 32px;
     background: rgba(232, 232, 232, 0.24);
     backdrop-filter: blur(6px);
+    transition: transform 0.3s var(--ease-out), opacity 0.3s var(--ease-out), visibility 0.3s;
+  }
+
+  /* The tab bar belongs to the top level. A page with a Back button has none, and it returns as that page leaves. */
+  .lib-shell:has(.lib-page:not([inert]) :is(.plan-back, .profile-back)):not(:has(.lib-page:not([inert]) :is([data-sub="back"], [data-dir="back"]))) .tabbar {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(calc(100% + 34px));
+  }
+
+  .lib-page main:has(.plan-back, .profile-back) {
+    --scroll-pad-end: calc(34px + 24px);
   }
 
   .tabbar button {

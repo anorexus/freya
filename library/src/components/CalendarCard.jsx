@@ -276,7 +276,13 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
             const isSelected = time === selected;
             const upcoming = time > realToday.getTime();
             const outside = compact && expanded && day.getMonth() !== center.getMonth();
-            const tone = outside ? "is-outside" : isToday ? "is-today" : isSelected ? "is-selected" : upcoming ? "is-upcoming" : "is-past";
+            const tone = compact && isSelected ? "is-selected" : outside ? "is-outside" : isToday ? "is-today" : isSelected ? "is-selected" : upcoming ? "is-upcoming" : "is-past";
+            // A phone day still to come shows what is due on it.
+            const expense = facts.expense + (compact && upcoming ? facts.items.reduce((sum, item) => sum + (item.due ? item.amount : 0), 0) : 0);
+            const amounts = [
+              expense > 0 ? <span key="expense">{formatCompact(expense, compact)}</span> : null,
+              facts.income > 0 ? <span key="income" className="is-income">{formatCompact(facts.income, compact)}</span> : null,
+            ];
             const bill = facts.bills.length === 1 ? facts.bills[0] : null;
             const billLabel = bill ? bill.name : facts.bills.length > 1 ? `${facts.bills.length} Bills` : "";
             return (
@@ -284,6 +290,7 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
                 key={time}
                 type="button"
                 className={`cal-day ${tone}`}
+                aria-current={isToday ? "date" : undefined}
                 onClick={() => {
                   setSelected(time);
                   setSheet(time);
@@ -300,11 +307,8 @@ export function CalendarCard({ transactions = [], plans = [], today = new Date()
                     </span>
                   ) : null}
                 </div>
-                {upcoming ? null : (
-                  <div className="cal-amounts">
-                    {facts.expense > 0 ? <span>{formatCompact(facts.expense, compact)}</span> : null}
-                    {facts.income > 0 ? <span className="is-income">{formatCompact(facts.income, compact)}</span> : null}
-                  </div>
+                {upcoming && !compact ? null : (
+                  <div className="cal-amounts">{compact ? amounts.reverse() : amounts}</div>
                 )}
               </button>
             );
