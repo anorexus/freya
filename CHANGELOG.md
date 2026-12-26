@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — Salary starts the month (0.1.51)
+
+- A recorded salary starts the month on its date. Until then, the expected payday is used.
+- Remove the hand-set paydays and the holiday switch from Settings.
+
 ## 2026-12-26 — Asset history and one net worth (0.1.50)
 
 - Tap an asset on Investments to see its history. The chart gains an "All" range and says "Invested".
