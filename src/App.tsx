@@ -20,7 +20,9 @@ import { dashboardSub, goBack, keepDashboardSub, pageChain, popMoves, recordPage
 import { AuthCard } from "../library/src/components/AuthCard.jsx";
 import { blockTextSelection, onNumericCopy } from "../library/src/numericCopy.js";
 import { PullToRefresh } from "../library/src/components/PullToRefresh.jsx";
+import { UpdateToast } from "../library/src/components/UpdateToast.jsx";
 import "../library/src/tokens.css";
+import { useAppUpdate } from "./useAppUpdate";
 
 const Sidebar = LibrarySidebar as (props: {
   page?: string;
@@ -44,15 +46,17 @@ function viewUrl(view: AppView) {
 }
 
 export function App() {
+  const reload = useAppUpdate();
   return (
     <LedgerProvider>
-      <Frame />
+      <Frame onUpdate={reload ?? undefined} />
       <LogDialog />
+      {reload ? <UpdateToast onReload={reload} /> : null}
     </LedgerProvider>
   );
 }
 
-function Frame() {
+function Frame({ onUpdate }: { onUpdate?: () => void }) {
   const ledger = useLedger();
   const [menuOpen, setMenuOpen] = useState(false);
   const [investmentTab, setInvestmentTab] = useState("All");
@@ -197,6 +201,7 @@ function Frame() {
         secondary={ledger.gate === "login" ? "Try simulation" : undefined}
         onSecondary={ledger.enterSimulation}
         version={`v${__APP_VERSION__}`}
+        onUpdate={onUpdate}
       />
     );
   }
@@ -237,6 +242,7 @@ function Frame() {
         secondary="Try simulation"
         onSecondary={ledger.enterSimulation}
         version={`v${__APP_VERSION__}`}
+        onUpdate={onUpdate}
       />
     );
   }

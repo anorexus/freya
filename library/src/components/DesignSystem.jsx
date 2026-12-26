@@ -21,6 +21,7 @@ import { LiquidityCard } from "./LiquidityCard.jsx";
 import { LiquidityCardV2 } from "./LiquidityCardV2.jsx";
 import { FreeToSpendCard } from "./FreeToSpendCard.jsx";
 import { Notification } from "./Notification.jsx";
+import { UpdateToast } from "./UpdateToast.jsx";
 import { ProgressBar } from "./ProgressBar.jsx";
 import { TrendCard } from "./TrendCard.jsx";
 import { TrendCardV2 } from "./TrendCardV2.jsx";
@@ -393,6 +394,15 @@ export function DesignSystem({ onBack }) {
               <Notification tone="notice" title="Row excluded.">Invalid amount. Fix it in the sheet, then sync.</Notification>
               <Notification tone="positive" title="Sheet synced.">Transactions are up to date.</Notification>
               <Notification tone="negative" title="Logging is paused.">The sheet headers no longer match.</Notification>
+            </div>
+          </div>
+          <div className="docs-group">
+            <div className="docs-head">
+              <h3>Update toast</h3>
+              <p>Shows when a newer build is ready. It sits above the tab bar on a phone and stays until Reload.</p>
+            </div>
+            <div className="docs-stack">
+              <UpdateToast />
             </div>
           </div>
           <div className="docs-group">

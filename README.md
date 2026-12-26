@@ -24,6 +24,18 @@ npm run dev
 
 The app opens at [http://localhost:5173](http://localhost:5173). Google sign-in needs `VITE_GOOGLE_CLIENT_ID` in `.env.local`, and that origin listed on the OAuth client. Without a client ID, the local ledger still works. Shared UI lives in `library/src/components` and is imported by the app.
 
+## Updates and caching
+
+The built app registers `sw.js` (source: `src/sw.js`). Pages load from the network first and fall back to the cached copy offline. Hashed files under `assets/` load from the cache first. The app checks for a new build on load, on return to the foreground, and every 20 minutes, then offers **Reload**.
+
+GitHub Pages sends `Cache-Control: max-age=600` on every file and has no setting for headers. The app works around it: `sw.js` is registered with `updateViaCache: "none"`, and `index.html` is always revalidated. On a host that allows headers, send this for `sw.js`, `index.html` and `site.webmanifest`:
+
+```
+Cache-Control: no-cache, no-store, must-revalidate
+```
+
+The service worker is off in `npm run dev`. To try it, run `npm run build`, then `npm run preview`.
+
 ## Change log
 
 - **Publish the mock dashboard on GitHub Pages.** The component library builds into `/freya/library/` on the same Pages site as the app.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — Update prompt (0.1.54)
+
+- When a new version is ready, the app offers Reload, or Update on the sign-in page.
+- A service worker keeps a copy of the app, so it opens offline.
+
 ## 2026-12-26 — Liquidity trend and flat account lists (0.1.53)
 
 - Analytics leads with net worth and adds a chart of available liquidity against spending.
