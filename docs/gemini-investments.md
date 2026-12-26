@@ -14,7 +14,19 @@ Columns: `trade_id, date, type, position_id, units, money, cost_change, gain, no
 - `cost_change`: change in the cost of the units held. A sale takes out the average cost of the units sold.
 - `gain`: gain or loss made by this row. For a sale, `money + cost_change`. For a dividend, `money`.
 
-A coin swapped on an exchange is a `MOVE_OUT` of the old position and a `MOVE_IN` of the new one at its rupiah cost that day. The difference between the two goes in a `SWAP` row on `swaps-exchange`.
+A coin traded on an exchange is a `SELL` of what left and a `BUY` of what came in, both at the rupiah value of the USDT that day. USDT is an asset like any other: buying a coin with it is a `SELL` of `usdt-exchanges`. One row per position, type and day is enough; for USDT, the net of the day.
+
+`SWAP` and `swaps-exchange` are no longer used.
+
+## Trading balances
+
+`rdn-bca` (RDN cash at Stockbit's bank) and `cash-pluang` hold rupiah waiting to be invested, with 1 unit and 1 cost per rupiah.
+
+- `MOVE_IN`: a deposit from a bank account, or the proceeds of a sale or dividend.
+- `MOVE_OUT`: a withdrawal to a bank account, or the payment for a purchase. A fee is a `MOVE_OUT` with the fee as a negative `gain`.
+- The other side of a purchase or sale is its own row on the share, coin or fund.
+
+The app's Invested line is cost less all gains so far. It equals the money put in from outside less what was taken back out, as long as every trade paid from a trading balance has both rows.
 
 ## Investment_Assets tab
 
@@ -35,4 +47,5 @@ Columns: `date, asset, price`. One row per asset per day, for the chart on the I
 - `asset`: the same text as `asset` in `Investment_Assets`. Two apps holding one asset share its price.
 - `price`: rupiah per unit, always shown with 2 decimals.
 - Mutual funds and gold have no history source, so the script saves the price in the ledger each day. Rows for past NAVs may be typed by hand; the script keeps them.
+- Trading balances need one row only, at 1.00.
 - A day with no row uses the last price before it. Before the first price, the app shows the position at its cost.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — Invested is your own money (0.1.52)
+
+- The "Invested" line on Investments shows the money put in from outside, less what was taken back out. Trading between coins, USDT and RDN cash no longer moves it.
+- Describe USDT and trading balances in the investment tab rules.
+
 ## 2026-12-26 — Salary starts the month (0.1.51)
 
 - A recorded salary starts the month on its date. Until then, the expected payday is used.
