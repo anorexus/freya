@@ -4,8 +4,9 @@ import { CopyAmount } from "./CopyAmount.jsx";
 import { IncomeCard } from "./IncomeCard.jsx";
 import { Pill } from "./Pill.jsx";
 import { StepTrack } from "./StepTrack.jsx";
-import { countsTowardLiquidity, formatRupiah, formatSignedRupiah } from "../money.js";
-import { monthStartDay, projectedExpenses, projectedExtras, projectedIncome, setProjectedExpenses, setProjectedExtras, setProjectedIncome } from "../../../src/data/localLedger.ts";
+import { countsTowardLiquidity, formatRupiah, formatSignedRupiah, netWorthOf, unpaidDebt } from "../money.js";
+import { NO_INVESTMENTS, investmentSeries } from "../../../src/data/investments.ts";
+import { monthStartDay, projectedExpenses, projectedExtras, projectedIncome, setProjectedExpenses, setProjectedExtras, setProjectedIncome, setWorthWithInvestments, worthWithInvestments } from "../../../src/data/localLedger.ts";
 import { periodForMonth } from "../period.js";
 import { useFirstDraw } from "../firstDraw.js";
 import { earliestTrendDate, expenseTrend, formatCompactRupiah, monthsBefore } from "../trend.js";
@@ -28,6 +29,7 @@ const GRAIN = [
   ["month", "Monthly", "1Y"],
 ];
 const PLOT = 220;
+const WORTH_SCOPES = [[false, "Display liquid only"], [true, "Display liquid and investment"]];
 const WEALTH_VIEWS = [["actual", "Net worth"], ["outlook", "Outlook"]];
 
 function startOfDay(date) {
@@ -98,25 +100,23 @@ function rowSigned(row) {
 }
 
 function isCard(wallet) {
-  return !countsTowardLiquidity({ assetClass: wallet.assetClass || wallet.type || "" });
+  return !countsTowardLiquidity(wallet);
 }
 
 function wealthAt(transactions, wallets, cutoff) {
-  const cards = new Set(wallets.filter(isCard).map((wallet) => wallet.id));
+  const known = new Map(wallets.map((wallet) => [wallet.id, wallet]));
   const end = startOfDay(cutoff).getTime();
   const totals = new Map();
+  const rows = [];
   for (const row of transactions) {
     const date = row.date instanceof Date ? row.date : new Date(row.date);
     if (!Number.isFinite(date.getTime()) || startOfDay(date).getTime() > end) {continue;}
+    rows.push(row);
     const id = row.wallet_id || row.walletId;
     if (!id) {continue;}
     totals.set(id, (totals.get(id) || 0) + rowSigned(row));
   }
-  let sum = 0;
-  for (const [id, balance] of totals) {
-    sum += cards.has(id) ? Math.min(balance, 0) : balance;
-  }
-  return sum;
+  return netWorthOf([...totals].map(([id, balance]) => ({ ...known.get(id), balance })), unpaidDebt(rows));
 }
 
 const wealthCheck = wealthAt(
@@ -191,6 +191,23 @@ function isoDate(date) {
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
 }
+
+/** Investment value by day, from `from` to `today`. */
+function investedByDay(investments, from, today) {
+  const line = investmentSeries(investments, investments.positions, isoDate(today), dayCount(from, today) - 1);
+  return new Map(line.map((point) => [point.date, point.value]));
+}
+
+const investedCheck = investedByDay(
+  {
+    positions: [{ id: "a", asset: "A", units: 2, value: 50, cost: 20 }],
+    trades: [{ date: "2026-01-02", type: "BUY", id: "a", units: 2, costChange: 20, gain: 0 }],
+    prices: new Map([["A", [{ date: "2026-01-03", price: 15 }]]]),
+  },
+  new Date(2026, 0, 1),
+  new Date(2026, 0, 4),
+);
+if ([...investedCheck].join(" ") !== "2026-01-01,0 2026-01-02,20 2026-01-03,30 2026-01-04,50") {throw new Error("net worth reads investments by local day, up to today");}
 
 function stepChange(current, previous) {
   if (previous == null) {return null;}
@@ -304,7 +321,7 @@ export function Legend({ items, label }) {
   );
 }
 
-export function TrendCardV4({ transactions, wallets = [], today = new Date(), focus = today, kind = "expense", detail = "", netWorth, plans }) {
+export function TrendCardV4({ transactions, wallets = [], today = new Date(), focus = today, kind = "expense", detail = "", netWorth, plans, investments = NO_INVESTMENTS }) {
   const [range, setRange] = useState("1Y");
   const [customStart, setCustomStart] = useState(() => startOfDay(new Date(focus.getFullYear(), focus.getMonth(), focus.getDate() - 29)));
   const [customEnd, setCustomEnd] = useState(() => startOfDay(focus));
@@ -364,11 +381,18 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   });
   const tabbed = wealth && Boolean(plans);
   const ahead = tabbed && view === "outlook";
+  const [invested, setInvested] = useState(worthWithInvestments);
+  const [redraw, setRedraw] = useState(false);
+  // The outlook projects salary and spending, so it stays on liquid money.
+  const scoped = tabbed && !ahead && investments.positions.length > 0;
+  const withInvestments = scoped && invested;
   const window_ = ahead ? "6M" : range;
   const series = seriesFor(transactions, window_, focus, customStart, customEnd, metric);
-  const worth = wealth ? wealthAt(transactions, wallets, focus) : netWorth;
+  const holdings = withInvestments ? investedByDay(investments, asOf(series[0], window_, focus), focus) : null;
+  const worthOn = (day) => wealthAt(transactions, wallets, day) + (holdings?.get(isoDate(day)) ?? 0);
+  const worth = wealth ? worthOn(focus) : netWorth;
   const past = wealth
-    ? series.map((point) => ({ ...point, value: wealthAt(transactions, wallets, asOf(point, window_, focus)) }))
+    ? series.map((point) => ({ ...point, value: worthOn(asOf(point, window_, focus)) }))
     : series.map((point) => ({ ...point, value: point.amount }));
   const outlook = ahead ? wealthOutlook({ transactions, plans, netWorth: worth, income, extras, expenseBasis, today: focus, startDay: monthStartDay() }) : null;
   const points = outlook
@@ -503,7 +527,33 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
         <div className="st4-panel">
           <div className="st4-summary">
             {outlook ? <Button variant="secondary" className="st4-edit" icon={buttonIcons.edit} aria-label="Edit projection" onClick={() => setIncomeOpen(true)}>Edit</Button> : null}
-            <p>{outlook ? "Projected net worth" : wealth ? "Total wealth" : "Total spending"} · {caption}{tabbed && !outlook && detail ? ` · ${detail}` : ""}</p>
+            {scoped ? (
+              <div className="fy-drop st4-scope" ref={menuRef}>
+                <Button variant="secondary" iconOnly icon={buttonIcons.arrowDown} aria-label="Choose what net worth includes" aria-haspopup="listbox" aria-expanded={menuOpen} onClick={() => setMenuOpen((current) => !current)} />
+                <DropMenu open={menuOpen}>
+                  {WORTH_SCOPES.map(([on, label]) => (
+                    <li key={label}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={on === invested}
+                        onClick={() => {
+                          setMenuOpen(false);
+                          if (on === invested) {return;}
+                          setWorthWithInvestments(on);
+                          setInvested(on);
+                          setRedraw(true);
+                          setHover(null);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    </li>
+                  ))}
+                </DropMenu>
+              </div>
+            ) : null}
+            <p>{outlook ? "Projected net worth" : wealth ? "Net worth" : "Total spending"} · {caption}{tabbed && !outlook && detail ? ` · ${detail}${withInvestments ? " and investments" : ""}` : ""}</p>
             <div className="st4-amount">
               <p className="st4-value">
                 <CopyAmount odometer={wealth} intro={wealth && intro}>{wealth ? (useWorth ? formatRupiah(latest) : formatSignedRupiah(latest)) : formatRupiah(latest)}</CopyAmount>
@@ -535,7 +585,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                 if (!dragRef.current) {setHover(null);}
               }}
             >
-              <svg key={ahead ? "outlook" : wealth ? range : "spend"} className={wealth && drawing && plotWidth > 0 ? "st4-svg is-draw" : "st4-svg"} viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={outlook ? `Net worth, last 6 months and projected to ${byLabel}` : wealth ? "Wealth over time" : "Spending over time"}>
+              <svg key={ahead ? "outlook" : wealth ? `${range}-${withInvestments}` : "spend"} onAnimationEnd={() => setRedraw(false)} className={wealth && (drawing || redraw) && plotWidth > 0 ? "st4-svg is-draw" : "st4-svg"} viewBox={`0 0 ${width} ${plotH}`} width={width} height={plotH} role="img" aria-label={outlook ? `Net worth, last 6 months and projected to ${byLabel}` : wealth ? "Net worth over time" : "Spending over time"}>
                 <defs>
                   <pattern id={dotId} patternUnits="userSpaceOnUse" width="5" height="5">
                     <rect width="5" height="5" fill={line} opacity="0.16" />
@@ -575,7 +625,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
                       <span className="st4-when">{tipDate(active, ahead ? "1Y" : range)}{active.projected ? " · projected" : ""}</span>
                       <span className="st4-pop-row">
                         <span className="st4-swatch" style={{ background: line }} />
-                        <span>{wealth ? "Wealth" : "Spending"}</span>
+                        <span>{wealth ? "Net worth" : "Spending"}</span>
                         <CopyAmount>{wealth ? (useWorth ? formatRupiah(active.value) : formatSignedRupiah(active.value)) : formatRupiah(active.value)}</CopyAmount>
                       </span>
                       {wealth && nodeStep ? (
@@ -644,7 +694,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
               ))}
             </div>
           ) : null}
-          {tabbed ? <Legend key={view} items={outlook ? outlookLegend(outlook) : accountLegend(wallets)} label={outlook ? "What the projection counts" : "Accounts"} /> : null}
+          {tabbed ? <Legend key={`${view}-${withInvestments}`} items={outlook ? outlookLegend(outlook) : accountLegend(withInvestments ? [...wallets, { name: "Investments", balance: holdings.get(isoDate(focus)), color: "var(--blue-60)" }] : wallets)} label={outlook ? "What the projection counts" : withInvestments ? "Accounts and investments" : "Accounts"} /> : null}
         </div>
       </div>
       {incomeOpen && outlook ? (

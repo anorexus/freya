@@ -559,6 +559,21 @@
   right: 8px;
 }
 
+.st4-summary:has(> .st4-scope) {
+  position: relative;
+}
+
+.st4-summary > .st4-scope {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 8px;
+}
+
+.st4-summary > .st4-scope + p {
+  padding-right: 48px;
+}
+
 .st4-legend {
   padding: 12px 12px 4px;
 }

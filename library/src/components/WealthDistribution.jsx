@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { formatShare } from "../expense.js";
-import { formatRupiah, formatSignedRupiah } from "../money.js";
+import { countsTowardLiquidity, formatRupiah, formatSignedRupiah, netWorthOf, unpaidDebt } from "../money.js";
 import { utcDay } from "../period.js";
 import { formatCompactRupiah } from "../trend.js";
 import { accountMarkSvg } from "./accountMark.js";
@@ -21,68 +21,44 @@ function sliceId(id) {
   return String(id).replaceAll(/[^\w-]+/g, "-");
 }
 
-function isCredit(account) {
-  return String(account.type || "").toLowerCase().includes("credit");
-}
-
-function amountOf(row) {
-  const signed = typeof row.signed === "number" ? row.signed : Number(row.amount);
-  return Number.isFinite(signed) ? Math.abs(signed) : 0;
-}
-
 function onOrBefore(row, through) {
   if (!through) {return true;}
   const date = row.date instanceof Date ? row.date : new Date(row.date);
   return !Number.isNaN(date.getTime()) && utcDay(date) <= utcDay(through);
 }
 
-/** Credit-card debt plus the Debt category not yet repaid. Debt Collection is money others pay back, so it never lowers it. */
-function debtSlices(accounts, transactions, categories, through) {
+/** Credit-card debt plus `borrowed`, the Debt category not yet repaid. */
+function debtSlices(accounts, borrowed, categories) {
   const cards = accounts
-    .filter((account) => isCredit(account) && account.balance < 0)
+    .filter((account) => !countsTowardLiquidity(account) && account.balance < 0)
     .map((account) => ({ ...account, balance: -account.balance }));
-  let borrowed = 0;
-  let repaid = 0;
-  for (const row of transactions || []) {
-    if (!onOrBefore(row, through)) {continue;}
-    const name = row.category_l1 || "";
-    if (name === "Debt") {borrowed += amountOf(row);}
-    if (name === "Repayment") {repaid += amountOf(row);}
-  }
-  const category = Math.max(0, borrowed - repaid);
   const color = categories?.find((item) => item.l1 === "Debt")?.color || DEBT_ARC;
-  const rows = category > 0
-    ? [...cards, { id: "debt-category", name: "Debt", type: "Debt", balance: category, color, icon: "" }]
+  const rows = borrowed > 0
+    ? [...cards, { id: "debt-category", name: "Debt", type: "Debt", balance: borrowed, color, icon: "" }]
     : cards;
   return rows.sort((a, b) => b.balance - a.balance);
 }
 
-/** Outer ring: liquidity left after debt. Full with no debt, empty once debt reaches liquidity. */
-function worthArcSweep(liquidity, debt, full) {
+/** Outer ring: net worth as a share of liquidity. Full with no debt, empty once nothing is left. */
+function worthArcSweep(liquidity, worth, full) {
   const max = full ? Math.PI * 2 : Math.PI;
-  if (liquidity <= 0 || debt >= liquidity) {return 0;}
-  return ((liquidity - debt) / liquidity) * max;
+  if (liquidity <= 0 || worth <= 0) {return 0;}
+  return (worth / liquidity) * max;
 }
 
-const worthArcCheck = worthArcSweep(100, 25, true) === Math.PI * 1.5
-  && worthArcSweep(100, 0, true) === Math.PI * 2
-  && worthArcSweep(100, 140, true) === 0
+const worthArcCheck = worthArcSweep(100, 75, true) === Math.PI * 1.5
+  && worthArcSweep(100, 100, true) === Math.PI * 2
+  && worthArcSweep(100, -40, true) === 0
   && worthArcSweep(0, 10, true) === 0;
 if (!worthArcCheck) {throw new Error("net worth arc");}
 
 const debtCheck = debtSlices(
-  [{ id: "card", name: "Card", type: "Credit", balance: -40, color: "#111" }, { id: "cash", type: "Cash", balance: 100 }],
-  [
-    { category_l1: "Debt", signed: 25, date: new Date(2026, 0, 2) },
-    { category_l1: "Repayment", signed: -10, date: new Date(2026, 0, 3) },
-    { category_l1: "Debt Collection", signed: 7, date: new Date(2026, 0, 4) },
-    { category_l1: "Debt", signed: 5, date: new Date(2026, 2, 1) },
-  ],
+  [{ id: "card", name: "Card", type: "Credit Card", balance: -40, color: "#111" }, { id: "cash", type: "Cash", balance: 100 }],
+  15,
   [{ l1: "Debt", color: "#4CAF50" }],
-  new Date(2026, 0, 15),
 );
 if (debtCheck.length !== 2 || debtCheck[0].balance !== 40 || debtCheck[1].balance !== 15 || debtCheck[1].color !== "#4CAF50") {
-  throw new Error("debt is card balance plus Debt category through the cutoff");
+  throw new Error("debt is card balance plus what is still borrowed");
 }
 
 export function WealthDistribution({ accounts, cards = accounts, transactions = [], categories = [], through = null, onOpenWallet }) {
@@ -102,7 +78,9 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
   }, []);
   const compact = phone;
   const net = view === "networth";
-  const owed = debtSlices(cards, transactions, categories, through);
+  const borrowed = unpaidDebt((transactions || []).filter((row) => onOrBefore(row, through)));
+  const owed = debtSlices(cards, borrowed, categories);
+  const netWorth = netWorthOf(accounts, borrowed);
   const source = net ? owed : accounts;
   const slices = [...source].sort((a, b) => b.balance - a.balance);
   const drawn = slices.filter((account) => account.balance > 0);
@@ -123,7 +101,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
   const liquidity = accounts.reduce((sum, account) => sum + (account.balance > 0 ? account.balance : 0), 0);
   const debt = owed.reduce((sum, account) => sum + account.balance, 0);
   const arcStart = compact ? Math.PI : Math.PI / 2;
-  const arcSweep = worthArcSweep(liquidity, debt, !compact);
+  const arcSweep = worthArcSweep(liquidity, netWorth, !compact);
   paintGauge.current = () => {
     const svg = pieRef.current?.querySelector("svg");
     if (!svg) {return;}
@@ -202,12 +180,11 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
     : pinned
       ? (legend.find((arc) => arc.id === pinned) ?? null)
       : (arcs.find((arc) => arc.id === hover) ?? null);
-  const netWorth = liquidity - debt;
   const worthDate = through instanceof Date ? through : through ? new Date(through) : new Date();
   const worthNow = new Date();
   const worthLabel = worthDate.getFullYear() === worthNow.getFullYear() && worthDate.getMonth() === worthNow.getMonth()
     ? "Net worth this month"
-    : `Net worth ${worthDate.toLocaleDateString("en-GB", { month: "long" })}`;
+    : `Net worth ${worthDate.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}`;
   const centerAmount = netOn
     ? formatSignedRupiah(netWorth)
     : formatRupiah(shown ? shown.balance : (net ? debt : total));
@@ -225,7 +202,7 @@ export function WealthDistribution({ accounts, cards = accounts, transactions = 
       onPointerLeave={() => setHover(null)}
     >
       <header className="spend-head">
-        <div className="spend-tabs" role="tablist" aria-label="Wealth view" ref={tabsRef}>
+        <div className="spend-tabs" role="tablist" aria-label="Liquidity and debt" ref={tabsRef}>
           {tabPill ? <span className="spend-tab-pill" style={{ width: tabPill.width, transform: `translateX(${tabPill.x}px)` }} /> : null}
           {VIEWS.map((item, index) => (
             <Button

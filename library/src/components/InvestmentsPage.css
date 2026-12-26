@@ -56,6 +56,99 @@
   animation: inv-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.inv-rows .inv-asset {
+  display: block;
+  padding: 0;
+}
+
+.inv-asset-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  cursor: pointer;
+}
+
+.inv-toggle {
+  align-self: flex-start;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inv-toggle:focus-visible {
+  outline: 2px solid var(--outline-high);
+  outline-offset: 2px;
+}
+
+.inv-chevron {
+  display: flex;
+  flex: none;
+  color: var(--typography-body);
+  transition: transform 400ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.inv-chevron svg {
+  width: 16px;
+  height: 16px;
+}
+
+.is-open .inv-chevron {
+  transform: rotate(180deg);
+}
+
+.inv-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 400ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms var(--ease);
+}
+
+.is-open > .inv-fold {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.inv-fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.inv-history {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 20px 8px;
+  list-style: none;
+}
+
+.is-open .inv-history {
+  animation: inv-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.inv-rows .inv-history li {
+  flex-wrap: nowrap;
+  padding: 12px 0;
+  border-top: 1px solid var(--outline-low);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.inv-trade {
+  color: var(--typography-title);
+  font-family: var(--type-numeric-s-family);
+  font-size: var(--type-numeric-s-size);
+  font-weight: var(--type-numeric-s-weight);
+  line-height: var(--type-numeric-s-line);
+  letter-spacing: var(--type-numeric-s-tracking);
+}
+
 .inv-facts {
   display: grid;
   flex: 1.6;
@@ -160,10 +253,14 @@
     padding-inline: 4px;
   }
 
-  .inv-rows li {
+  .inv-asset-head {
     flex-wrap: wrap;
     gap: 12px;
     padding: 16px;
+  }
+
+  .inv-history {
+    padding-inline: 16px;
   }
 
   .inv-rows .inv-facts {
@@ -185,7 +282,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .inv-dots,
-  .inv-rows li { animation: none; }
+  .inv-rows li,
+  .is-open .inv-history { animation: none; }
+
+  .inv-chevron,
+  .inv-fold { transition: none; }
 }
 
 /* The list rarely needs a pager here, so the space kept for one goes to the chart. */

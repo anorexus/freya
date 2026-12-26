@@ -93,13 +93,18 @@ function positionsFrom(grid: Array<string>[]): Array<Investment> {
 
 const HEADERS = ["position_id", "category", "asset", "app", "unit", "units", "cost", "price", "value", "gain_held", "gain_sold", "dividends"];
 
+/** Rupiah paid or received for a trade. A move shows the cost it carried. */
+export function tradeAmount(trade: InvestmentTrade): number {
+  return Math.abs(trade.costChange - trade.gain);
+}
+
 export type InvestmentPoint = { date: string; value: number; paid: number; made: number };
 
 const DAY = 86_400_000;
 const dayKey = (time: number) => new Date(time).toISOString().slice(0, 10);
 
 /**
- * Value and money in for each day up to `today`, from the units held that day. `days` steps back from today.
+ * Value and cost for each day up to `today`, from the units held that day. `days` steps back from today.
  * The last point is the value the sheet shows now. A position with no price yet counts at its cost.
  */
 export function investmentSeries({ trades, prices }: Investments, positions: Array<Investment>, today: string, days: number): Array<InvestmentPoint> {
@@ -179,6 +184,7 @@ const [first, second] = check.positions;
 if (first.units !== 0.023 || first.value !== 1000 || first.gainHeld !== 0 || first.gainSold !== -5000) {
   throw new Error("investments: units, a missing price, and losses");
 }
+if (check.trades.map(tradeAmount).join() !== "40,28") {throw new Error("investments: a sale's amount is its cost plus its gain");}
 const line = investmentSeries(check, [second], "2026-01-05", 4);
 if (line.map((point) => point.value).join() !== "0,40,60,30,50" || line.map((point) => point.paid).join() !== "0,40,40,20,20") {
   throw new Error("investments: a day is its units at the last price, at cost before any price, and the sheet value today");

@@ -7,9 +7,8 @@ const NO_PEOPLE = [];
 /** @type {import("../../../src/data/plans.ts").PlanRecord[]} */
 const NO_PLANS = [];
 
-/** @type {import("../../../src/data/investments.ts").Investment[]} */
-const NO_POSITIONS = [];
 import { wallet as walletIcon, scopeSvg } from "../assets/iconography/index.js";
+import { NO_INVESTMENTS } from "../../../src/data/investments.ts";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { accountMarkUrl } from "./accountMark.js";
 import { sampleTransactions } from "../cashflow.js";
@@ -101,7 +100,7 @@ export function Accounts({
   beneficiaries = NO_PEOPLE,
   onOpenWallet,
   plans = NO_PLANS,
-  investments = NO_POSITIONS,
+  investments = NO_INVESTMENTS,
   onInvestments,
 }) {
   const iconUid = useId().replaceAll(':', "");
@@ -171,9 +170,9 @@ export function Accounts({
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
         </div>
-        <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} plans={plans} detail={`From ${accounts.length} accounts`} />
+        <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} plans={plans} investments={investments} detail={`From ${accounts.length} accounts`} />
         <WealthDistribution accounts={distribution} cards={distribution} transactions={transactions} categories={categories} through={asOf} onOpenWallet={onOpenWallet} />
-        {investments.length && onInvestments ? (
+        {investments.positions.length && onInvestments ? (
           <article className="acct-card">
             <header className="acct-head">
               <h2>Investments</h2>
@@ -183,9 +182,9 @@ export function Accounts({
                 <button type="button" className="acct-row" onClick={onInvestments}>
                   <span className="acct-copy">
                     <span className="acct-name">Stocks, crypto, funds and gold</span>
-                    <span className="acct-type">{`${investments.filter((row) => row.units > 0).length} holdings`}</span>
+                    <span className="acct-type">{`${investments.positions.filter((row) => row.units > 0).length} holdings`}</span>
                   </span>
-                  <span className="acct-balance">{formatRupiah(investments.reduce((sum, row) => sum + row.value, 0))}</span>
+                  <span className="acct-balance">{formatRupiah(investments.positions.reduce((sum, row) => sum + row.value, 0))}</span>
                 </button>
               </li>
             </ul>
