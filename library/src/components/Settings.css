@@ -48,14 +48,9 @@ button.set-row {
   cursor: pointer;
 }
 
-/* Heights from the design: 76 for a main row, 68 under it, 60 for a saved month. */
+/* Heights from the design: 76 for a main row, 68 under it. */
 .set-mode .set-row {
   min-height: 68px;
-}
-
-.set-mode .set-row.set-override {
-  min-height: 60px;
-  padding-block: 8px;
 }
 
 .set-mode {
@@ -92,15 +87,6 @@ button.set-row {
   height: 24px;
 }
 
-.set-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-left: 40px;
-  border-radius: 999px;
-  background: var(--neutral-70);
-}
-
 .set-drop {
   flex: none;
 }
@@ -135,20 +121,6 @@ button.set-row {
   left: auto;
   max-height: 240px;
   overflow: auto;
-}
-
-.set-step .set-text {
-  text-align: center;
-}
-
-/* Save sits at the bottom of the sheet, not above the space the form reserves for a docked footer. */
-.at2.is-install .at2-shell.is-form.set-payday {
-  padding-bottom: 34px;
-}
-
-.set-payday > .fy-btn {
-  flex: none;
-  margin-top: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -27,15 +27,22 @@ function updatePrices() {
   const failed = [];
   heldAssets_(ss).forEach(function (asset) {
     try {
-      pastPrices_(asset).forEach(function (point) {
-        if (point[1] > 0) { saved[point[0] + '|' + asset.name] = [point[0], asset.name, point[1]]; }
-      });
+      const points = pastPrices_(asset).filter(function (point) { return point[1] > 0; });
+      points.forEach(function (point) { saved[point[0] + '|' + asset.name] = [point[0], asset.name, point[1]]; });
+      // Saved after each asset, so one that hangs or is refused cannot lose the others.
+      savePrices_(sheet, saved);
+      console.log(asset.name + ': ' + points.length + ' days');
     } catch (error) {
+      console.log(asset.name + ': ' + error.message);
       failed.push(asset.name + ': ' + error.message);
     }
   });
+  // Thrown last, after saving the rest, so Google emails about the failed run.
+  if (failed.length) { throw new Error('No new prices for ' + failed.join('; ')); }
+}
 
-  // Sorted by date. Rows are only added or updated, never dropped, so nothing needs clearing first.
+/** Sorted by date. Rows are only added or updated, never dropped, so nothing needs clearing first. */
+function savePrices_(sheet, saved) {
   const rows = Object.keys(saved).sort().map(function (key) { return saved[key]; });
   if (rows.length) {
     const missing = rows.length + 1 - sheet.getMaxRows();
@@ -44,9 +51,7 @@ function updatePrices() {
     sheet.getRange(2, 3, rows.length, 1).setNumberFormat('#,##0.00');
     sheet.getRange(2, 1, rows.length, 3).setValues(rows);
   }
-  console.log(rows.length + ' prices saved.');
-  // Thrown last, after saving the rest, so Google emails about the failed run.
-  if (failed.length) { throw new Error('No new prices for ' + failed.join('; ')); }
+  SpreadsheetApp.flush();
 }
 
 /** One entry per asset with units, even when two apps hold it. */
@@ -78,11 +83,11 @@ function pastPrices_(asset) {
   return [[priceDay_(new Date()), asset.price]];
 }
 
-/** The free services sometimes refuse a call that comes too soon, so wait and try again. */
+/** The free services sometimes refuse a call. Tries stay few and short: Google stops a run after 6 minutes. */
 function priceJson_(url) {
   let status = 0;
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    if (attempt) { Utilities.sleep(attempt * 20000); }
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt) { Utilities.sleep(attempt * 5000); }
     const response = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
     status = response.getResponseCode();
     if (status === 200) { return JSON.parse(response.getContentText()); }
