@@ -8,7 +8,7 @@ import { startSheetDrag } from "../sheetDrag.js";
 import { startSwipeStep } from "../swipeBack.js";
 import { formatRupiah } from "../money.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
-import { isPlanSettled } from "../../../src/data/plans.ts";
+import { isPlanSettled, monthlyDue } from "../../../src/data/plans.ts";
 import "./AddTransactionCardV2.css";
 import "./CalendarCard.css";
 
@@ -41,7 +41,7 @@ function dueOn(plan, date) {
   if (plan.kind !== "recurring") {return false;}
   if (plan.frequency === "daily") {return true;}
   if (plan.frequency === "weekly") {return WEEKDAYS[date.getDay()].toLowerCase() === every.slice(0, 3).toLowerCase();}
-  if (plan.frequency === "monthly") {return Number(every) === date.getDate();}
+  if (plan.frequency === "monthly") {return monthlyDue(plan, date.getFullYear(), date.getMonth())?.getDate() === date.getDate();}
   if (plan.frequency === "annually") {return every === `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;}
   return false;
 }

@@ -490,7 +490,7 @@ export function DesignSystem({ onBack }) {
           <div className="docs-group">
             <div className="docs-head">
               <h3>Liquidity and spending</h3>
-              <p>Two step lines on one plot: available liquidity in positive, spending in negative. Each has its own scale, so where they cross means nothing. Liquidity is every account but cards at the end of the period. Hovering marks the period on both lines and shows both amounts.</p>
+              <p>Two step lines on one plot: available liquidity in positive, spending in negative. Both share one rupiah scale from zero, so where red is above green, spending was more than what was left. The spending figure is the average of the finished periods, and its percentage compares the first and last of them. Liquidity is every account but cards at the end of the period. Hovering marks the period on both lines and shows both amounts.</p>
             </div>
             <div className="st4-preview">
               <TrendCardV5 transactions={[...netWorthPreview(), ...trendV4Preview()]} wallets={WALLETS} />

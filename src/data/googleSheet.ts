@@ -5,7 +5,7 @@ import { newPlanId, newTransactionId, parseLedgerStamp, storedAmount } from "../
 import type { NewTransaction, StoredRow } from "../domain/types";
 import { applySheetSettings, markSettingsSynced,monthStartDay, unsyncedSettings } from "./localLedger";
 import { BUDGET_HEADERS, BUDGET_MONTH_HEADERS, budgetMonthsFromSheet, budgetsFromSheet, monthKey, newBudgetId, planBudgetMigration, upsertBudgetMonth, type BudgetMonthRecord } from "./budgets";
-import { PAYMENT_HEADERS, PLAN_HEADERS, RECURRING_HEADERS, paymentDraft, paymentValues, paymentsFromSheet, planMigration, planValues, upsertPayment, type PaymentRecord, type PlanRecord, type PlanTab } from "./plans";
+import { PAYMENT_HEADERS, PLAN_HEADERS, RECURRING_HEADERS, paymentDraft, paymentValues, paymentsFromSheet, planMigration, planValues, samePayment, upsertPayment, type PaymentRecord, type PlanRecord, type PlanTab } from "./plans";
 
 const SHEET_KEY = "freya.sheet.v1";
 const LEDGER_MARK = { freya: "ledger", schema: "v1" };
@@ -556,7 +556,7 @@ async function appendPaymentRows(accessToken: string, spreadsheetId: string, hea
   );
 }
 
-/** Updates the plan's Payments row for the period, or appends it. RAW keeps periods as text. */
+/** Updates the plan's Payments row for the same payment, or appends it. RAW keeps periods as text. */
 async function upsertPaymentRow(accessToken: string, spreadsheetId: string, payment: PaymentRecord, once: boolean) {
   await ensureTab(accessToken, spreadsheetId, "Payments", PAYMENT_HEADERS);
   const grid = await readTab(accessToken, spreadsheetId, "Payments");
@@ -564,7 +564,7 @@ async function upsertPaymentRow(accessToken: string, spreadsheetId: string, paym
   const idColumn = headers.findIndex((header) => header.toLowerCase() === "plan_id");
   const rowIndex = grid.findIndex((row, index) => {
     if (index < 1 || cellAt(row, idColumn) !== payment.planId) {return false;}
-    return once || paymentsFromSheet(headers, [row])[0]?.period === payment.period;
+    return once || samePayment(paymentsFromSheet(headers, [row])[0], payment);
   });
   if (rowIndex < 1) {
     await appendPaymentRows(accessToken, spreadsheetId, headers, [payment]);

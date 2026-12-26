@@ -32,7 +32,7 @@ A recurring payment holds back what is still unpaid before payday:
 
 - Daily: amount × unpaid days left.
 - Weekly: amount × unpaid `every` weekdays left.
-- Monthly: the amount.
+- Monthly: amount × unpaid due dates in the payday month. That can be none or two when the salary date moves.
 - Annually: the full amount in the payday month that contains the `every` date, and 0 in others. `11-26` is held in the December payday month, which starts 25 Nov.
 
 ## Where it is written

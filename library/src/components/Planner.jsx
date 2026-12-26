@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
-import { currentDue, dueBeforePayday, isPlanPaid, linkedReceipts, paymentDraft, planReceipts, planWhen, upsertPayment } from "../../../src/data/plans.ts";
+import { dueBeforePayday, dueWhen, isPlanPaid, linkedReceipts, listedDues, monthlyDues, paymentDraft, planReceipts, upsertPayment } from "../../../src/data/plans.ts";
 import { add as addIcon, arrowLeft, calendarDuotone, scopeSvg, user as userIcon } from "../assets/iconography/index.js";
 import { monthKey, plansForMonth } from "../../../src/data/budgets.ts";
 import { spendableCash } from "../spendable.js";
@@ -161,18 +161,24 @@ export function Planner({
   const [paying, setPaying] = useState(null);
   const [composerKey, setComposerKey] = useState(0);
   const [editing, setEditing] = useState(null);
-  const [detailId, setDetailId] = useState(null);
+  const [detailKey, setDetailKey] = useState(null);
   const [toast, setToast] = useState(null);
   const [sort, setSort] = useState("");
   const [kind, setKind] = useState("");
+  // One entry per due date: a payday month can hold a monthly plan twice.
+  const entries = useMemo(
+    () => rows.flatMap((plan) => listedDues(plan, new Date(), startDay).map((due, index) => ({ plan, due, key: `${plan.id}-${index}` }))),
+    [rows, startDay],
+  );
   const shown = useMemo(() => {
-    const list = kind ? rows.filter((plan) => plan.kind === kind) : [...rows];
-    if (sort) {list.sort(PLAN_SORTS[sort][1]);}
+    const list = kind ? entries.filter(({ plan }) => plan.kind === kind) : [...entries];
+    if (sort) {list.sort((a, b) => PLAN_SORTS[sort][1](a.plan, b.plan));}
     // Paid plans sink to the bottom; the chosen order holds within each group.
-    const done = (plan) => Number(isPlanPaid(plan, currentDue(plan, new Date()), startDay));
+    const done = ({ plan, due }) => Number(isPlanPaid(plan, due, startDay));
     return list.sort((a, b) => done(a) - done(b));
-  }, [rows, sort, kind, startDay]);
-  const detail = detailId ? rows.find((plan) => plan.id === detailId) ?? null : null;
+  }, [entries, sort, kind, startDay]);
+  const opened = detailKey ? entries.find((entry) => entry.key === detailKey) : undefined;
+  const detail = opened?.plan ?? null;
   const cash = useMemo(
     () => plannerCash(rows, categories, people, txs, startDay),
     [rows, categories, people, txs, startDay],
@@ -201,7 +207,7 @@ export function Planner({
     });
   }
 
-  const settled = (plan) => isPlanPaid(plan, currentDue(plan, new Date()), startDay);
+  const settled = ({ plan, due }) => isPlanPaid(plan, due, startDay);
 
   /** Spent against the month's envelope for budget and allowance plans. */
   function planFigures(plan) {
@@ -221,13 +227,13 @@ export function Planner({
   }
 
   // Full month of every plan. A budget with sub-budgets counts the larger of the two, like the reservation does.
-  // shortcut: recurring plans count their plan amount per charge, not a frequency-adjusted share; revisit if weekly bills matter.
+  // shortcut: monthly plans count each due date; weekly, daily and annual ones count one charge; revisit if weekly bills matter.
   const planTotal = (() => {
     let total = 0;
     const parents = new Map();
     const subs = new Map();
     for (const plan of rows) {
-      const limit = planFigures(plan)?.limit ?? plan.amount;
+      const limit = planFigures(plan)?.limit ?? plan.amount * (monthlyDues(plan, new Date(), startDay)?.length ?? 1);
       if (plan.kind !== "budget") {total += limit;}
       else if (plan.categoryL2) {subs.set(plan.category, (subs.get(plan.category) ?? 0) + limit);}
       else {parents.set(plan.category, limit);}
@@ -240,15 +246,15 @@ export function Planner({
 
 
   /** Unpaying saves at once; paying asks which transaction did it first. */
-  function togglePaid(plan) {
-    if (settled(plan)) {return markPaid(plan, "pending");}
-    turnPage("forward", () => setPaying(plan));
+  function togglePaid(entry) {
+    if (settled(entry)) {return markPaid(entry, "pending");}
+    turnPage("forward", () => setPaying(entry));
     return undefined;
   }
 
-  async function markPaid(plan, status, transactionId) {
-    await save(plan, paymentDraft(plan, status, new Date(), startDay, transactionId));
-    setDetailId(null);
+  async function markPaid({ plan, due }, status, transactionId) {
+    await save(plan, paymentDraft(plan, status, due, startDay, transactionId));
+    setDetailKey(null);
     setPaying(null);
     setToast(status === "paid" ? "Marked paid" : "Marked unpaid");
   }
@@ -259,7 +265,7 @@ export function Planner({
     } else {
       setLocalPlans((current) => current.filter((item) => item.id !== plan.id));
     }
-    setDetailId(null);
+    setDetailKey(null);
     setToast("Deleted !");
   }
 
@@ -293,13 +299,15 @@ export function Planner({
             <PlanFilter label="Type" options={Object.entries(KIND_LABEL)} value={kind} onChange={setKind} />
           </div>
           <div className="tx-list">
-            {shown.length ? shown.map((plan) => {
+            {shown.length ? shown.map((entry) => {
+              const { plan, due, key } = entry;
+              const when = dueWhen(plan, due, new Date(), startDay);
               const figures = planFigures(plan);
               const dateless = plan.kind === "allowance" || plan.kind === "budget";
               const used = figures?.limit ? (figures.spent / figures.limit) * 100 : figures ? 0 : undefined;
               return (
               <TransactionRow
-                key={plan.id}
+                key={key}
                 row={{
                   date: plan.date ? new Date(`${plan.date}T00:00:00`) : new Date(),
                   type: "EXPENSE",
@@ -311,14 +319,14 @@ export function Planner({
                 }}
                 title={plan.name}
                 logo={planLogo(plan)}
-                stamp={dateless ? kindLabel(plan) : settled(plan) ? `Paid · ${planWhen(plan)}` : planWhen(plan)}
+                stamp={dateless ? kindLabel(plan) : settled(entry) ? `Paid · ${when}` : when}
                 progress={used === undefined ? undefined : Math.max(0, 100 - used)}
                 level={used === undefined ? undefined : usedLevel(used)}
-                spentOf={figures ?? paidFigures(plan, txs, startDay)}
-                iconId={`${iconUid}-${plan.id}`}
+                spentOf={figures ?? paidFigures(plan, due, txs, startDay)}
+                iconId={`${iconUid}-${key}`}
                 categories={categories}
                 wallets={accounts}
-                onOpen={() => setDetailId(plan.id)}
+                onOpen={() => setDetailKey(key)}
               />
               );
             }) : (
@@ -350,12 +358,13 @@ export function Planner({
       <TransactionDetails
         subpage={paying ? (
           <PlanPayCard
-            plan={paying}
+            plan={paying.plan}
+            due={paying.due}
             transactions={txs}
             categories={categories}
             wallets={accounts}
             startDay={startDay}
-            takenIds={linkedReceipts(allPlans)}
+            taken={linkedReceipts(allPlans)}
             onPick={(transactionId) => markPaid(paying, "paid", transactionId)}
             onClose={() => turnPage("back", () => setPaying(null))}
           />
@@ -365,28 +374,28 @@ export function Planner({
         hideAccount
         hideTime
         hideDate={detail?.kind === "budget" || detail?.kind === "allowance"}
-        when={detail ? planWhen(detail) : ""}
+        when={opened ? dueWhen(opened.plan, opened.due, new Date(), startDay) : ""}
         facts={detail ? [
           { label: "Type", value: KIND_LABEL[detail.kind] || detail.kind },
           ...(detail.kind !== "once" && detail.frequency ? [{ label: "Frequency", value: detail.frequency[0].toUpperCase() + detail.frequency.slice(1) }] : []),
-          ...paidWith(detail, txs, startDay),
+          ...paidWith(detail, opened.due, txs, startDay),
         ] : []}
         row={detail ? planDetailRow(detail, people) : null}
         breakdown={detail ? breakdownFor(detail) : undefined}
-        paid={detail ? settled(detail) : false}
-        onTogglePaid={detail && (detail.kind === "once" || detail.kind === "recurring") ? () => togglePaid(detail) : undefined}
+        paid={opened ? settled(opened) : false}
+        onTogglePaid={detail && (detail.kind === "once" || detail.kind === "recurring") ? () => togglePaid(opened) : undefined}
         categories={categories}
         wallets={accounts}
         onShowAll={onShowAll && (detail?.kind === "budget" || detail?.kind === "allowance") ? (filter) => {
-          setDetailId(null);
+          setDetailKey(null);
           // An allowance's "category" is the person's name, so filter by person only.
           onShowAll(detail.kind === "allowance" ? { category: "", person: filter.person } : { category: filter.category, person: "all" });
         } : undefined}
-        onClose={() => setDetailId(null)}
+        onClose={() => setDetailKey(null)}
         onDelete={() => detail && remove(detail)}
         onEdit={() => {
           if (!detail) {return;}
-          setDetailId(null);
+          setDetailKey(null);
           openComposer(detail);
         }}
       />

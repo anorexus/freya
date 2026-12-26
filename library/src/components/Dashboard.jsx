@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
-import { currentDue, isPlanPaid, linkedReceipts, isPlanSettled, paymentDraft, planWhen } from "../../../src/data/plans.ts";
+import { currentDue, dueWhen, isPlanPaid, linkedReceipts, isPlanSettled, overdueSince, paymentDraft } from "../../../src/data/plans.ts";
 
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
@@ -94,8 +94,7 @@ function nextDue(plan, from, startDay) {
     if (day < 0) {return null;}
     due = at(y, m, from.getDate() + ((day - from.getDay() + 7) % 7));
   } else if (plan.frequency === "monthly" && Number(every) > 0) {
-    due = at(y, m, Number(every));
-    if (due < from) {due = at(y, m + 1, Number(every));}
+    due = currentDue(plan, from, startDay);
   } else if (plan.frequency === "annually" && /^\d{2}-\d{2}$/.test(every)) {
     due = at(y, Number(every.slice(0, 2)) - 1, Number(every.slice(3)));
     if (due < from) {due = at(y + 1, due.getMonth(), due.getDate());}
@@ -105,23 +104,26 @@ function nextDue(plan, from, startDay) {
   return isPlanSettled(plan, due, startDay) ? null : due;
 }
 
-// Next 3 unpaid one-time and recurring plans, shaped as transaction rows.
+// Every overdue plan, then the next unpaid ones up to 3 rows, shaped as transaction rows.
 export function upcomingPlans(plans, now, startDay = monthStartDay()) {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return plans
     .filter((plan) => plan.kind === "once" || plan.kind === "recurring")
     // Paid on the planner means gone here, even when the next charge falls in the next payday period.
-    .filter((plan) => !isPlanSettled(plan, currentDue(plan, from), startDay))
-    .map((plan) => ({ plan, due: nextDue(plan, from, startDay) }))
+    .filter((plan) => !isPlanSettled(plan, currentDue(plan, from, startDay), startDay))
+    .map((plan) => {
+      const late = overdueSince(plan, from, startDay);
+      return { plan, late: Boolean(late), due: late ?? nextDue(plan, from, startDay) };
+    })
     .filter((entry) => entry.due)
     .sort((a, b) => a.due - b.due)
-    .slice(0, 3)
-    .map(({ plan, due }) => ({
+    .filter((entry, index) => entry.late || index < 3)
+    .map(({ plan, due, late }) => ({
       id: plan.id,
       name: kindLabel(plan),
       title: plan.name,
       logo: planLogo(plan),
-      stamp: planWhen(plan),
+      stamp: late ? `Overdue · ${due.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : dueWhen(plan, due, from, startDay),
       category_l1: plan.category || plan.name,
       beneficiary: "",
       wallet_id: plan.walletId || "",
@@ -205,6 +207,7 @@ export function Dashboard({
   const [editDraft, setEditDraft] = useState(null);
   const [detail, setDetail] = useState(null);
   const [planDetail, setPlanDetail] = useState(null);
+  const planDue = planDetail ? currentDue(planDetail, now, startDay) : now;
   const [paying, setPaying] = useState(null);
   const [toast, setToast] = useState(null);
   useEffect(() => {
@@ -483,9 +486,11 @@ export function Dashboard({
             transactions={transactions}
             categories={categories}
             wallets={wallets}
-            takenIds={linkedReceipts(plans)}
+            due={planDue}
+            startDay={startDay}
+            taken={linkedReceipts(plans)}
             onPick={async (transactionId) => {
-              await onSavePlan(paying, paymentDraft(paying, "paid", new Date(), startDay, transactionId));
+              await onSavePlan(paying, paymentDraft(paying, "paid", planDue, startDay, transactionId));
               setPaying(null);
               setPlanDetail(null);
               setToast("Marked paid");
@@ -497,11 +502,11 @@ export function Dashboard({
         logo={planDetail ? planLogo(planDetail) : undefined}
         hideAccount
         hideTime
-        when={planDetail ? planWhen(planDetail) : ""}
+        when={planDetail ? dueWhen(planDetail, planDue, now, startDay) : ""}
         facts={planDetail ? [
           { label: "Type", value: planDetail.kind === "once" ? "One time" : "Recurring" },
           ...(planDetail.kind === "recurring" && planDetail.frequency ? [{ label: "Frequency", value: planDetail.frequency[0].toUpperCase() + planDetail.frequency.slice(1) }] : []),
-          ...paidWith(planDetail, transactions, startDay),
+          ...paidWith(planDetail, planDue, transactions, startDay),
         ] : []}
         row={planDetail ? {
           transaction_id: planDetail.id,
@@ -518,13 +523,13 @@ export function Dashboard({
         } : null}
         categories={categories}
         wallets={wallets}
-        paid={planDetail ? isPlanPaid(planDetail, currentDue(planDetail, new Date()), startDay) : false}
+        paid={planDetail ? isPlanPaid(planDetail, planDue, startDay) : false}
         onTogglePaid={planDetail && onSavePlan && (planDetail.kind === "once" || planDetail.kind === "recurring") ? () => {
-          if (!isPlanPaid(planDetail, currentDue(planDetail, new Date()), startDay)) {
+          if (!isPlanPaid(planDetail, planDue, startDay)) {
             turnPage("forward", () => setPaying(planDetail));
             return undefined;
           }
-          return onSavePlan(planDetail, paymentDraft(planDetail, "pending", new Date(), startDay)).then(() => {
+          return onSavePlan(planDetail, paymentDraft(planDetail, "pending", planDue, startDay)).then(() => {
             setPlanDetail(null);
             setToast("Marked unpaid");
           });

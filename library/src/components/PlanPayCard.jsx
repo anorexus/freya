@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { currentDue, paymentFor, planWhen } from "../../../src/data/plans.ts";
+import { dueWhen, paymentFor } from "../../../src/data/plans.ts";
 import { searchBasic as searchIcon } from "../assets/iconography/index.js";
 import { formatRupiah } from "../money.js";
 import { activeMonth, periodForMonth } from "../period.js";
@@ -40,23 +40,17 @@ if (sample.length !== 2 || sample[0].transaction_id !== "b" || sample[1].amount 
 
 const monthStart = (date) => new Date(date.getFullYear(), date.getMonth(), 1);
 
-/** The payday month a plan's payment is expected in. */
-function planMonth(plan, startDay) {
-  const date = plan.kind === "once" && plan.date ? new Date(`${plan.date}T00:00:00`) : currentDue(plan, new Date());
-  return activeMonth(date, startDay);
-}
-
-/** What the linked transaction actually cost this period; nothing when none is linked or found. */
-export function paidFigures(plan, transactions, startDay) {
-  const payment = paymentFor(plan, currentDue(plan, new Date()), startDay);
+/** What the linked transaction of the payment due on `due` actually cost; nothing when none is linked or found. */
+export function paidFigures(plan, due, transactions, startDay) {
+  const payment = paymentFor(plan, due, startDay);
   const id = payment?.status === "paid" ? payment.transactionId : "";
   const row = id ? receipts(transactions).find((item) => item.transaction_id === id) : undefined;
   return row ? { label: "Paid", limit: plan.amount, spent: row.amount } : undefined;
 }
 
 /** The "Linked transaction" line of a paid plan; nothing when it was marked without a transaction. */
-export function paidWith(plan, transactions, startDay) {
-  const id = plan && paymentFor(plan, currentDue(plan, new Date()), startDay)?.transactionId;
+export function paidWith(plan, due, transactions, startDay) {
+  const id = paymentFor(plan, due, startDay)?.transactionId;
   if (!id) {return [];}
   const row = receipts(transactions).find((item) => item.transaction_id === id);
   if (!row) {return [{ label: "Linked transaction", value: "Transaction not found" }];}
@@ -64,13 +58,13 @@ export function paidWith(plan, transactions, startDay) {
   return [{ label: "Linked transaction", value: `${row.name || row.category_l1} · ${formatRupiah(row.amount)} · ${date}` }];
 }
 
-/** Picks the transaction that paid a one-time or recurring plan. `onPick("")` marks it paid without one. */
-export function PlanPayCard({ plan, transactions, categories, wallets, startDay, takenIds, onPick, onClose }) {
+/** Picks the transaction that paid a one-time or recurring plan on `due`. `taken` names the payment each used receipt is for. `onPick("")` marks it paid without one. */
+export function PlanPayCard({ plan, due, transactions, categories, wallets, startDay, taken, onPick, onClose }) {
   const titleId = useId();
   const latest = activeMonth(new Date(), startDay);
   const [month, setMonth] = useState(() => {
-    const due = planMonth(plan, startDay);
-    return due > latest ? latest : due;
+    const expected = activeMonth(plan.kind === "once" && plan.date ? new Date(`${plan.date}T00:00:00`) : due, startDay);
+    return expected > latest ? latest : expected;
   });
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
@@ -102,7 +96,7 @@ export function PlanPayCard({ plan, transactions, categories, wallets, startDay,
   const { start, end } = periodForMonth(month.getFullYear(), month.getMonth(), startDay);
   const day = (date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   // A row hidden by the filters can't be confirmed.
-  const choice = shown.find((row) => row.transaction_id === picked && !takenIds.has(picked));
+  const choice = shown.find((row) => row.transaction_id === picked && !taken.has(picked));
 
   function step(by) {
     setMonth(monthStart(new Date(month.getFullYear(), month.getMonth() + by, 1)));
@@ -144,7 +138,7 @@ export function PlanPayCard({ plan, transactions, categories, wallets, startDay,
             row={{ date: new Date(), type: "EXPENSE", amount: plan.amount, category_l1: plan.category || plan.name, name: kindLabel(plan), wallet_id: plan.walletId || "" }}
             title={plan.name}
             logo={planLogo(plan)}
-            stamp={planWhen(plan)}
+            stamp={dueWhen(plan, due, new Date(), startDay)}
             iconId={`${titleId}-plan`}
             categories={categories}
             wallets={wallets}
@@ -162,7 +156,7 @@ export function PlanPayCard({ plan, transactions, categories, wallets, startDay,
         </div>
         <div className="pay-list tx-list">
           {shown.map((row) => {
-            const taken = takenIds.has(row.transaction_id);
+            const linked = taken.get(row.transaction_id);
             return (
               <TransactionRow
                 key={row.transaction_id}
@@ -170,8 +164,8 @@ export function PlanPayCard({ plan, transactions, categories, wallets, startDay,
                 iconId={`${titleId}-${row.transaction_id}`}
                 categories={categories}
                 wallets={wallets}
-                stamp={taken ? "Linked to another plan" : undefined}
-                disabled={taken || saving !== null}
+                stamp={linked ? `Linked to ${linked}` : undefined}
+                disabled={Boolean(linked) || saving !== null}
                 selected={row.transaction_id === picked}
                 onOpen={() => setPicked(row.transaction_id)}
               />

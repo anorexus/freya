@@ -8,8 +8,8 @@ import { asOf, axisLabels, balancesAt, columns, segment, seriesFor, tipDate } fr
 import "./TrendCardV5.css";
 
 const GRAIN = [
-  ["7D", "Daily", "7 days"],
-  ["1Y", "Monthly", "12 months"],
+  ["7D", "Daily", "7 days", "day"],
+  ["1Y", "Monthly", "12 months", "month"],
 ];
 
 /** Spending in each period, with the money left in every account but cards at the end of it. */
@@ -38,6 +38,22 @@ function changeOf(points, key) {
   return Math.abs(first) < 1 ? null : ((points.at(-1)[key] - first) / Math.abs(first)) * 100;
 }
 
+/** Periods to judge spending by: the running one is left out, and so are months before the first spending. */
+function finished(points, range, today) {
+  const running = asOf(points.at(-1), range, today).toDateString() === today.toDateString();
+  const done = running ? points.slice(0, -1) : points;
+  return range === "1Y" ? done.slice(Math.max(0, done.findIndex((point) => point.spending > 0))) : done;
+}
+
+function averageSpending(points) {
+  return points.reduce((sum, point) => sum + point.spending, 0) / Math.max(1, points.length);
+}
+
+const finishedDays = [10, 20, 90].map((spending, index) => ({ date: new Date(2026, 0, index + 1), spending }));
+if (averageSpending(finished(finishedDays, "7D", new Date(2026, 0, 3))) !== 15 || averageSpending(finished(finishedDays, "7D", new Date(2026, 0, 4))) !== 40) {
+  throw new Error("average spending leaves out only the running period");
+}
+
 /** `rise` is the pill tone when the value goes up. */
 const LINES = [
   { key: "liquidity", name: "Liquidity", color: "var(--fill-positive)", rise: "positive" },
@@ -62,7 +78,7 @@ function Stat({ title, amount, change, line, drawing }) {
   );
 }
 
-/** Available liquidity and spending on one plot. Each line keeps its own scale, so a month of spending stays readable next to the balance. */
+/** Available liquidity and spending on one plot and one rupiah scale from zero, so the same height is the same amount. */
 export function TrendCardV5({ transactions, wallets = [], today = new Date(), focus = today }) {
   const [range, setRange] = useState("1Y");
   const [hover, setHover] = useState(null);
@@ -87,18 +103,19 @@ export function TrendCardV5({ transactions, wallets = [], today = new Date(), fo
   }, []);
 
   const points = pairSeries(transactions, wallets, range, focus);
-  const [, grain, caption] = GRAIN.find(([id]) => id === range);
+  const [, grain, caption, unit] = GRAIN.find(([id]) => id === range);
+  const settled = finished(points, range, today);
   const labels = axisLabels(points);
   const width = Math.max(size.width, 240);
   const height = Math.max(size.height, 60);
   const slot = width / points.length;
+  const levels = points.flatMap((point) => [point.liquidity, point.spending]);
+  const low = Math.min(0, ...levels);
+  const span = Math.max(Math.max(...levels) - low, 1);
   const lines = LINES.map((line) => {
-    const levels = points.map((point) => point[line.key]);
-    const low = Math.min(...levels);
-    const span = Math.max(Math.max(...levels) - low, 1);
-    const coords = levels.map((value, index) => {
+    const coords = points.map((point, index) => {
       const { left, right } = segment(index, points.length, slot);
-      return { x: (left + right) / 2, y: height - 16 - ((value - low) / span) * (height - 32) };
+      return { x: (left + right) / 2, y: height - 16 - ((point[line.key] - low) / span) * (height - 32) };
     });
     return { ...line, coords, ...columns(coords, slot, height) };
   });
@@ -147,7 +164,7 @@ export function TrendCardV5({ transactions, wallets = [], today = new Date(), fo
         <div className="st4-panel">
           <div className="st5-stats">
             <Stat title="Available liquidity" amount={points.at(-1).liquidity} change={changeOf(points, "liquidity")} line={LINES[0]} drawing={drawing} />
-            <Stat title={`Spent in ${caption}`} amount={points.reduce((sum, point) => sum + point.spending, 0)} change={changeOf(points, "spending")} line={LINES[1]} drawing={drawing} />
+            <Stat title={`Avg. spent a ${unit}`} amount={averageSpending(settled)} change={changeOf(settled, "spending")} line={LINES[1]} drawing={drawing} />
           </div>
           <div className="st4-chart">
             <div className="st4-plot">
@@ -174,7 +191,7 @@ export function TrendCardV5({ transactions, wallets = [], today = new Date(), fo
                   if (!dragRef.current) {setHover(null);}
                 }}
               >
-                <svg className={drawing && size.width > 0 ? "st4-svg is-draw" : "st4-svg"} onAnimationEnd={() => setRedraw(false)} viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={`Available liquidity and spending, last ${caption}, each on its own scale`}>
+                <svg className={drawing && size.width > 0 ? "st4-svg is-draw" : "st4-svg"} onAnimationEnd={() => setRedraw(false)} viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={`Available liquidity and spending, last ${caption}, on one scale from zero`}>
                   <defs>
                     <linearGradient id={`${uid}-fade`} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="white" stopOpacity="0.72" />

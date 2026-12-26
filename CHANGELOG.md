@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-26 — Recurring payments by due date (0.1.55)
+
+- A monthly payment is tracked by its due date, so a payday month can hold two of the same plan, or none.
+- Free to spend, the planner, the calendar and overdue follow each due date.
+- The transaction picker names the plan and date a transaction is already linked to.
+- A plan due on the 31st falls on the last day of shorter months.
+- Upcoming payments keep every overdue plan and say when it was due.
+- The liquidity and spending chart uses one scale and shows average spending.
+
 ## 2026-12-26 — Update prompt (0.1.54)
 
 - When a new version is ready, the app offers Reload, or Update on the sign-in page.
