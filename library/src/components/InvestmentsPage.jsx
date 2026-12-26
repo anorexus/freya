@@ -88,10 +88,8 @@ function EmptyChart({ note }) {
   );
 }
 
-/** Value as the green line of the net worth card, money put in minus money taken out as the thin grey one. */
-function PriceChart({ points: series }) {
-  // Once more came out than went in, none of the capital is left in, so the line rests at zero.
-  const points = series.map((point) => ({ ...point, invested: Math.max(0, point.paid) }));
+/** Value as the green line of the net worth card, the cost of what was held that day as the thin grey one. */
+function PriceChart({ points }) {
   const uid = useId().replaceAll(":", "");
   const ref = useRef(null);
   const drag = useRef(false);
@@ -107,7 +105,7 @@ function PriceChart({ points: series }) {
   }, []);
   const width = Math.max(size.width, 240);
   const height = Math.max(size.height, 1);
-  const levels = points.flatMap((point) => [point.value, point.invested]);
+  const levels = points.flatMap((point) => [point.value, point.cost]);
   const low = Math.min(...levels);
   const high = Math.max(...levels);
   const pad = Math.max(high - low, 1) * 0.18;
@@ -118,9 +116,9 @@ function PriceChart({ points: series }) {
     return (left + right) / 2;
   };
   const value = columns(points.map((point) => ({ y: yOf(point.value) })), slot, height);
-  const paid = columns(points.map((point) => ({ y: yOf(point.invested) })), slot, height);
+  const paid = columns(points.map((point) => ({ y: yOf(point.cost) })), slot, height);
   const last = points.length - 1;
-  const paidEnd = yOf(points[last].invested);
+  const paidEnd = yOf(points[last].cost);
   const ticks = Math.min(last, width < 500 && last !== 7 ? 4 : 6);
   const active = hover === null ? null : points[Math.min(hover, last)];
   const before = hover ? points[hover - 1] : null;
@@ -180,7 +178,7 @@ function PriceChart({ points: series }) {
             <path d={value.area} fill={`url(#${uid}-dots)`} mask={`url(#${uid}-mask)`} />
             <path className="inv-paid" d={paid.stroke} />
             <path className="st4-stroke" d={value.stroke} stroke={`url(#${uid}-stroke)`} />
-            <text className="inv-paid-label" x={width - 4} y={points[last].value >= points[last].invested ? Math.min(paidEnd + 16, height - 4) : Math.max(paidEnd - 8, 12)} textAnchor="end">Invested</text>
+            <text className="inv-paid-label" x={width - 4} y={points[last].value >= points[last].cost ? Math.min(paidEnd + 16, height - 4) : Math.max(paidEnd - 8, 12)} textAnchor="end">Invested</text>
           </svg>
           {active ? (
             <span aria-live="polite">
@@ -193,7 +191,7 @@ function PriceChart({ points: series }) {
                 <span className="st4-pop">
                   <span className="st4-when">{dayLabel(active.date, { day: "numeric", month: "short", year: "numeric" })}</span>
                   <span className="st4-pop-row"><span className="st4-swatch" style={{ background: "var(--fill-positive)" }} /><span>Value</span><CopyAmount>{formatRupiah(active.value)}</CopyAmount></span>
-                  <span className="st4-pop-row"><span className="st4-swatch" style={{ background: "var(--neutral-60)" }} /><span>Invested</span><CopyAmount>{formatRupiah(active.invested)}</CopyAmount></span>
+                  <span className="st4-pop-row"><span className="st4-swatch" style={{ background: "var(--neutral-60)" }} /><span>Invested</span><CopyAmount>{formatRupiah(active.cost)}</CopyAmount></span>
                   {step === null ? null : <span className={step < 0 ? "st4-pop-change is-down" : "st4-pop-change"}><CopyAmount>{formatSignedRupiah(step)}</CopyAmount><span>that day</span></span>}
                 </span>
               </span>

@@ -98,8 +98,8 @@ export function tradeAmount(trade: InvestmentTrade): number {
   return Math.abs(trade.costChange - trade.gain);
 }
 
-/** `paid` is money put in minus money taken out. It goes below zero once more came out than went in. */
-export type InvestmentPoint = { date: string; value: number; paid: number };
+/** `cost` is what the units held that day were bought for. `paid` is money put in minus money taken out, below zero once more came out than went in. */
+export type InvestmentPoint = { date: string; value: number; cost: number; paid: number };
 
 const DAY = 86_400_000;
 const dayKey = (time: number) => new Date(time).toISOString().slice(0, 10);
@@ -111,7 +111,7 @@ const dayKey = (time: number) => new Date(time).toISOString().slice(0, 10);
  */
 export function investmentSeries({ trades, prices }: Investments, positions: Array<Investment>, today: string, days: number): Array<InvestmentPoint> {
   const end = Date.parse(today);
-  const points = Array.from({ length: days + 1 }, (_, index) => ({ date: dayKey(end - (days - index) * DAY), value: 0, paid: 0 }));
+  const points = Array.from({ length: days + 1 }, (_, index) => ({ date: dayKey(end - (days - index) * DAY), value: 0, cost: 0, paid: 0 }));
   for (const position of positions) {
     const mine = trades.filter((trade) => trade.id === position.id);
     const quotes = prices.get(position.asset) ?? [];
@@ -131,6 +131,7 @@ export function investmentSeries({ trades, prices }: Investments, positions: Arr
       const last = point === points.at(-1);
       // Sums of units leave a tiny rest after a full sale, which the sheet rounds away too.
       if (last ? !position.units : units < 5e-8) {continue;}
+      point.cost += last ? position.cost : cost;
       point.value += last ? position.value : quote ? units * quotes[quote - 1].price : cost;
     }
   }
@@ -189,4 +190,5 @@ const line = investmentSeries(check, [second], "2026-01-05", 4);
 if (line.map((point) => point.value).join() !== "0,40,60,30,50" || line.map((point) => point.paid).join() !== "0,40,40,12,12") {
   throw new Error("investments: a day is its units at the last price, at cost before any price, the sheet value today, and a sale takes out its money");
 }
+if (line.map((point) => point.cost).join() !== "0,40,40,20,20") {throw new Error("investments: a sale takes out only the cost of what was sold");}
 if (seriesChange(line.slice(1)).change !== 38) {throw new Error("investments: money added is not a gain, a sale's gain is");}

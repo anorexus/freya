@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CATEGORIES } from "../../../src/data/categories.ts";
 
 /** @type {{ id: string, name: string }[]} */
@@ -54,14 +54,14 @@ function shareOf(amount, whole) {
   return `${whole > 0 && amount > 0 ? ((amount / whole) * 100).toFixed(1) : "0.0"}%`;
 }
 
-function StackRow({ index, mark, name, note, share, amount, onClick }) {
+function AccountRow({ mark, name, note, share, amount, onClick }) {
   const body = (
     <>
       {mark}
       <span className="acct-copy">
         <span className="acct-name">{name}</span>
         <span className="acct-type">
-          <b>{note}</b>
+          {note}
           <span className="acct-dot" />
           <span>{share}</span>
         </span>
@@ -70,7 +70,7 @@ function StackRow({ index, mark, name, note, share, amount, onClick }) {
     </>
   );
   return (
-    <li style={{ "--row": index }}>
+    <li>
       {onClick ? <button type="button" className="acct-row" onClick={onClick}>{body}</button> : body}
     </li>
   );
@@ -79,35 +79,21 @@ function StackRow({ index, mark, name, note, share, amount, onClick }) {
 const SHOWN_ROWS = 4;
 
 /** `children` is a list of rows. Those past the fourth wait behind "See more". */
-function StackCard({ title, total, children }) {
+function AccountCard({ title, total, children }) {
   const [open, setOpen] = useState(false);
   const more = children.slice(SHOWN_ROWS);
-  const listRef = useRef(null);
-  const [listSeen, setListSeen] = useState(false);
-  // The list sits below the fold, so its rows wait to rise until it is scrolled to.
-  useEffect(() => {
-    const watch = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) {return;}
-      setListSeen(true);
-      watch.disconnect();
-    });
-    watch.observe(listRef.current);
-    return () => watch.disconnect();
-  }, []);
   return (
     <article className="acct-card">
       <header className="acct-total">
         <h2>{title}</h2>
         <p><CopyAmount odometer>{formatRupiah(total)}</CopyAmount></p>
       </header>
-      <div className="acct-stack" ref={listRef}>
-        <ul className={listSeen ? "acct-rows is-stack is-seen" : "acct-rows is-stack"}>{children.slice(0, SHOWN_ROWS)}</ul>
-        {more.length ? (
-          <Fold open={open}>
-            <ul className={open ? "acct-rows is-stack is-seen" : "acct-rows is-stack"}>{more}</ul>
-          </Fold>
-        ) : null}
-      </div>
+      <ul className="acct-rows">{children.slice(0, SHOWN_ROWS)}</ul>
+      {more.length ? (
+        <Fold open={open}>
+          <ul className="acct-rows">{more}</ul>
+        </Fold>
+      ) : null}
       {more.length ? <FoldButton open={open} onToggle={() => setOpen((on) => !on)}>{open ? "See less" : "See more"}</FoldButton> : null}
     </article>
   );
@@ -180,11 +166,10 @@ export function Accounts({
         </div>
       </header>
       <div className="dash-content">
-        <StackCard title="Total in accounts" total={availableLiquidity(rows)}>
-          {rows.map((account, index) => (
-            <StackRow
+        <AccountCard title="Total in accounts" total={availableLiquidity(rows)}>
+          {rows.map((account) => (
+            <AccountRow
               key={account.id}
-              index={index}
               mark={<AccountGlyph account={account} />}
               name={account.name}
               note={account.type}
@@ -193,13 +178,12 @@ export function Accounts({
               onClick={onOpenWallet ? () => onOpenWallet(account.id) : undefined}
             />
           ))}
-        </StackCard>
+        </AccountCard>
         {cards.length ? (
-          <StackCard title="Total card debt" total={debt}>
-            {cards.map((account, index) => (
-              <StackRow
+          <AccountCard title="Total card debt" total={debt}>
+            {cards.map((account) => (
+              <AccountRow
                 key={account.id}
-                index={index}
                 mark={<AccountGlyph account={account} />}
                 name={account.name}
                 note={account.type}
@@ -208,14 +192,13 @@ export function Accounts({
                 onClick={onOpenWallet ? () => onOpenWallet(account.id) : undefined}
               />
             ))}
-          </StackCard>
+          </AccountCard>
         ) : null}
         {investments.positions.length && onInvestments ? (
-          <StackCard title="Total in investments" total={invested}>
-            {investmentTypes.map((type, index) => (
-              <StackRow
+          <AccountCard title="Total in investments" total={invested}>
+            {investmentTypes.map((type) => (
+              <AccountRow
                 key={type.id}
-                index={index}
                 mark={<AssetMark row={{ asset: type.id, category: type.id }} />}
                 name={type.id}
                 note={`${type.holdings} ${type.holdings === 1 ? "holding" : "holdings"}`}
@@ -224,7 +207,7 @@ export function Accounts({
                 onClick={() => onInvestments(type.id)}
               />
             ))}
-          </StackCard>
+          </AccountCard>
         ) : null}
       </div>
       <AddTransactionCardV2

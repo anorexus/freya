@@ -14,7 +14,19 @@ Columns: `trade_id, date, type, position_id, units, money, cost_change, gain, no
 - `cost_change`: change in the cost of the units held. A sale takes out the average cost of the units sold.
 - `gain`: gain or loss made by this row. For a sale, `money + cost_change`. For a dividend, `money`.
 
-A coin swapped on an exchange is a `MOVE_OUT` of the old position and a `MOVE_IN` of the new one at its rupiah cost that day. The difference between the two goes in a `SWAP` row on `swaps-exchange`.
+A coin traded on an exchange is a `SELL` of what left and a `BUY` of what came in, both at the rupiah value of the USDT that day. USDT is an asset like any other: buying a coin with it is a `SELL` of `usdt-exchanges`. One row per position, type and day is enough; for USDT, the net of the day.
+
+`SWAP` and `swaps-exchange` are no longer used.
+
+## Trading balances
+
+`rdn-bca` (RDN cash at Stockbit's bank) and `cash-pluang` hold rupiah waiting to be invested, with 1 unit and 1 cost per rupiah. Their price is always 1.00.
+
+- `MOVE_IN`: a deposit from a bank account, or the proceeds of a sale or dividend.
+- `MOVE_OUT`: a withdrawal to a bank account, or the payment for a purchase. A fee is a `MOVE_OUT` with the fee as a negative `gain`.
+- The other side of a purchase or sale is its own row on the share, coin or fund.
+
+Cost less all gains so far is the money put in from outside less what was taken back out, as long as every trade paid from a trading balance has both rows on the same date. The app uses that for "Changes". Its Invested line shows the cost of what is held each day.
 
 ## Investment_Assets tab
 

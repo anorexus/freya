@@ -103,7 +103,8 @@ function isCard(wallet) {
   return !countsTowardLiquidity(wallet);
 }
 
-function wealthAt(transactions, wallets, cutoff) {
+/** Every account's balance at the end of `cutoff`, and the rows behind it. */
+export function balancesAt(transactions, wallets, cutoff) {
   const known = new Map(wallets.map((wallet) => [wallet.id, wallet]));
   const end = startOfDay(cutoff).getTime();
   const totals = new Map();
@@ -116,7 +117,12 @@ function wealthAt(transactions, wallets, cutoff) {
     if (!id) {continue;}
     totals.set(id, (totals.get(id) || 0) + rowSigned(row));
   }
-  return netWorthOf([...totals].map(([id, balance]) => ({ ...known.get(id), balance })), unpaidDebt(rows));
+  return { held: [...totals].map(([id, balance]) => ({ ...known.get(id), balance })), rows };
+}
+
+function wealthAt(transactions, wallets, cutoff) {
+  const { held, rows } = balancesAt(transactions, wallets, cutoff);
+  return netWorthOf(held, unpaidDebt(rows));
 }
 
 const wealthCheck = wealthAt(
@@ -130,7 +136,7 @@ const wealthCheck = wealthAt(
 );
 if (wealthCheck !== 100) {throw new Error("wealth is balances minus card debt, and the limit stays out");}
 
-function asOf(point, range, focus) {
+export function asOf(point, range, focus) {
   const startDay = monthStartDay();
   let end = point.date;
   if (range === "3M" || range === "6M" || range === "1Y" || range === "All" || MONTH_LABELS.has(point.weekday)) {
@@ -154,7 +160,7 @@ function allSeries(transactions, focus, metric) {
 const allCheck = allSeries([{ date: new Date(2025, 10, 10), type: "INCOME", amount: 1 }], new Date(2027, 0, 10), "cashflow");
 if (allCheck.length !== 15 || allCheck[0].label !== "Nov 25" || allCheck.at(-1).label !== "Jan 27") {throw new Error("all history runs monthly from the first record");}
 
-function seriesFor(transactions, range, focus, customStart, customEnd, metric) {
+export function seriesFor(transactions, range, focus, customStart, customEnd, metric) {
   if (range === "All") {return allSeries(transactions, focus, metric);}
   const months = range === "3M" ? 3 : range === "6M" ? 6 : range === "1Y" ? 12 : 0;
   if (months) {
@@ -219,13 +225,13 @@ function stepChange(current, previous) {
 const stepCheck = stepChange(110, 100);
 if (!stepCheck || stepCheck.delta !== 10 || stepCheck.percent !== 10) {throw new Error("node change is the step from the previous point");}
 
-function tipDate(point, range) {
+export function tipDate(point, range) {
   if (range === "1Y" || range === "All") {return point.date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });}
   const month = point.date.toLocaleDateString("en-GB", { month: "short" });
   return `${point.date.getDate()} ${month} ${point.date.getFullYear()}`;
 }
 
-function axisLabels(points, max = 7) {
+export function axisLabels(points, max = 7) {
   const marked = points.map((point, index) => ({ index, label: point.label })).filter((item) => item.label);
   if (marked.length <= max) {return marked;}
   const last = marked.length - 1;

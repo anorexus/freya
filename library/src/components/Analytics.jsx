@@ -14,9 +14,8 @@ import { Button, buttonIcons } from "./Button.jsx";
 import { MonthPicker } from "./MonthPicker.jsx";
 import { CashflowCardV2 } from "./CashflowCardV2.jsx";
 import { SpendingCard } from "./SpendingCard.jsx";
-import { CashflowCard } from "./CashflowCard.jsx";
-import { ExpenseCard } from "./ExpenseCard.jsx";
 import { TrendCardV4 } from "./TrendCardV4.jsx";
+import { TrendCardV5 } from "./TrendCardV5.jsx";
 import "./Dashboard.css";
 
 const NO_PEOPLE = [];
@@ -126,12 +125,8 @@ export function Analytics({
         </div>
       </header>
       <div className="dash-content">
-        {phone ? period : null}
-        {/* Phone only: these two leave the Dashboard below 1024px. */}
-        <section className="dash-grid dash-phone" aria-label="Cashflow and spending">
-          <CashflowCard transactions={transactions} today={today} startDay={startDay} />
-          <ExpenseCard transactions={transactions} categories={categories} today={today} startDay={startDay} />
-        </section>
+        {/* Phones have no month picker: the spending card that needs it is hidden there. */}
+        <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} plans={plans} investments={investments} detail={`From ${accounts.length} accounts`} />
         <SpendingCard
           tabs
           landscape={!phone}
@@ -144,10 +139,9 @@ export function Analytics({
           startDay={startDay}
         />
         <section className="dash-grid is-trends" aria-label="Trends">
-          <TrendCardV4 transactions={transactions} today={now} focus={today} />
+          <TrendCardV5 transactions={transactions} wallets={accounts} today={now} focus={today} />
           <CashflowCardV2 transactions={transactions} today={now} focus={today} />
         </section>
-        <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} plans={plans} investments={investments} detail={`From ${accounts.length} accounts`} />
       </div>
       <AddTransactionCardV2
         key={formKey}
