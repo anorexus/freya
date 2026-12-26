@@ -6,7 +6,7 @@ import { Pill } from "./Pill.jsx";
 import { StepTrack } from "./StepTrack.jsx";
 import { countsTowardLiquidity, formatRupiah, formatSignedRupiah } from "../money.js";
 import { monthStartDay, projectedExpenses, projectedExtras, projectedIncome, setProjectedExpenses, setProjectedExtras, setProjectedIncome } from "../../../src/data/localLedger.ts";
-import { activeMonth, periodForMonth } from "../period.js";
+import { periodForMonth } from "../period.js";
 import { useFirstDraw } from "../firstDraw.js";
 import { earliestTrendDate, expenseTrend, formatCompactRupiah, monthsBefore } from "../trend.js";
 import { wealthOutlook } from "../outlook.js";
@@ -20,7 +20,7 @@ const RANGES = [
   ["3M", "Last 3 months"],
   ["6M", "Last 6 months"],
   ["1Y", "Last 12 months"],
-  ["MAX", "All history"],
+  ["All", "All history"],
   ["Custom", "Custom"],
 ];
 const GRAIN = [
@@ -63,7 +63,7 @@ function roundPolyline(vertices, radius) {
   return parts.join(" ");
 }
 
-function segment(index, count, slot) {
+export function segment(index, count, slot) {
   const column = slot / 1.5;
   const inset = (slot - column) / 2;
   const left = index === 0 ? 0 : index * slot + inset;
@@ -71,7 +71,7 @@ function segment(index, count, slot) {
   return { left, right };
 }
 
-function columns(points, slot, plotH) {
+export function columns(points, slot, plotH) {
   const count = points.length;
   const vertices = points.flatMap((point, index) => {
     const { left, right } = segment(index, count, slot);
@@ -133,8 +133,7 @@ if (wealthCheck !== 100) {throw new Error("wealth is balances minus card debt, a
 function asOf(point, range, focus) {
   const startDay = monthStartDay();
   let end = point.date;
-  if (range === "MAX") {end = periodForMonth(Number(point.day), 11, startDay).end;}
-  else if (range === "3M" || range === "6M" || range === "1Y" || MONTH_LABELS.has(point.weekday)) {
+  if (range === "3M" || range === "6M" || range === "1Y" || range === "All" || MONTH_LABELS.has(point.weekday)) {
     end = periodForMonth(point.date.getFullYear(), point.date.getMonth(), startDay).end;
   }
   const cap = startOfDay(focus);
@@ -142,29 +141,21 @@ function asOf(point, range, focus) {
   return day < cap ? day : cap;
 }
 
-function yearSeries(transactions, focus, metric) {
-  const startDay = monthStartDay();
+/** Every month since the first record. Labels carry the year, since month names repeat. */
+function allSeries(transactions, focus, metric) {
   const earliest = earliestTrendDate(transactions, metric) ?? focus;
-  const firstYear = activeMonth(earliest, startDay).getFullYear();
-  const lastYear = activeMonth(focus, startDay).getFullYear();
-  const points = [];
-  for (let year = firstYear; year <= lastYear; year += 1) {
-    const anchor = year === lastYear ? focus : periodForMonth(year, 11, startDay).end;
-    const months = year === lastYear ? activeMonth(focus, startDay).getMonth() + 1 : 12;
-    const summary = expenseTrend(transactions, "month", anchor, 0, months, metric, startDay);
-    points.push({
-      date: new Date(year, 0, 1),
-      weekday: String(year),
-      day: year,
-      amount: summary.total,
-      label: String(year),
-    });
-  }
-  return points;
+  const count = Math.max(1, monthsBefore(earliest, focus) + 1);
+  return expenseTrend(transactions, "month", focus, 0, count, metric).points.map((point) => ({
+    ...point,
+    label: `${point.weekday} ${String(point.day).slice(-2)}`,
+  }));
 }
 
+const allCheck = allSeries([{ date: new Date(2025, 10, 10), type: "INCOME", amount: 1 }], new Date(2027, 0, 10), "cashflow");
+if (allCheck.length !== 15 || allCheck[0].label !== "Nov 25" || allCheck.at(-1).label !== "Jan 27") {throw new Error("all history runs monthly from the first record");}
+
 function seriesFor(transactions, range, focus, customStart, customEnd, metric) {
-  if (range === "MAX") {return yearSeries(transactions, focus, metric);}
+  if (range === "All") {return allSeries(transactions, focus, metric);}
   const months = range === "3M" ? 3 : range === "6M" ? 6 : range === "1Y" ? 12 : 0;
   if (months) {
     return expenseTrend(transactions, "month", focus, 0, months, metric).points.map((point) => ({
@@ -212,18 +203,17 @@ const stepCheck = stepChange(110, 100);
 if (!stepCheck || stepCheck.delta !== 10 || stepCheck.percent !== 10) {throw new Error("node change is the step from the previous point");}
 
 function tipDate(point, range) {
-  if (range === "MAX" && point.label) {return point.label;}
-  if (range === "1Y") {return point.date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });}
+  if (range === "1Y" || range === "All") {return point.date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });}
   const month = point.date.toLocaleDateString("en-GB", { month: "short" });
   return `${point.date.getDate()} ${month} ${point.date.getFullYear()}`;
 }
 
-function axisLabels(points) {
+function axisLabels(points, max = 7) {
   const marked = points.map((point, index) => ({ index, label: point.label })).filter((item) => item.label);
-  if (marked.length <= 7) {return marked;}
+  if (marked.length <= max) {return marked;}
   const last = marked.length - 1;
-  let step = Math.max(1, Math.round(last / 6));
-  while (Math.floor(last / step) + 1 > 7) {step += 1;}
+  let step = Math.max(1, Math.round(last / (max - 1)));
+  while (Math.floor(last / step) + 1 > max) {step += 1;}
   const start = last % step;
   const labels = [];
   for (let index = start; index <= last; index += step) {labels.push(marked[index]);}
@@ -272,7 +262,7 @@ function outlookLegend(outlook) {
 }
 
 /** The category list of SpendingCard, under the line instead of beside a pie. */
-function Legend({ items, label }) {
+export function Legend({ items, label }) {
   const [page, setPage] = useState(0);
   const pages = Array.from({ length: Math.ceil(items.length / LEGEND_PAGE) }, (_, index) => items.slice(index * LEGEND_PAGE, (index + 1) * LEGEND_PAGE));
   const safePage = Math.max(0, Math.min(page, pages.length - 1));
@@ -406,7 +396,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
     return { x: (left + right) / 2, y: yOf(point.value) };
   });
   const { area, stroke } = columns(coords, slot, plotH);
-  const labels = axisLabels(points);
+  const labels = axisLabels(points, window_ === "All" ? 5 : 7);
   // Where the solid line ends: the middle of the current month.
   const todayX = outlook ? coords[past.length - 1].x : width;
   const byLabel = outlook ? points.at(-1).date.toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "";
@@ -420,7 +410,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
   const prior = points[pickedIndex - 1];
   const footChange = !picked || !prior || prior.value === 0 ? null : (picked.value - prior.value) / Math.abs(prior.value);
   const footRose = (footChange ?? 0) > 0;
-  const grain = range === "1Y" || range === "MAX" ? "month" : "week";
+  const grain = range === "1Y" ? "month" : "week";
   const line = wealth ? "var(--fill-positive)" : "var(--fill-primary)";
 
   function pointAt(clientX) {
@@ -647,7 +637,7 @@ export function TrendCardV4({ transactions, wallets = [], today = new Date(), fo
           ) : wealth ? (
             <div className="st4-ranges" role="group" aria-label="Range" ref={rangesRef}>
               {rangePill ? <span className="st4-range-pill" style={{ width: rangePill.width, transform: `translateX(${rangePill.x}px)` }} /> : null}
-              {RANGES.filter(([id]) => id !== "Custom" && id !== "MAX").map(([id]) => (
+              {RANGES.filter(([id]) => id !== "Custom").map(([id]) => (
                 <button key={id} type="button" className={id === range ? "is-on" : undefined} aria-pressed={id === range} onClick={() => setRange(id)}>
                   {id}
                 </button>

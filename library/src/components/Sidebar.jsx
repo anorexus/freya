@@ -44,6 +44,9 @@ const NAV = [
 // The site map puts these under Profile: the dropdown lists them, the nav never does.
 export const IN_PROFILE_MENU = ["import", "settings", "system", "categories", "ux"];
 
+// Pages below another nav page keep that page marked.
+const PART_OF = { budgets: "planner", investments: "accounts" };
+
 const TABS = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon },
   { id: "transactions", label: "Transactions", icon: hamburgerIcon },
@@ -87,7 +90,7 @@ function scrollActivePage() {
 /** A deeper page left for one above it, which slides out to the right. */
 export function isStepBack(from, to) {
   if (to === "dashboard") {return from === "planner" || from === "budgets" || IN_PROFILE_MENU.includes(from);}
-  return from === "budgets" && to === "planner";
+  return (from === "budgets" && to === "planner") || (from === "investments" && to === "accounts");
 }
 
 export function slideTabs(from, to, apply) {
@@ -95,8 +98,8 @@ export function slideTabs(from, to, apply) {
     slidePage(false, apply);
     return;
   }
-  // Budget report sits below Monthly planner and comes in from the right.
-  if (from === "planner" && to === "budgets") {
+  // Budget report sits below Monthly planner, and Investments below Accounts. Both come in from the right.
+  if ((from === "planner" && to === "budgets") || (from === "accounts" && to === "investments")) {
     slidePage(true, apply);
     return;
   }
@@ -311,8 +314,8 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           <button
             key={item.id}
             type="button"
-            className={item.id === (page === "budgets" ? "planner" : page) ? "is-active" : undefined}
-            aria-current={item.id === (page === "budgets" ? "planner" : page) ? "page" : undefined}
+            className={item.id === (PART_OF[page] ?? page) ? "is-active" : undefined}
+            aria-current={item.id === (PART_OF[page] ?? page) ? "page" : undefined}
             aria-label={item.label}
             aria-keyshortcuts={SHORTCUTS_ENABLED ? item.key : undefined}
             onClick={() => onNavigate(item.id)}
@@ -470,8 +473,8 @@ export function Sidebar({ page = "dashboard", onNavigate = () => {}, mobileOpen 
           <button
             key={item.id}
             type="button"
-            className={item.id === (page === "planner" ? "dashboard" : page) ? "is-active" : undefined}
-            aria-current={item.id === (page === "planner" ? "dashboard" : page) ? "page" : undefined}
+            className={item.id === (page === "planner" ? "dashboard" : page === "investments" ? "accounts" : page) ? "is-active" : undefined}
+            aria-current={item.id === (page === "planner" ? "dashboard" : page === "investments" ? "accounts" : page) ? "page" : undefined}
             aria-label={item.label}
             onClick={() => onTab(item.id)}
           >

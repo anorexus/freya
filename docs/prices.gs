@@ -1,0 +1,95 @@
+/**
+ * FREYA PRICES: saves one price per day for each asset held, for the chart on the Investments page.
+ * Runs inside the Freya Ledger. Reads `Investment_Assets`, writes only the `Prices` tab.
+ * First time: run setUpPrices once. It fills the past year and then runs every night.
+ */
+
+/** CoinGecko ids. A new coin needs a line here; without one, only today's sheet price is saved. */
+const PRICE_COINS = { BTC: 'bitcoin', ETH: 'ethereum', HYPE: 'hyperliquid', SOL: 'solana', DOGE: 'dogecoin' };
+
+function setUpPrices() {
+  ScriptApp.getProjectTriggers().forEach(function (trigger) {
+    if (trigger.getHandlerFunction() === 'updatePrices') { ScriptApp.deleteTrigger(trigger); }
+  });
+  ScriptApp.newTrigger('updatePrices').timeBased().everyDays(1).atHour(23).create();
+  updatePrices();
+}
+
+/** Each run reads the whole past year again, so a missed night fills itself in. */
+function updatePrices() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Prices');
+  const saved = {};
+  sheet.getDataRange().getValues().slice(1).forEach(function (row) {
+    if (row[0] && row[1]) { saved[priceDay_(row[0]) + '|' + row[1]] = [priceDay_(row[0]), String(row[1]), row[2]]; }
+  });
+
+  const failed = [];
+  heldAssets_(ss).forEach(function (asset) {
+    try {
+      pastPrices_(asset).forEach(function (point) {
+        if (point[1] > 0) { saved[point[0] + '|' + asset.name] = [point[0], asset.name, point[1]]; }
+      });
+    } catch (error) {
+      failed.push(asset.name + ': ' + error.message);
+    }
+  });
+
+  // Sorted by date. Rows are only added or updated, never dropped, so nothing needs clearing first.
+  const rows = Object.keys(saved).sort().map(function (key) { return saved[key]; });
+  if (rows.length) {
+    const missing = rows.length + 1 - sheet.getMaxRows();
+    if (missing > 0) { sheet.insertRowsAfter(sheet.getMaxRows(), missing); }
+    sheet.getRange(2, 1, rows.length, 2).setNumberFormat('@');
+    sheet.getRange(2, 3, rows.length, 1).setNumberFormat('#,##0.00');
+    sheet.getRange(2, 1, rows.length, 3).setValues(rows);
+  }
+  console.log(rows.length + ' prices saved.');
+  // Thrown last, after saving the rest, so Google emails about the failed run.
+  if (failed.length) { throw new Error('No new prices for ' + failed.join('; ')); }
+}
+
+/** One entry per asset with units, even when two apps hold it. */
+function heldAssets_(ss) {
+  const values = ss.getSheetByName('Investment_Assets').getDataRange().getValues();
+  const at = function (name) { return values[0].indexOf(name); };
+  const byName = {};
+  values.slice(1).forEach(function (row) {
+    if (!(Number(row[at('units')]) > 0)) { return; }
+    const name = String(row[at('asset')]);
+    byName[name] = { name: name, category: row[at('category')], app: row[at('app')], price: Number(row[at('price')]) };
+  });
+  return Object.keys(byName).map(function (name) { return byName[name]; });
+}
+
+/** [day, rupiah per unit] pairs. The last price of a day wins. */
+function pastPrices_(asset) {
+  if (asset.category === 'Crypto' && PRICE_COINS[asset.name]) {
+    const data = priceJson_('https://api.coingecko.com/api/v3/coins/' + PRICE_COINS[asset.name] + '/market_chart?vs_currency=idr&days=365');
+    return data.prices.map(function (point) { return [priceDay_(new Date(point[0])), point[1]]; });
+  }
+  // Stockbit holds only Indonesian shares, which Yahoo prices in rupiah.
+  if (asset.category === 'Stocks' && asset.app === 'Stockbit') {
+    const result = priceJson_('https://query1.finance.yahoo.com/v8/finance/chart/' + asset.name + '.JK?range=1y&interval=1d').chart.result[0];
+    const closes = result.indicators.quote[0].close;
+    return result.timestamp.map(function (time, i) { return [priceDay_(new Date(time * 1000)), closes[i]]; });
+  }
+  // No history source: keep the price the ledger shows today. For a mutual fund, that is the NAV typed in the sheet.
+  return [[priceDay_(new Date()), asset.price]];
+}
+
+/** The free services sometimes refuse a call that comes too soon, so wait and try again. */
+function priceJson_(url) {
+  let status = 0;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (attempt) { Utilities.sleep(attempt * 20000); }
+    const response = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    status = response.getResponseCode();
+    if (status === 200) { return JSON.parse(response.getContentText()); }
+  }
+  throw new Error('HTTP ' + status);
+}
+
+function priceDay_(date) {
+  return date instanceof Date ? Utilities.formatDate(date, 'Asia/Jakarta', 'yyyy-MM-dd') : String(date).trim();
+}

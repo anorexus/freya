@@ -49,6 +49,10 @@ export type SheetGrid = {
   settingsGrid: Array<string>[];
   /** The whole `Transaction_Lines` tab, header row first. Read only. */
   lineGrid: Array<string>[];
+  /** The whole investment tabs, header row first. Read only. */
+  investmentGrid: Array<string>[];
+  tradeGrid: Array<string>[];
+  priceGrid: Array<string>[];
 };
 
 export function readSheetLink(): SheetLink | null {
@@ -266,7 +270,7 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string,
   if (peopleTab) {ranges.push(peopleTab);}
   if (tabs.includes("Plans")) {ranges.push("Plans");}
   if (tabs.includes("Recurring")) {ranges.push("Recurring");}
-  const extra = ["Payments", "Budgets", "BudgetMonths", "Settings", "Transaction_Lines"].filter((tab) => tabs.includes(tab));
+  const extra = ["Payments", "Budgets", "BudgetMonths", "Settings", "Transaction_Lines", "Investment_Assets", "Investment_Trades", "Prices"].filter((tab) => tabs.includes(tab));
   ranges.push(...extra);
   const batch = await googleJson<{ valueRanges?: Array<{ values?: string[][] }> }>(
     accessToken,
@@ -332,6 +336,9 @@ export async function readFreyaSheet(accessToken: string, spreadsheetId: string,
     budgetMonthRows: bodyRows(budgetMonths),
     settingsGrid: extraGrid("Settings"),
     lineGrid: extraGrid("Transaction_Lines"),
+    investmentGrid: extraGrid("Investment_Assets"),
+    tradeGrid: extraGrid("Investment_Trades"),
+    priceGrid: extraGrid("Prices"),
   };
 }
 

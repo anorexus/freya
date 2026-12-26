@@ -6,6 +6,9 @@ const NO_PEOPLE = [];
 
 /** @type {import("../../../src/data/plans.ts").PlanRecord[]} */
 const NO_PLANS = [];
+
+/** @type {import("../../../src/data/investments.ts").Investment[]} */
+const NO_POSITIONS = [];
 import { wallet as walletIcon, scopeSvg } from "../assets/iconography/index.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { accountMarkUrl } from "./accountMark.js";
@@ -98,6 +101,8 @@ export function Accounts({
   beneficiaries = NO_PEOPLE,
   onOpenWallet,
   plans = NO_PLANS,
+  investments = NO_POSITIONS,
+  onInvestments,
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -168,6 +173,24 @@ export function Accounts({
         </div>
         <TrendCardV4 transactions={transactions} wallets={accounts} kind="wealth" netWorth={total} plans={plans} detail={`From ${accounts.length} accounts`} />
         <WealthDistribution accounts={distribution} cards={distribution} transactions={transactions} categories={categories} through={asOf} onOpenWallet={onOpenWallet} />
+        {investments.length && onInvestments ? (
+          <article className="acct-card">
+            <header className="acct-head">
+              <h2>Investments</h2>
+            </header>
+            <ul className="acct-rows">
+              <li>
+                <button type="button" className="acct-row" onClick={onInvestments}>
+                  <span className="acct-copy">
+                    <span className="acct-name">Stocks, crypto, funds and gold</span>
+                    <span className="acct-type">{`${investments.filter((row) => row.units > 0).length} holdings`}</span>
+                  </span>
+                  <span className="acct-balance">{formatRupiah(investments.reduce((sum, row) => sum + row.value, 0))}</span>
+                </button>
+              </li>
+            </ul>
+          </article>
+        ) : null}
         <article className="acct-card">
           <header className="acct-head">
             <h2>Accounts</h2>

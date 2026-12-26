@@ -4,7 +4,7 @@
 // where a Back button shows. Bottom tabs have no parent.
 
 /** Pages with a Back button on phones, and where it goes: "view" or "view/sub". A Dashboard sub-page goes to the Dashboard. */
-const PARENT = { planner: "dashboard", budgets: "planner", settings: "dashboard/profile", import: "dashboard/profile", system: "dashboard/profile", categories: "dashboard/profile", ux: "dashboard/profile" };
+const PARENT = { planner: "dashboard", budgets: "planner", settings: "dashboard/profile", import: "dashboard/profile", system: "dashboard/profile", categories: "dashboard/profile", ux: "dashboard/profile", investments: "accounts" };
 
 let keptSub = "";
 let quiet = false;
