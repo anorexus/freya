@@ -20,8 +20,8 @@ A coin swapped on an exchange is a `MOVE_OUT` of the old position and a `MOVE_IN
 
 Columns: `position_id, category, asset, app, unit, units, cost, price, value, gain_held, gain_sold, dividends, last_price, price_updated, notes`. One row per position. Sold positions stay, with 0 units.
 
-- `category`: `Stocks`, `Crypto` or `Mutual funds`.
-- `unit`: `shares`, `coins`, `units` or `USD`, shown after the number in the app.
+- `category`: `Stocks`, `Crypto`, `Mutual funds` or `Gold`.
+- `unit`: `shares`, `coins`, `units`, `grams` or `USD`, shown after the number in the app.
 - `units`, `cost`, `value`, `gain_held`, `gain_sold` and `dividends` are formulas over `Investment_Trades`. Never type over them. Copy them down for a new row.
 - `price`: rupiah per unit, from `GOOGLEFINANCE` where it has the asset, else `last_price`.
 - `last_price`: the last known price in rupiah. The daily refresh writes it and `price_updated`.
