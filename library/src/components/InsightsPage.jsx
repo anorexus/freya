@@ -344,7 +344,7 @@ export function InsightsPage({ wallets, transactions, categories, plans, startDa
               <b>{formatRupiah(debt)}{debt > 0 && income > 0 ? <small>{`${formatShare(debt / income)} of a month's income`}</small> : null}</b>
             </li>
             <li>
-              <span>Net worth<small>Everything in your accounts, investments included, minus card debt.</small></span>
+              <span>Net worth<small>Everything in your accounts, investments included, minus card debt and unpaid loans.</small></span>
               <b>{formatRupiah(worth)}{since ? <small>{`${formatSignedRupiah(since.worth)} since ${since.name}`}</small> : null}</b>
             </li>
           </ul>

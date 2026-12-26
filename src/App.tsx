@@ -296,7 +296,7 @@ function Frame() {
         <Accounts
           onMenu={() => setMenuOpen(true)}
           plans={ledger.plans}
-          investments={ledger.investments.positions}
+          investments={ledger.investments}
           onInvestments={() => slideTabs("accounts", "investments", () => ledger.setView("investments"))}
           onOpenWallet={(id: string) => {
             slideTabs(ledger.view, "transactions", () => {

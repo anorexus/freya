@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 — Asset history and one net worth (0.1.50)
+
+- Tap an asset on Investments to see its history. The chart gains an "All" range and says "Invested".
+- The net worth card can add investments to the total and chart.
+- Net worth is the same everywhere: card debt and unpaid loans come off it.
+- The price script fetches coin prices from Yahoo and saves after each asset.
+
 ## 2026-12-26 — Investments page (0.1.49)
 
 - Add an Investments page under Accounts, with value, gain and a chart over time. It only reads the sheet and never counts toward liquidity.

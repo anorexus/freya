@@ -212,6 +212,23 @@ export function setIncludeSavings(on: boolean) {
   saveSetting("include_savings", on ? "1" : "0");
 }
 
+const WORTH_INVESTMENTS_KEY = "freya.worthInvestments.v1";
+
+/** Whether the net worth card adds investments. A view choice of this device, so it stays out of the ledger's settings. */
+export function worthWithInvestments(): boolean {
+  try {
+    return localStorage.getItem(WORTH_INVESTMENTS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setWorthWithInvestments(on: boolean) {
+  try {
+    localStorage.setItem(WORTH_INVESTMENTS_KEY, on ? "1" : "0");
+  } catch { /* the choice lasts until the page closes */ }
+}
+
 /** Monthly income typed for the projection; null means use the 12-month median. */
 export function projectedIncome(): number | null {
   try {

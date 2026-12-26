@@ -1,5 +1,5 @@
 import { netting } from "./expense.js";
-import { countsTowardRunway, creditCardDebt } from "./money.js";
+import { countsTowardRunway, creditCardDebt, netWorthOf, unpaidDebt } from "./money.js";
 import { PERIOD_START_DAY, activeMonth, periodForMonth, utcDay } from "./period.js";
 import { monthShare } from "./spendable.js";
 
@@ -66,13 +66,13 @@ export function runwaySummary({ transactions = [], wallets = [], today = new Dat
   const spending = average("expense");
   const income = average("income");
   const money = runwayMoney(wallets);
-  const worth = wallets.reduce((sum, wallet) => sum + (Number(wallet.balance) || 0), 0);
+  const now = utcDay(today);
+  const worth = netWorthOf(wallets, unpaidDebt(rows.filter((row) => utcDay(row.date) <= now)));
 
   // Balances on the day before the first month shown. Without a month before it, opening balances would read as a gain.
   let since = null;
   if (windows.length > MONTHS && rows.every((row) => typeof row.signed === "number")) {
     const moved = new Map();
-    const now = utcDay(today);
     for (const row of rows) {
       const day = utcDay(row.date);
       if (day >= months[0].start && day <= now) {moved.set(row.wallet_id, (moved.get(row.wallet_id) ?? 0) + row.signed);}
@@ -81,7 +81,7 @@ export function runwaySummary({ transactions = [], wallets = [], today = new Dat
     since = {
       name: months[0].before.name,
       money: money - runwayMoney(past),
-      worth: worth - past.reduce((sum, wallet) => sum + wallet.balance, 0),
+      worth: worth - netWorthOf(past, unpaidDebt(rows.filter((row) => utcDay(row.date) < months[0].start))),
     };
   }
 
