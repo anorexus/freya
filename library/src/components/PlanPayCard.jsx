@@ -46,6 +46,20 @@ function planMonth(plan, startDay) {
   return activeMonth(date, startDay);
 }
 
+/** Why a receipt can't be picked: another plan has it, or this plan does for another period. */
+function takenStamp(plan, transactionId) {
+  const own = plan.payments?.find((item) => item.status === "paid" && item.transactionId === transactionId);
+  if (!own) {return "Linked to another plan";}
+  if (!/^\d{4}-\d{2}$/.test(own.period)) {return "Already linked to this plan";}
+  const month = new Date(`${own.period}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  return `Already linked for ${month}`;
+}
+
+const linked = { payments: [{ status: "paid", transactionId: "a", period: "2026-12" }] };
+if (takenStamp(linked, "a") !== "Already linked for December 2026" || takenStamp(linked, "b") !== "Linked to another plan") {
+  throw new Error("a receipt this plan already used is not blamed on another plan");
+}
+
 /** What the linked transaction actually cost this period; nothing when none is linked or found. */
 export function paidFigures(plan, transactions, startDay) {
   const payment = paymentFor(plan, currentDue(plan, new Date()), startDay);
@@ -170,7 +184,7 @@ export function PlanPayCard({ plan, transactions, categories, wallets, startDay,
                 iconId={`${titleId}-${row.transaction_id}`}
                 categories={categories}
                 wallets={wallets}
-                stamp={taken ? "Linked to another plan" : undefined}
+                stamp={taken ? takenStamp(plan, row.transaction_id) : undefined}
                 disabled={taken || saving !== null}
                 selected={row.transaction_id === picked}
                 onOpen={() => setPicked(row.transaction_id)}

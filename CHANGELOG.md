@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 — Clearer label on linked payments
+
+- When picking the transaction that paid a plan, one the same plan already used now says for which month, instead of "Linked to another plan".
+
 ## 2026-12-26 — Update prompt (0.1.54)
 
 - When a new version is ready, the app offers Reload, or Update on the sign-in page.
