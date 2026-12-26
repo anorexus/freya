@@ -14,6 +14,7 @@ import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast } from "./TransactionDetails.jsx";
 import { Button, buttonIcons } from "./Button.jsx";
+import { Investments } from "./Investments.jsx";
 import { MonthPicker } from "./MonthPicker.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
 import { labeledPeriod, useHolidayYears, utcDay } from "../period.js";
@@ -98,6 +99,7 @@ export function Accounts({
   beneficiaries = NO_PEOPLE,
   onOpenWallet,
   plans = NO_PLANS,
+  investments,
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
@@ -200,6 +202,7 @@ export function Accounts({
             })}
           </ul>
         </article>
+        <Investments investments={investments} />
       </div>
       <AddTransactionCardV2
         key={formKey}

@@ -12,6 +12,7 @@ import { appendTransactions, clearSheetLink, createFreyaSheet, deletePlan as del
 import { newPlanId, newTransactionId } from '../domain/money';
 import { placeRows } from '../domain/placeRows';
 import { monthKey, newBudgetId } from '../data/budgets';
+import { SIMULATION_INVESTMENTS, investmentsFromSheet, type Investment } from '../data/investments';
 import { applySheetSettings, monthStartDay, onSettingChange, setCalendarMonth } from '../data/localLedger';
 import { budgetFrom, upsertPayment, type PaymentRecord, type PlanRecord } from '../data/plans';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
@@ -27,6 +28,8 @@ export type Gate = "login" | "simulation" | "opening" | "create" | "choose" | "a
 type LedgerState = LedgerSnapshot & {
   /** Salary breakdowns by transaction id. */
   payslips: Map<string, Array<PayslipLine>>;
+  /** Holdings from `Investment_Assets`. Never part of liquidity. */
+  investments: Array<Investment>;
   storedCount: number;
   query: string;
   view: AppView;
@@ -83,6 +86,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<GoogleSession | null>(() => readSession());
   const [snapshot, setSnapshot] = useState<LedgerSnapshot>(() => loadSnapshot());
   const [payslipLines, setPayslipLines] = useState<Array<Array<string>>>([]);
+  const [investments, setInvestments] = useState<Array<Investment>>([]);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<AppView>(() => (isLibraryPath() ? "system" : "dashboard"));
   const [logOpen, setLogOpen] = useState(false);
@@ -110,6 +114,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     void writeSettings(accessToken, link.id).catch((error: unknown) => console.warn("Settings not saved to the ledger.", error));
     setSnapshot(snapshotFromGrid(grid.headers, grid.dataRows, grid.tabs, false, grid.categoryHeaders, grid.categoryRows, grid.walletHeaders, grid.walletRows, grid.beneficiaryHeaders, grid.beneficiaryRows, grid.dataRowNumbers, grid.planHeaders, grid.planRows, grid.recurringHeaders, grid.recurringRows, grid.paymentHeaders, grid.paymentRows, grid.budgetHeaders, grid.budgetRows, grid.budgetMonthHeaders, grid.budgetMonthRows));
     setPayslipLines(grid.lineGrid);
+    setInvestments(investmentsFromSheet(grid.investmentGrid));
     void stampFreyaLedger(accessToken, link.id).catch(() => undefined);
   }
 
@@ -236,6 +241,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       ...snapshot,
       // Only beside a real sheet, so sample salaries never borrow its lines.
       payslips: sheet ? matchPayslips(snapshot.rows, payslipLines) : new Map(),
+      investments: gate === "simulation" ? SIMULATION_INVESTMENTS : sheet ? investments : [],
       storedCount: sheet ? snapshot.rows.length + snapshot.issues.length : readStored().rows.length,
       query,
       view,
@@ -688,7 +694,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         })();
       },
     };
-  }, [snapshot, query, view, logOpen, busy, authError, session, sheet, gate, choices]);
+  }, [snapshot, investments, query, view, logOpen, busy, authError, session, sheet, gate, choices]);
 
   return <LedgerContext.Provider value={api}>{children}</LedgerContext.Provider>;
 }

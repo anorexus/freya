@@ -304,6 +304,7 @@ function Frame() {
           }}
           transactions={libraryRows(ledger)}
           wallets={ledger.wallets}
+          investments={ledger.investments}
           syncedLabel={`Synced ${formatSynced(ledger.syncedAt)}`}
           onSync={ledger.sync}
           syncDisabled={ledger.busy}
