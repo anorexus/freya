@@ -47,10 +47,41 @@
   letter-spacing: var(--type-body-s-medium-tracking);
 }
 
-.auth-version {
+.auth-release {
+  display: flex;
   position: absolute;
   top: 12px;
   right: 12px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.auth-update {
+  display: flex;
+  animation: auth-update-in var(--liq-duration) var(--liq-ease);
+}
+
+.auth-update .fy-btn {
+  height: 32px;
+  padding: 0 12px;
+}
+
+@keyframes auth-update-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--transition-blur-side));
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-update {
+    animation: none;
+  }
+}
+
+.auth-version {
   margin: 0;
   padding: 4px 12px;
   border-radius: 32px;

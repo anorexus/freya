@@ -1,0 +1,61 @@
+/* Above the pages and the tab bar, below the add card (240) so it never covers a form. */
+.update-toast {
+  box-sizing: border-box;
+  display: flex;
+  position: fixed;
+  z-index: 200;
+  bottom: 24px;
+  left: 50%;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 16px);
+  padding: 8px 8px 8px 24px;
+  border: 1px solid var(--outline-low);
+  border-radius: 32px;
+  background: var(--background-primary);
+  box-shadow: var(--liq-shadow-medium);
+  color: var(--typography-title);
+  transform: translateX(-50%);
+  animation: update-toast-in var(--liq-duration) var(--liq-ease);
+}
+
+.update-toast p {
+  margin: 0;
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  font-weight: var(--type-body-s-medium-weight);
+  line-height: var(--type-body-s-medium-line);
+  white-space: nowrap;
+}
+
+/* The login page offers the update under its version tag. */
+body:has(.auth-update) .update-toast {
+  display: none;
+}
+
+.docs-stack .update-toast {
+  position: static;
+  transform: none;
+  animation: none;
+}
+
+@media (width < 1024px) {
+  /* 34px bar inset + 56px tab bar + 16px gap */
+  .update-toast {
+    bottom: calc(34px + 56px + 16px);
+  }
+}
+
+@keyframes update-toast-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--transition-blur-side));
+    transform: translate(-50%, 16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-toast {
+    animation: none;
+  }
+}

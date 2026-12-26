@@ -1,4 +1,4 @@
-import { Button } from "./Button.jsx";
+import { Button, buttonIcons } from "./Button.jsx";
 import hero from "../assets/login/hero.webp";
 import ledgerHero from "../assets/login/ledger-hero.png";
 import logomark from "../assets/login/logomark.svg";
@@ -25,6 +25,7 @@ import "./AuthCard.css";
  *   choices?: { id: string, title: string, detail: string }[],
  *   onChoose?: (id: string) => void,
  *   version?: string,
+ *   onUpdate?: () => void,
  * }} props
  */
 export function AuthCard({
@@ -44,6 +45,7 @@ export function AuthCard({
   choices,
   onChoose,
   version,
+  onUpdate,
 }) {
   if (layout === "split") {
     return (
@@ -56,7 +58,14 @@ export function AuthCard({
         <div className="auth-split-pane">
           <section className="auth-split-card">
             {version ? (
-              <p className="auth-version">v{version.replace(/^v/i, "")}</p>
+              <div className="auth-release">
+                <p className="auth-version">v{version.replace(/^v/i, "")}</p>
+                {onUpdate ? (
+                  <span className="auth-update" role="status">
+                    <Button variant="primary" icon={buttonIcons.sync} onClick={onUpdate}>Update</Button>
+                  </span>
+                ) : null}
+              </div>
             ) : null}
             <div className="auth-mark">
               {mark === "ledger" ? (
