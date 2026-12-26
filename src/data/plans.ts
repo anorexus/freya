@@ -363,6 +363,25 @@ function monthLabel(date: Date, startDay: number): string {
   return iso(activeMonth(date, startDay)).slice(0, 7);
 }
 
+/** The due date of a monthly plan in one calendar month; day 31 falls on the last day of a shorter one. Null for any other plan or an unusable day. */
+export function monthlyDue(plan: Pick<PlanRecord, "kind" | "frequency" | "every">, year: number, monthIndex: number): Date | null {
+  const day = Number(plan.every);
+  if (plan.kind !== "recurring" || plan.frequency !== "monthly" || !Number.isInteger(day) || day < 1 || day > 31) {return null;}
+  return new Date(year, monthIndex, Math.min(day, new Date(year, monthIndex + 1, 0).getDate()));
+}
+
+/** Due dates of a monthly plan in the payday month `today` is in. A salary that moves can leave none or two. Null when the plan has no monthly day. */
+export function monthlyDues(plan: Pick<PlanRecord, "kind" | "frequency" | "every">, today: Date, startDay = 25): Array<Date> | null {
+  const { start, end } = labeledPeriod(today, 0, startDay);
+  const dues: Array<Date> = [];
+  for (const month = new Date(start.getFullYear(), start.getMonth(), 1); month <= end; month.setMonth(month.getMonth() + 1)) {
+    const due = monthlyDue(plan, month.getFullYear(), month.getMonth());
+    if (!due) {return null;}
+    if (utcDay(due) >= utcDay(start) && utcDay(due) <= utcDay(end)) {dues.push(due);}
+  }
+  return dues;
+}
+
 /** `date` is the occurrence's due date (or today). Months and years are payday months, like the old paid_month. */
 export function periodFor(plan: Pick<PlanRecord, "kind" | "frequency" | "date">, date: Date, startDay = 25): string {
   if (plan.kind === "once") {return plan.date;}
@@ -371,17 +390,50 @@ export function periodFor(plan: Pick<PlanRecord, "kind" | "frequency" | "date">,
   return plan.frequency === "annually" ? label.slice(0, 4) : label;
 }
 
-/** The date whose period "now" means: the next weekday for weekly plans, otherwise today. */
-export function currentDue(plan: Pick<PlanRecord, "frequency" | "every">, today: Date): Date {
+/**
+ * The date whose payment "now" means: the next weekday for weekly plans; for monthly ones the first unpaid due date
+ * of this payday month, its last one when all are paid, or the next one when it has none. Otherwise today.
+ */
+export function currentDue(plan: PlanRecord, today: Date, startDay = 25): Date {
+  const dues = monthlyDues(plan, today, startDay);
+  if (dues) {
+    const next = new Date(labeledPeriod(today, 0, startDay).end);
+    next.setDate(next.getDate() + 1);
+    return dues.find((due) => !isPlanSettled(plan, due, startDay)) ?? dues.at(-1) ?? firstMonthlyDue(plan, next) ?? today;
+  }
   const day = WEEKDAYS.indexOf(String(plan.every).toLowerCase());
   if (plan.frequency !== "weekly" || day < 0) {return today;}
   return new Date(today.getFullYear(), today.getMonth(), today.getDate() + ((day - today.getDay() + 7) % 7));
 }
 
-/** A one-time plan has one payment whatever its date is now. */
+/** First monthly due date on or after `from`. */
+function firstMonthlyDue(plan: PlanRecord, from: Date): Date | null {
+  const due = monthlyDue(plan, from.getFullYear(), from.getMonth());
+  return due && utcDay(due) < utcDay(from) ? monthlyDue(plan, from.getFullYear(), from.getMonth() + 1) : due;
+}
+
+/** The due dates the planner lists for a plan now: each one of a monthly plan, one for any other. */
+export function listedDues(plan: PlanRecord, today: Date, startDay = 25): Array<Date> {
+  const dues = monthlyDues(plan, today, startDay);
+  return dues?.length ? dues : [currentDue(plan, today, startDay)];
+}
+
+/** `planWhen`, or the due date itself when this payday month holds none or two of a monthly plan. */
+export function dueWhen(plan: PlanRecord, due: Date, today: Date, startDay = 25): string {
+  const dues = monthlyDues(plan, today, startDay);
+  return !dues || dues.length === 1 ? planWhen(plan) : shortDay(due);
+}
+
+function shortDay(date: Date): string {
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+/** A one-time plan has one payment whatever its date is now. A monthly one has one per calendar month of its due date, so `date` is that due date. */
 export function paymentFor(plan: PlanRecord, date: Date, startDay = 25): PaymentRecord | undefined {
   const period = periodFor(plan, date, startDay);
-  return plan.payments?.find((item) => plan.kind === "once" || item.period === period);
+  const month = monthlyDue(plan, date.getFullYear(), date.getMonth()) ? iso(date).slice(0, 7) : "";
+  // A payment without a due date still counts for its payday month.
+  return plan.payments?.find((item) => plan.kind === "once" || (month && item.dueDate ? item.dueDate.slice(0, 7) === month : item.period === period));
 }
 
 export function isPlanPaid(plan: PlanRecord, date: Date, startDay = 25): boolean {
@@ -428,39 +480,65 @@ export function dueBeforePayday(plan: PlanRecord, today: Date, startDay = 25): n
     }
     return total;
   }
-  // Monthly plans have one payment per payday month, whichever day it falls on.
-  return owed(today);
+  // Without a usable day, a monthly plan has one payment per payday month.
+  return monthlyDues(plan, today, startDay)?.reduce((sum, due) => sum + owed(due), 0) ?? owed(today);
 }
 
 /** Due date inside a payday month, which can start in the previous calendar month. Blank when unknown. */
 function dueDateIn(plan: PlanRecord, label: string, startDay: number): string {
   const [year, month] = label.split("-").map(Number);
   if (plan.frequency === "annually") {return /^\d{2}-\d{2}$/.test(plan.every) ? `${year}-${plan.every}` : "";}
-  const day = Number(plan.every);
-  if (plan.frequency !== "monthly" || !day) {return "";}
-  const found = [new Date(year, month - 1, day), new Date(year, month - 2, day)].find((date) => monthLabel(date, startDay) === label);
+  const found = [monthlyDue(plan, year, month - 1), monthlyDue(plan, year, month - 2)].find((date) => date && monthLabel(date, startDay) === label);
   return found ? iso(found) : "";
 }
 
-export function paymentDraft(plan: PlanRecord, status: PaymentRecord["status"], today: Date, startDay = 25, transactionId = ""): PaymentRecord {
-  const due = currentDue(plan, today);
+/**
+ * The due date a one-time, monthly or yearly plan has missed, or null when nothing is late.
+ * shortcut: a recurring bill is late only until the next payday, and missed weekly and daily payments never are, because the planner can only mark the current one paid; revisit if it can mark older ones.
+ */
+export function overdueSince(plan: PlanRecord, today: Date, startDay = 25): Date | null {
+  const dues = monthlyDues(plan, today, startDay);
+  if (dues) {return dues.find((date) => utcDay(date) < utcDay(today) && !isPlanSettled(plan, date, startDay)) ?? null;}
+  if (isPlanSettled(plan, today, startDay)) {return null;}
+  let due: Date | null = null;
+  if (plan.kind === "recurring" && plan.frequency === "annually") {
+    due = annualDue(plan, labeledPeriod(today, 0, startDay).start);
+  } else if (plan.kind === "once" && /^\d{4}-\d{2}-\d{2}$/.test(plan.date)) {
+    due = dateFromIso(plan.date);
+  }
+  return due && utcDay(due) < utcDay(today) ? due : null;
+}
+
+/** `due` is the payment's own due date, from `currentDue` or `listedDues`. */
+export function paymentDraft(plan: PlanRecord, status: PaymentRecord["status"], due: Date, startDay = 25, transactionId = ""): PaymentRecord {
   let dueDate = plan.date;
   if (plan.kind !== "once") {
-    dueDate = plan.frequency === "weekly" || plan.frequency === "daily" ? iso(due) : dueDateIn(plan, monthLabel(today, startDay), startDay);
+    const monthly = monthlyDue(plan, due.getFullYear(), due.getMonth());
+    if (monthly) {due = monthly;}
+    dueDate = monthly || plan.frequency === "weekly" || plan.frequency === "daily" ? iso(due) : dueDateIn(plan, monthLabel(due, startDay), startDay);
   }
   return { planId: plan.planId || plan.id, period: periodFor(plan, due, startDay), dueDate, expectedAmount: plan.amount, status, transactionId };
 }
 
-/** One row per plan_id + period (per plan_id for one-time). The expected amount of an existing row stays. */
+/** Whether two payments of one plan are the same one. Monthly ones go by due date, because a payday month can hold two. */
+export function samePayment(a: PaymentRecord, b: PaymentRecord): boolean {
+  const monthly = [a, b].every((item) => /^\d{4}-\d{2}$/.test(item.period) && item.dueDate);
+  return monthly ? a.dueDate.slice(0, 7) === b.dueDate.slice(0, 7) : a.period === b.period;
+}
+
+/** One row per payment (per plan_id for one-time). The expected amount of an existing row stays. */
 export function upsertPayment(list: Array<PaymentRecord>, next: PaymentRecord, once: boolean): Array<PaymentRecord> {
-  const index = list.findIndex((item) => item.planId === next.planId && (once || item.period === next.period));
+  const index = list.findIndex((item) => item.planId === next.planId && (once || samePayment(item, next)));
   if (index < 0) {return [...list, next];}
   return list.map((item, at) => at === index ? { ...next, expectedAmount: item.expectedAmount } : item);
 }
 
-/** Receipts that already paid a plan; one receipt pays one plan. */
-export function linkedReceipts(plans: Array<PlanRecord>): Set<string> {
-  return new Set(plans.flatMap((plan) => (plan.payments ?? []).filter((item) => item.status === "paid" && item.transactionId).map((item) => item.transactionId)));
+/** Receipts that already paid a plan, with the payment each one is for, such as "Figma, 24 Dec". One receipt pays one plan. */
+export function linkedReceipts(plans: Array<PlanRecord>): Map<string, string> {
+  return new Map(plans.flatMap((plan) => (plan.payments ?? []).filter((item) => item.status === "paid" && item.transactionId).map((item) => [
+    item.transactionId,
+    /^\d{4}-\d{2}-\d{2}$/.test(item.dueDate) ? `${plan.name}, ${shortDay(dateFromIso(item.dueDate))}` : plan.name,
+  ] as const)));
 }
 
 /** First payday month where bills and one-time plans stand apart from budgets. Earlier months keep the figures they were read with. */
@@ -468,7 +546,7 @@ const STANDALONE_FROM = "2027-01";
 
 /** Receipts that paid a bill or one-time plan. In `month` they count against the plan, not a budget or allowance. */
 export function planReceipts(plans: Array<PlanRecord>, month: string): Set<string> {
-  return month < STANDALONE_FROM ? new Set() : linkedReceipts(plans);
+  return month < STANDALONE_FROM ? new Set() : new Set(linkedReceipts(plans).keys());
 }
 
 if (planReceipts([{ ...gift, payments: [{ planId: "", period: "2027-01", dueDate: "", expectedAmount: 1, status: "paid", transactionId: "fy-bill" }] }], "2027-01").size !== 1 || planReceipts([gift], "2026-12").size) {
@@ -596,5 +674,36 @@ export function planMigration(grids: Partial<Record<PlanTab, Array<string>[]>>, 
   if (dueBeforePayday(laptop, new Date(2026, 11, 20)) !== 0 || dueBeforePayday(overdue, new Date(2026, 11, 20)) !== 100 || dueBeforePayday(paid(overdue, "2026-12-01"), new Date(2026, 11, 20)) !== 0 || dueBeforePayday(plan("once", "", ""), new Date(2026, 11, 20)) !== 100) {
     throw new Error("a one-time plan is held once it is due before payday, and stays held while overdue");
   }
+  const since = (item: PlanRecord, date: Date) => {
+    const due = overdueSince(item, date);
+    return due ? iso(due) : "";
+  };
+  const monthly = plan("recurring", "monthly", "28");
+  if (since(monthly, new Date(2026, 11, 8)) !== "2026-11-28" || since(monthly, new Date(2026, 10, 28)) || since(paid(monthly, "2026-12"), new Date(2026, 11, 8)) || since(monthly, new Date(2026, 11, 23))) {
+    throw new Error("a missed monthly bill is overdue until it is paid or the next payday comes");
+  }
+  if (since(yearly, new Date(2026, 11, 8)) !== "2026-11-26" || since(newYear, new Date(2026, 11, 23)) || since(newYear, new Date(2027, 0, 8)) !== "2027-01-05") {
+    throw new Error("a missed yearly bill is overdue in the payday month it falls in");
+  }
+  if (since(overdue, new Date(2026, 11, 20)) !== "2026-12-01" || since(paid(overdue, "2026-12-01"), new Date(2026, 11, 20)) || since(laptop, new Date(2026, 11, 20)) || since(weekly, new Date(2026, 11, 8))) {
+    throw new Error("a missed one-time plan stays overdue until it is paid");
+  }
+  // January 2027 runs 22 Dec to 24 Jan, so it holds two 24ths and December holds none.
+  const figma = plan("recurring", "monthly", "24");
+  const inJanuary = new Date(2026, 11, 26);
+  const inDecember = new Date(2026, 11, 8);
+  const firstPaid = { ...figma, payments: [paymentDraft(figma, "paid", new Date(2026, 11, 24), 25, "fy-figma")] };
+  const secondDraft = paymentDraft(firstPaid, "paid", currentDue(firstPaid, inJanuary));
+  const bothPaid = { ...figma, payments: upsertPayment(firstPaid.payments, secondDraft, false) };
+  if (dueBeforePayday(figma, inJanuary) !== 200 || dueBeforePayday(firstPaid, inJanuary) !== 100 || dueBeforePayday(bothPaid, inJanuary) !== 0 || dueBeforePayday(figma, inDecember) !== 0) {
+    throw new Error("a monthly bill is held once for each due date in the payday month");
+  }
+  if (secondDraft.dueDate !== "2027-01-24" || secondDraft.period !== "2027-01" || firstPaid.payments[0].period !== "2027-01" || bothPaid.payments.length !== 2 || iso(currentDue(figma, inDecember)) !== "2026-12-24") {
+    throw new Error("two due dates in one payday month keep two payments");
+  }
+  if (since(figma, inJanuary) !== "2026-12-24" || since(firstPaid, inJanuary) || linkedReceipts([firstPaid]).get("fy-figma") !== "Bill, 24 Dec") {
+    throw new Error("each due date is late, paid and linked on its own");
+  }
+  if (iso(monthlyDue(plan("recurring", "monthly", "31"), 2027, 1) ?? inJanuary) !== "2027-02-28") {throw new Error("day 31 falls on the last day of a shorter month");}
   setSalaryDates([]);
 }
