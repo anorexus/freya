@@ -10,7 +10,7 @@ import type { WalletOption } from './wallets';
 import { CATEGORY_HEADERS, SHEET_TABS, TRANSACTION_HEADERS, validateSheet } from '../domain/contract';
 import type { SchemaCheck } from '../domain/contract';
 import { buildSeed } from "../domain/seed";
-import { DEFAULT_PAYDAYS, setHolidayMoving, setPaydayOverrides } from "../../library/src/period.js";
+import { setPaydayMoving, setSalaryDates } from "../../library/src/period.js";
 import { newTransactionId, storedAmount, todayISO } from "../domain/money";
 import { placeRows } from "../domain/placeRows";
 import { parseAmount, parseLedger, withRowNumbers } from "../domain/parse";
@@ -58,22 +58,19 @@ const SETTINGS = {
   projected_extras: EXTRAS_KEY,
   projected_expenses: EXPENSES_KEY,
   month_start_day: MONTH_START_KEY,
-  payday_overrides: "freya.paydayOverrides.v1",
-  holiday_moving: "freya.holidayMoving.v1",
   month_mode: "freya.monthMode.v1",
 } as const;
 
-function loadPaydayOverrides() {
-  try {
-    // A custom date starts on that date; only the payday cycle moves it.
-    const fixed = customDate();
-    setPaydayOverrides(fixed ? "{}" : localStorage.getItem(SETTINGS.payday_overrides) ?? "");
-    setHolidayMoving(!fixed && holidayMoves());
-  } catch {
-    // No storage, so no overrides.
-  }
+/** A custom date starts on that date; only the payday cycle moves it. */
+function loadMonthMode() {
+  setPaydayMoving(!customDate());
 }
-loadPaydayOverrides();
+loadMonthMode();
+
+/** Salaries start the month. The monthly allowance comes with one, so it never counts by itself. */
+export function loadSalaryDates(rows: Array<ParsedRow>) {
+  setSalaryDates(rows.filter((row) => row.type === "INCOME" && row.categoryL1 === "Salary" && row.categoryL2 !== "Allowance" && row.amount > 0).map((row) => row.date).sort());
+}
 
 /** Whether a start day after the 1st is a fixed date rather than a payday. */
 export function customDate(): boolean {
@@ -86,44 +83,7 @@ export function customDate(): boolean {
 
 export function setCustomDate(on: boolean) {
   saveSetting("month_mode", on ? "custom" : "payday");
-  loadPaydayOverrides();
-}
-
-/** `month` is `YYYY-MM`; a null day goes back to the automatic payday. */
-export function setPaydayOverride(month: string, day: number | null) {
-  let saved: Record<string, number> = {};
-  try {
-    saved = JSON.parse(localStorage.getItem(SETTINGS.payday_overrides) || DEFAULT_PAYDAYS) as Record<string, number>;
-  } catch {
-    // Unreadable text is replaced.
-  }
-  if (day === null) {delete saved[month];}
-  else {saved[month] = day;}
-  saveSetting("payday_overrides", JSON.stringify(saved));
-  loadPaydayOverrides();
-}
-
-/** Whether payday moves earlier off weekends and national holidays. */
-export function holidayMoves(): boolean {
-  try {
-    return localStorage.getItem(SETTINGS.holiday_moving) !== "0";
-  } catch {
-    return true;
-  }
-}
-
-export function setHolidayMoves(on: boolean) {
-  saveSetting("holiday_moving", on ? "1" : "0");
-  loadPaydayOverrides();
-}
-
-/** Months with a payday set by hand, oldest first. */
-export function paydayOverrides(): Array<[string, number]> {
-  try {
-    return Object.entries(JSON.parse(localStorage.getItem(SETTINGS.payday_overrides) || DEFAULT_PAYDAYS) as Record<string, number>).sort();
-  } catch {
-    return [];
-  }
+  loadMonthMode();
 }
 
 export type SettingKey = keyof typeof SETTINGS;
@@ -137,7 +97,8 @@ export function onSettingChange(listener: (() => void) | null) {
 
 function unsynced(): Array<SettingKey> {
   try {
-    return JSON.parse(localStorage.getItem(UNSYNCED_KEY) || "[]") as Array<SettingKey>;
+    // A setting removed since it was changed here has nothing left to write.
+    return (JSON.parse(localStorage.getItem(UNSYNCED_KEY) || "[]") as Array<SettingKey>).filter((key) => settingKeys.includes(key));
   } catch {
     return [];
   }
@@ -189,7 +150,7 @@ export function applySheetSettings(grid: Array<Array<string>>) {
   const { take, give } = mergeSettings(sheet, settingKeys.filter((key) => localStorage.getItem(SETTINGS[key]) !== null), unsynced());
   for (const key of take) {localStorage.setItem(SETTINGS[key], sheet.get(key) ?? "");}
   localStorage.setItem(UNSYNCED_KEY, JSON.stringify(give));
-  loadPaydayOverrides();
+  loadMonthMode();
 }
 
 {
@@ -428,6 +389,8 @@ export function snapshotFromGrid(
 ): LedgerSnapshot {
   const stored = dataRows.map((cells) => rowFromCells(headers, cells));
   const parsed = parseLedger(withRowNumbers(stored, rowNumbers));
+  // Before the budgets, which read the current month.
+  loadSalaryDates(parsed.rows);
   const categories = categoriesFromSheet(categoryHeaders, categoryRows);
   const beneficiaries = beneficiariesFromSheet(beneficiaryHeaders, beneficiaryRows);
   const budgets = budgetsFromSheet(budgetHeaders, budgetRows);

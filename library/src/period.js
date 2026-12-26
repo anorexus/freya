@@ -100,45 +100,47 @@ export function useHolidayYears() {
   return useSyncExternalStore(subscribeHolidays, () => EXTRA_HOLIDAYS.size, () => EXTRA_HOLIDAYS.size);
 }
 
-// Paydays set by hand, `YYYY-MM`: day. They win over the rule. The default is a month the company paid early.
-export const DEFAULT_PAYDAYS = '{"2026-12":22}';
-let overrides = JSON.parse(DEFAULT_PAYDAYS);
-let holidayMoving = true;
+// A salary this many days from the expected payday starts the month. THR and other extra pay lands further away.
+const SALARY_WINDOW = 7;
+let salaryDates = [];
+let salaryText = "";
+let paydayMoving = true;
 
-/** Off keeps payday on its date, weekends and holidays included. */
-export function setHolidayMoving(on) {
-  holidayMoving = on;
-  monthBounds = {};
-}
-let overridesText = "";
-
-/** Takes the saved JSON; entries that are not a month and a day in it are dropped. */
-export function setPaydayOverrides(text) {
-  if (text === overridesText) {return;}
-  let saved = {};
-  try {
-    saved = JSON.parse(text || DEFAULT_PAYDAYS) || {};
-  } catch {
-    // A hand-edited cell that is not JSON means no overrides.
-  }
-  overridesText = text;
-  overrides = Object.fromEntries(Object.entries(saved).filter(([month, day]) => {
-    const [year, number] = month.split("-").map(Number);
-    return /^\d{4}-\d{2}$/.test(month) && Number.isInteger(day) && day >= 1 && day <= new Date(year, number, 0).getDate();
-  }));
+/** Off keeps the start day on its date: no salary, weekend or holiday moves it. */
+export function setPaydayMoving(on) {
+  paydayMoving = on;
   monthBounds = {};
 }
 
-/** Payday is the start day, walked back over weekends and Indonesian national holidays. Day 1 is the calendar month. */
+/** Takes the `YYYY-MM-DD` dates of the recorded salaries. */
+export function setSalaryDates(days) {
+  const text = days.join();
+  if (text === salaryText) {return;}
+  salaryText = text;
+  salaryDates = days.map((day) => new Date(`${day}T00:00:00`));
+  monthBounds = {};
+}
+
+/**
+ * Payday is the day the salary was recorded. Until then it is the start day, walked back over weekends and
+ * Indonesian national holidays. Day 1 is the calendar month.
+ */
 export function paydayDate(year, monthIndex, startDay = PERIOD_START_DAY) {
   const day = clampDay(startDay);
   const date = new Date(year, monthIndex, day);
-  if (day === 1) {return date;}
-  const month = isoDay(date).slice(0, 7);
-  const actual = overrides[month];
-  if (actual) {return new Date(year, monthIndex, actual);}
-  while (holidayMoving && isDayOff(date)) {date.setDate(date.getDate() - 1);}
-  return date;
+  if (day === 1 || !paydayMoving) {return date;}
+  while (isDayOff(date)) {date.setDate(date.getDate() - 1);}
+  const expected = utcDay(date);
+  let paid = null;
+  let nearest = SALARY_WINDOW + 1;
+  for (const salary of salaryDates) {
+    const away = Math.abs(utcDay(salary) - expected) / 86_400_000;
+    if (away < nearest) {
+      nearest = away;
+      paid = salary;
+    }
+  }
+  return paid ? new Date(paid) : date;
 }
 
 export function periodForMonth(year, monthIndex, startDay = PERIOD_START_DAY) {
@@ -163,6 +165,8 @@ export function activeMonth(now, startDay = PERIOD_START_DAY) {
   const next = paydayDate(now.getFullYear(), now.getMonth() + 1, day);
   let shift = 0;
   if (day > 1 && utcDay(now) >= utcDay(payday)) {shift = utcDay(now) >= utcDay(next) ? 2 : 1;}
+  // A salary paid late can land in the month after its own, so the month before may still be open.
+  else if (day > 1 && utcDay(now) < utcDay(paydayDate(now.getFullYear(), now.getMonth() - 1, day))) {shift = -1;}
   return new Date(now.getFullYear(), now.getMonth() + shift, 1);
 }
 
@@ -189,7 +193,7 @@ export function inLabeledMonth(date, today, startDay = PERIOD_START_DAY) {
 
 /**
  * Default period runs from one payday through the day before the next.
- * The start day walks back over Saturday, Sunday, and Indonesian national holidays.
+ * Payday is the recorded salary's date, or the expected one until then (see paydayDate).
  * startDay 1 is the calendar month.
  */
 export function liquidityPeriod(today = new Date(), startDay = PERIOD_START_DAY, monthEnd = null) {
@@ -215,6 +219,7 @@ export function formatDay(date) {
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
+setSalaryDates(["2026-12-22"]);
 const december = periodForMonth(2026, 11);
 if (
   december.start.getMonth() !== 10 ||
@@ -284,8 +289,22 @@ if (april.end.getMonth() !== 3 || april.end.getDate() !== 23 || may.start.getMon
 if (paydayDate(2026, 4, 10).getDate() !== 8 || paydayDate(2026, 4, 2).getDate() !== 30 || activeMonth(new Date(2026, 3, 30), 2).getMonth() !== 5) {
   throw new Error("any start day walks back over days off, even into the month before");
 }
-setPaydayOverrides('{"2026-07":20,"2026-08":40}');
-if (paydayDate(2026, 6).getDate() !== 20 || paydayDate(2026, 7).getDate() !== 24 || periodForMonth(2026, 7).start.getDate() !== 20) {
-  throw new Error("a payday set by hand wins and moves the next period; an impossible day is ignored");
+// Paid 24 Mar 2025 against an expected 25 Mar; the 9 Mar 2026 THR is too far from payday to start a month.
+setSalaryDates(["2025-02-25", "2025-03-24", "2025-04-25", "2026-03-09"]);
+const april2025 = periodForMonth(2025, 3);
+if (isoDay(april2025.start) !== "2025-03-24" || isoDay(april2025.end) !== "2025-04-24" || activeMonth(new Date(2025, 2, 24)).getMonth() !== 3 || paydayDate(2026, 2).getDate() !== 25) {
+  throw new Error("a recorded salary starts the month; extra pay does not");
 }
-setPaydayOverrides("");
+setSalaryDates(["2026-06-20", "2026-06-24", "2026-09-02"]);
+if (paydayDate(2026, 5).getDate() !== 24 || isoDay(paydayDate(2026, 7, 28)) !== "2026-09-02" || activeMonth(new Date(2026, 8, 1), 28).getMonth() !== 7 || activeMonth(new Date(2026, 8, 2), 28).getMonth() !== 8) {
+  throw new Error("the salary nearest payday wins, and one paid late keeps the month open");
+}
+setPaydayMoving(false);
+if (paydayDate(2026, 5).getDate() !== 25 || paydayDate(2026, 9).getDate() !== 25) {
+  throw new Error("a custom date never moves");
+}
+setPaydayMoving(true);
+setSalaryDates([]);
+if (paydayDate(2026, 5).getDate() !== 25 || paydayDate(2026, 11).getDate() !== 24) {
+  throw new Error("without a salary, payday goes back to the expected day");
+}

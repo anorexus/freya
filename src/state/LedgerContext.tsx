@@ -13,7 +13,7 @@ import { newPlanId, newTransactionId } from '../domain/money';
 import { placeRows } from '../domain/placeRows';
 import { monthKey, newBudgetId } from '../data/budgets';
 import { NO_INVESTMENTS, SIMULATION_INVESTMENTS, investmentsFromSheet, type Investments } from '../data/investments';
-import { applySheetSettings, monthStartDay, onSettingChange, setCalendarMonth } from '../data/localLedger';
+import { applySheetSettings, loadSalaryDates, monthStartDay, onSettingChange, setCalendarMonth } from '../data/localLedger';
 import { budgetFrom, upsertPayment, type PaymentRecord, type PlanRecord } from '../data/plans';
 import type { LedgerCandidate, SheetLink } from '../data/googleSheet';
 import { appendTransaction, dropTransaction, loadSnapshot, readSimulation, readStored, replaceLedger, replaceTransaction, saveTransaction, snapshotFrom, snapshotFromGrid, writeCategoryCache, writeSimulation } from '../data/localLedger';
@@ -95,6 +95,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const [gate, setGate] = useState<Gate>(initialGate);
   // Set while rendering, so every page below already reads the right month.
   setCalendarMonth(gate === "simulation");
+  loadSalaryDates(snapshot.rows);
   const [choices, setChoices] = useState<Array<LedgerCandidate>>([]);
   const writeEpoch = useRef(0);
   const pullNotBefore = useRef(0);

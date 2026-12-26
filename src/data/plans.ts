@@ -1,4 +1,4 @@
-import { activeMonth, labeledPeriod, utcDay } from "../../library/src/period.js";
+import { activeMonth, labeledPeriod, setSalaryDates, utcDay } from "../../library/src/period.js";
 import { newPlanId, parseLedgerStamp } from "../domain/money";
 import { upsertBudgetMonth, budgetAmountFor, type BudgetMonthRecord, type BudgetRecord } from "./budgets";
 
@@ -576,7 +576,8 @@ export function planMigration(grids: Partial<Record<PlanTab, Array<string>[]>>, 
 }
 
 {
-  // December 2026 runs 25 Nov to 21 Dec.
+  // A salary on 22 Dec makes December 2026 run 25 Nov to 21 Dec.
+  setSalaryDates(["2026-12-22"]);
   const plan = (kind: PlanKind, frequency: string, every: string, date = "") => ({ id: "rp-aaaa", planId: "rp-aaaa", name: "Bill", kind, frequency, every, date, amount: 100 }) as PlanRecord;
   const paid = (item: PlanRecord, period: string) => ({ ...item, payments: [{ planId: "rp-aaaa", period, dueDate: "", expectedAmount: 100, status: "paid" as const, transactionId: "" }] });
   const yearly = plan("recurring", "annually", "11-26");
@@ -595,4 +596,5 @@ export function planMigration(grids: Partial<Record<PlanTab, Array<string>[]>>, 
   if (dueBeforePayday(laptop, new Date(2026, 11, 20)) !== 0 || dueBeforePayday(overdue, new Date(2026, 11, 20)) !== 100 || dueBeforePayday(paid(overdue, "2026-12-01"), new Date(2026, 11, 20)) !== 0 || dueBeforePayday(plan("once", "", ""), new Date(2026, 11, 20)) !== 100) {
     throw new Error("a one-time plan is held once it is due before payday, and stays held while overdue");
   }
+  setSalaryDates([]);
 }
