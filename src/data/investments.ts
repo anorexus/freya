@@ -98,8 +98,11 @@ export function tradeAmount(trade: InvestmentTrade): number {
   return Math.abs(trade.costChange - trade.gain);
 }
 
-/** `paid` is the money put in from outside, less what was taken back out. It is below zero once more came out than went in. */
-export type InvestmentPoint = { date: string; value: number; paid: number };
+/**
+ * `paid` is the money put in from outside, less what was taken back out. It is below zero once more came out than went in.
+ * `capital` is the most `paid` has been so far: the own money ever put in. Taking money out leaves it as it is, and money that goes back in counts only past that level.
+ */
+export type InvestmentPoint = { date: string; value: number; paid: number; capital: number };
 
 const DAY = 86_400_000;
 const dayKey = (time: number) => new Date(time).toISOString().slice(0, 10);
@@ -111,23 +114,35 @@ const dayKey = (time: number) => new Date(time).toISOString().slice(0, 10);
  */
 export function investmentSeries({ trades, prices }: Investments, positions: Array<Investment>, today: string, days: number): Array<InvestmentPoint> {
   const end = Date.parse(today);
-  const points = Array.from({ length: days + 1 }, (_, index) => ({ date: dayKey(end - (days - index) * DAY), value: 0, paid: 0 }));
+  const points = Array.from({ length: days + 1 }, (_, index) => ({ date: dayKey(end - (days - index) * DAY), value: 0, paid: 0, capital: 0 }));
+  const ids = new Set(positions.map((position) => position.id));
+  const flows = trades.filter((trade) => ids.has(trade.id));
+  let net = 0;
+  let capital = 0;
+  let flow = 0;
+  for (const point of points) {
+    while (flows[flow]?.date <= point.date) {
+      net += flows[flow].costChange - flows[flow].gain;
+      flow += 1;
+      // Both sides of a trade between holdings share a day, so only the end of a day counts.
+      if (flows[flow]?.date !== flows[flow - 1].date) {capital = Math.max(capital, net);}
+    }
+    point.paid = net;
+    point.capital = capital;
+  }
   for (const position of positions) {
     const mine = trades.filter((trade) => trade.id === position.id);
     const quotes = prices.get(position.asset) ?? [];
     let units = 0;
     let cost = 0;
-    let made = 0;
     let trade = 0;
     let quote = 0;
     for (const point of points) {
       for (; mine[trade]?.date <= point.date; trade += 1) {
         units += mine[trade].units;
         cost += mine[trade].costChange;
-        made += mine[trade].gain;
       }
       while (quotes[quote]?.date <= point.date) {quote += 1;}
-      point.paid += cost - made;
       const last = point === points.at(-1);
       // Sums of units leave a tiny rest after a full sale, which the sheet rounds away too.
       if (last ? !position.units : units < 5e-8) {continue;}
@@ -186,7 +201,7 @@ if (first.units !== 0.023 || first.value !== 1000 || first.gainHeld !== 0 || fir
 }
 if (check.trades.map(tradeAmount).join() !== "40,28") {throw new Error("investments: a sale's amount is its cost plus its gain");}
 const line = investmentSeries(check, [second], "2026-01-05", 4);
-if (line.map((point) => point.value).join() !== "0,40,60,30,50" || line.map((point) => point.paid).join() !== "0,40,40,12,12") {
-  throw new Error("investments: a day is its units at the last price, at cost before any price, and the sheet value today; a sale takes what it brought in out of the money put in");
+if (line.map((point) => point.value).join() !== "0,40,60,30,50" || line.map((point) => point.paid).join() !== "0,40,40,12,12" || line.map((point) => point.capital).join() !== "0,40,40,40,40") {
+  throw new Error("investments: a day is its units at the last price, at cost before any price, and the sheet value today; a sale takes what it brought in out of the money put in, but not out of the capital");
 }
 if (seriesChange(line.slice(1)).change !== 38) {throw new Error("investments: money added is not a gain, a sale's gain is");}

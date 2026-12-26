@@ -1,8 +1,8 @@
 # Changelog
 
-## 2026-12-26 — Invested is your own money (0.1.52)
+## 2026-12-26 — Invested is your own capital (0.1.52)
 
-- The "Invested" line on Investments shows the money put in from outside, less what was taken back out. Trading between coins, USDT and RDN cash no longer moves it.
+- The "Invested" line on Investments shows the fiat money you put in from your own pocket. Trades, gains, losses and withdrawals do not move it. Money sent back in after a withdrawal counts only past the earlier level.
 - Describe USDT and trading balances in the investment tab rules.
 
 ## 2026-12-26 — Salary starts the month (0.1.51)

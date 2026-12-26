@@ -26,7 +26,7 @@ A coin traded on an exchange is a `SELL` of what left and a `BUY` of what came i
 - `MOVE_OUT`: a withdrawal to a bank account, or the payment for a purchase. A fee is a `MOVE_OUT` with the fee as a negative `gain`.
 - The other side of a purchase or sale is its own row on the share, coin or fund.
 
-The app's Invested line is cost less all gains so far. It equals the money put in from outside less what was taken back out, as long as every trade paid from a trading balance has both rows.
+Cost less all gains so far is the money put in from outside less what was taken back out, as long as every trade paid from a trading balance has both rows on the same date. The app's Invested line is the highest that has been at the end of any day: the own capital put in. A withdrawal does not lower it, and money sent back in raises it only past the earlier level.
 
 ## Investment_Assets tab
 
