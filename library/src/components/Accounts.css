@@ -174,3 +174,125 @@
   text-align: right;
 }
 
+.acct-total {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 4px;
+  text-align: center;
+}
+
+.acct-total h2,
+.acct-total p {
+  margin: 0;
+}
+
+.acct-total h2 {
+  color: var(--typography-body);
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  font-weight: var(--type-body-s-medium-weight);
+  line-height: var(--type-body-s-medium-line);
+  letter-spacing: var(--type-body-s-medium-tracking);
+}
+
+.acct-total p {
+  color: var(--typography-title);
+  font-family: var(--type-numeric-xl-family);
+  font-size: var(--type-numeric-xl-size);
+  font-weight: var(--type-numeric-xl-weight);
+  line-height: var(--type-numeric-xl-line);
+  letter-spacing: var(--type-numeric-xl-tracking);
+}
+
+/* Each row tucks 12px under the next, so its rounded top shows over the row before. */
+.acct-stack {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.acct-rows.is-stack {
+  position: relative;
+  gap: 0;
+}
+
+.acct-rows.is-stack:has(:focus-visible) {
+  z-index: 1;
+}
+
+/* Folded, this pulls the edge up over the spare 12px of the fourth row. Open, it tucks that row under the fifth. */
+.acct-stack > .in-fold {
+  margin-top: -12px;
+}
+
+.is-stack li {
+  position: relative;
+}
+
+.is-stack li + li {
+  margin-top: -12px;
+}
+
+.is-stack li:not(:has(.acct-row)),
+.is-stack .acct-row {
+  gap: 12px;
+  padding: 12px 16px 24px;
+  border-radius: 12px 12px 0 0;
+}
+
+.is-stack:last-child li:last-child:not(:has(.acct-row)),
+.is-stack:last-child li:last-child .acct-row {
+  padding-bottom: 12px;
+}
+
+.is-stack li:has(:focus-visible) {
+  z-index: 1;
+}
+
+.is-stack .acct-row:focus-visible {
+  border-radius: 12px;
+  outline-offset: -2px;
+}
+
+/* The same 40px as the account marks. */
+.is-stack .inv-mark {
+  padding: 9px;
+}
+
+.is-stack .inv-mark img,
+.is-stack .inv-mark svg {
+  width: 20px;
+  height: 20px;
+}
+
+.is-stack .acct-type {
+  gap: 4px;
+  color: var(--typography-body);
+  font-family: var(--type-body-xs-family);
+  font-size: var(--type-body-xs-size);
+  font-weight: var(--type-body-xs-weight);
+  line-height: var(--type-body-xs-line);
+}
+
+.is-stack .acct-type b {
+  font-weight: var(--type-label-m-weight);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-stack li {
+    animation: acct-rise 400ms cubic-bezier(0.2, 0, 0, 1) calc(var(--row) * 40ms) backwards paused;
+  }
+
+  .is-stack.is-seen li {
+    animation-play-state: running;
+  }
+}
+
+@keyframes acct-rise {
+  from {
+    opacity: 0;
+    filter: blur(var(--transition-blur-side));
+    transform: translateY(16px);
+  }
+}

@@ -34,5 +34,7 @@ Columns: `date, asset, price`. One row per asset per day, for the chart on the I
 - `date`: `YYYY-MM-DD`, as text.
 - `asset`: the same text as `asset` in `Investment_Assets`. Two apps holding one asset share its price.
 - `price`: rupiah per unit, always shown with 2 decimals.
-- Mutual funds and gold have no history source, so the script saves the price in the ledger each day. Rows for past NAVs may be typed by hand; the script keeps them.
+- Gold follows the world price (PAXG, a coin worth one ounce) times 0.98715, to match what GoPay shows. It is an estimate, not GoPay's own past price.
+- Stocks and coins have prices from the first trade on, up to the last trade for those sold. A new coin needs its Yahoo symbol in the script.
+- Mutual funds have no history source, so the script saves the price in the ledger each day while one is held. Rows for past NAVs may be typed by hand; the script keeps them.
 - A day with no row uses the last price before it. Before the first price, the app shows the position at its cost.

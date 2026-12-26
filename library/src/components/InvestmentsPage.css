@@ -1,3 +1,12 @@
+.is-investments .plan-back {
+  display: flex;
+  transition: transform var(--duration) var(--ease);
+}
+
+.is-investments .plan-back:hover {
+  transform: translateX(-2px);
+}
+
 .inv-lists {
   display: flex;
   flex-direction: column;
@@ -67,6 +76,16 @@
   gap: 16px;
   padding: 16px 20px;
   cursor: pointer;
+}
+
+.inv-mark img,
+.inv-mark svg {
+  width: 24px;
+  height: 24px;
+}
+
+.inv-mark img {
+  border-radius: 50%;
 }
 
 .inv-toggle {
@@ -149,6 +168,14 @@
   letter-spacing: var(--type-numeric-s-tracking);
 }
 
+.acct-copy .inv-trade {
+  font-family: var(--type-body-s-medium-family);
+  font-size: var(--type-body-s-medium-size);
+  font-weight: var(--type-body-s-medium-weight);
+  line-height: var(--type-body-s-medium-line);
+  letter-spacing: var(--type-body-s-medium-tracking);
+}
+
 .inv-facts {
   display: grid;
   flex: 1.6;
@@ -157,8 +184,43 @@
   margin: 0;
 }
 
+.inv-facts > :nth-child(2) {
+  text-align: center;
+}
+
+.inv-facts > :nth-child(3) {
+  text-align: right;
+}
+
+/* Every item carries its separator on the left; the one that starts a line is clipped off, also after a wrap. */
+.inv-changes {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  margin-left: -38px;
+  clip-path: inset(-8px -8px -8px 38px);
+}
+
+.inv-changes .st4-change {
+  position: relative;
+  padding-left: 38px;
+  color: var(--typography-tertiary);
+  white-space: nowrap;
+}
+
+.inv-changes .st4-change::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 3px);
+  left: 16px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--typography-tertiary);
+}
+
 .inv-split {
-  padding-top: 4px;
+  padding-top: 12px;
 }
 
 .inv-facts dt {
@@ -259,13 +321,22 @@
     padding: 16px;
   }
 
+  .inv-mark {
+    padding: 10px;
+  }
+
+  .inv-mark img,
+  .inv-mark svg {
+    width: 20px;
+    height: 20px;
+  }
+
   .inv-history {
     padding-inline: 16px;
   }
 
   .inv-rows .inv-facts {
     flex: 1 0 100%;
-    grid-template-columns: 0.8fr 1.2fr 1.2fr;
     order: 1;
   }
 
@@ -285,11 +356,25 @@
   .inv-rows li,
   .is-open .inv-history { animation: none; }
 
+  .is-investments .plan-back,
   .inv-chevron,
   .inv-fold { transition: none; }
 }
 
-/* The list rarely needs a pager here, so the space kept for one goes to the chart. */
+/* The card hugs its content: the chart keeps one height and the list takes only the rows it has. */
+.is-investments .st4.is-tabbed:not(.is-spend) {
+  height: auto;
+}
+
+.is-investments .st4.is-tabbed .st4-chart {
+  flex: none;
+  height: 240px;
+}
+
+.is-investments .st4-legend .spend-pages {
+  min-height: 0;
+}
+
 .is-investments .st4-legend:not(:has(.spend-grip)) {
   padding-bottom: 4px;
 }

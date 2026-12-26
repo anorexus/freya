@@ -33,6 +33,7 @@ const NAV = [
   { id: "dashboard", label: "Dashboard", icon: dashboardIcon, key: "D" },
   { id: "transactions", label: "Transactions", icon: transactionsIcon, key: "T" },
   { id: "accounts", label: "Accounts", icon: walletIcon, key: "W" },
+  { id: "analytics", label: "Analytics", icon: categoryIcon, key: "A" },
   { id: "planner", label: "Monthly planner", icon: plannerIconDuotone, key: "P" },
   { id: "import", label: "Import statements", icon: importStatements, key: "I" },
   { id: "settings", label: "Settings", icon: settingsIcon, key: "S" },
@@ -74,15 +75,21 @@ if (
   throw new Error("tab tap: double tap scrolls, a later tap returns home, another tab navigates");
 }
 
-function scrollActivePage() {
+/** The element that scrolls on the current page. */
+export function pageScroller() {
   const root = document.querySelector(".lib-page");
   const main = root?.querySelector("main.dash, main.docs");
-  if (!main) {return;}
+  if (!main) {return null;}
   const inner = main.querySelector(":scope > .dash-content, :scope > .docs-body");
   const nested = inner?.querySelector(":scope > .tx-mainscroll");
-  const scroller = nested && getComputedStyle(nested).display !== "contents"
+  return nested && getComputedStyle(nested).display !== "contents"
     ? nested
     : inner && getComputedStyle(main).overflowY === "hidden" ? inner : main;
+}
+
+function scrollActivePage() {
+  const scroller = pageScroller();
+  if (!scroller) {return;}
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   scroller.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 — Asset logos and a month per page (0.1.52)
+
+- Investments shows asset logos, and money taken out now comes off "Invested".
+- Each page keeps its own month and opens on the latest one.
+- Analytics is in the desktop sidebar, shows net worth and always covers all accounts.
+- Accounts no longer has the month picker or the wealth arc.
+- The free-to-spend bar shows free money against what is already spoken for.
+- The phone calendar has a new look, and upcoming days show what is due.
+- Going forward through history is blocked.
+- The price script covers gold and sold assets, from the first trade.
+
 ## 2026-12-26 — Salary starts the month (0.1.51)
 
 - A recorded salary starts the month on its date. Until then, the expected payday is used.

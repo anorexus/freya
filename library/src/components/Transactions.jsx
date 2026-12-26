@@ -3,19 +3,19 @@ import { CATEGORIES } from "../../../src/data/categories.ts";
 
 /** @type {{ id: string, name: string }[]} */
 const NO_PEOPLE = [];
-import { all as allIcon, transactions as transactionsIcon, searchBasic as searchIcon, close as closeIcon, scopeSvg } from "../assets/iconography/index.js";
+import { all as allIcon, arrowLeft, transactions as transactionsIcon, searchBasic as searchIcon, close as closeIcon, scopeSvg } from "../assets/iconography/index.js";
 import { monthStartDay } from "../../../src/data/localLedger.ts";
 import { sampleTransactions } from "../cashflow.js";
 import { formatRupiah } from "../money.js";
 import { AddTransactionCardV2 } from "./AddTransactionCardV2.jsx";
 import { ActionToast, TransactionDetails, draftFromRow, linesFor } from "./TransactionDetails.jsx";
 import { monthOffsetFor, transactionMonthSpan } from "./Dashboard.jsx";
-import { netSpend, settledRows, subcategoryName } from "../expense.js";
+import { netSpend, subcategoryName } from "../expense.js";
 import { inLabeledMonth, labeledPeriod, useHolidayYears } from "../period.js";
-import { adoptMonth, stepMonth, useViewMonth } from "../viewMonth.js";
+import { startSwipeBack } from "../swipeBack.js";
+import { useViewMonth } from "../viewMonth.js";
 import { Button, DropMenu, WalletDropdown, buttonIcons, useDismiss } from "./Button.jsx";
 import { MonthPicker } from "./MonthPicker.jsx";
-import { SpendingCardLandscape } from "./SpendingCardLandscape.jsx";
 import { categoryMark, categoryPaint, TransactionListCard } from "./TransactionListCard.jsx";
 import "./Dashboard.css";
 import "./Transactions.css";
@@ -25,17 +25,6 @@ const WALLETS = [
   { id: "cash", name: "Main Cash", balance: 4_820_000 },
   { id: "gopay", name: "GoPay", balance: 1_280_000 },
 ];
-
-/** Credit-card spend is shown against the card limit, not income. */
-function cardLimitOf(wallet) {
-  const key = `${wallet?.id ?? ""} ${wallet?.name ?? ""}`;
-  if (key.includes("4407")) {return 10_000_000;}
-  if (key.includes("4607")) {return 20_000_000;}
-  return 0;
-}
-if (cardLimitOf({ name: "BSI 4407" }) !== 10_000_000 || cardLimitOf({ id: "4607" }) !== 20_000_000 || cardLimitOf({ name: "BCA" }) !== 0) {
-  throw new Error("card limit");
-}
 
 function formatRange(start, end) {
   const sameYear = start.getFullYear() === end.getFullYear();
@@ -238,10 +227,11 @@ export function Transactions({
   beneficiaries = NO_PEOPLE,
   initialWallet = "all",
   initialFilter = /** @type {{ category: string, person: string } | null} */ (null),
+  initialMonth = /** @type {number | null} */ (null),
+  onBack = /** @type {((how?: { still?: boolean }) => void) | null} */ (null),
 }) {
   const iconUid = useId().replaceAll(':', "");
   useHolidayYears();
-  const { offset: monthOffset } = useViewMonth();
   const [logOpen, setLogOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [editDraft, setEditDraft] = useState(null);
@@ -282,10 +272,7 @@ export function Transactions({
     () => transactionsProp ?? sampleTransactions(now),
     [transactionsProp, now.getFullYear(), now.getMonth(), now.getDate()],
   );
-  useEffect(() => {
-    if (transactionsProp === undefined) {return;}
-    adoptMonth(monthOffsetFor(transactionsProp, now, startDay));
-  }, [transactionsProp, now.getFullYear(), now.getMonth(), startDay]);
+  const { offset: monthOffset, chooseMonth, stepMonth } = useViewMonth(transactionsProp ? monthOffsetFor(transactionsProp, now, startDay) : 0, initialMonth);
   const wallets = walletsProp ?? WALLETS;
   const months = transactionMonthSpan(transactions, now, startDay);
   const { start: rangeStart, end: rangeEnd, asOf: today } = labeledPeriod(now, monthOffset, startDay);
@@ -331,10 +318,15 @@ export function Transactions({
   }
 
   return (
-    <main className="dash tx-screen">
+    <main className="dash tx-screen" onPointerDown={onBack ? (event) => startSwipeBack(event, onBack) : undefined}>
       <header className="dash-bar">
         <Button className="dash-menu" variant="secondary" iconOnly icon={buttonIcons.menu} aria-label="Open menu" onClick={onMenu} />
         <h1 className="dash-title">
+          {onBack ? (
+            <button type="button" className="plan-back" aria-label="Back" onClick={() => onBack()}>
+              <span dangerouslySetInnerHTML={{ __html: scopeSvg(arrowLeft, `${iconUid}-back`) }} />
+            </button>
+          ) : null}
           <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(transactionsIcon, iconUid) }} />
           Transactions
         </h1>
@@ -419,35 +411,10 @@ export function Transactions({
             <span className="dash-prev">
               <Button variant="navigation" icon={buttonIcons.arrowLeft} aria-label="Previous month" disabled={monthOffset <= months.min} onClick={() => stepMonth(-1, months.min, months.max)} />
             </span>
-            <MonthPicker view={view} offset={monthOffset} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
+            <MonthPicker view={view} offset={monthOffset} onChoose={chooseMonth} min={months.min} max={months.max} range={formatRange(rangeStart, rangeEnd)} />
             <Button variant="navigation" icon={buttonIcons.arrowRight} aria-label="Next month" disabled={monthOffset >= months.max} onClick={() => stepMonth(1, months.min, months.max)} />
           </div>
-          <WalletDropdown className="dash-wallets-period" wallets={wallets} value={walletId} onChange={setWalletId} />
         </div>
-        <SpendingCardLandscape
-          transactions={byPerson(settledRows(inWallet))}
-          incomeBase={walletId === "all" ? null : byPerson(settledRows(transactions))}
-          shareLimit={cardLimitOf(wallets.find((wallet) => wallet.id === walletId))}
-          categories={categories}
-          wallets={wallets}
-          today={today}
-          startDay={startDay}
-          transferIn={walletId !== "all"}
-          selected={categoryId}
-          selectedSub={subId}
-          onOpen={(row) => setDetail(row.source ?? row)}
-          onSelect={(name, subcategory) => {
-            if (subcategory) {
-              setSubId((current) => (current === name ? null : name));
-              setSort("highest");
-              return;
-            }
-            const next = categoryId === name ? "all" : name;
-            setCategoryId(next);
-            setSubId(null);
-            setSort(next === "all" ? "newest" : "highest");
-          }}
-        />
         <TransactionListCard transactions={visible} ledger={inWallet} categories={categories} wallets={wallets} today={today} startDay={startDay} grouped sort={sort} sortLabel={SORTS.find(([id]) => id === sort)?.[1]} onOpen={setDetail} />
         </div>
       </div>

@@ -353,7 +353,7 @@ export function annulus(ring) {
   ].join(" ");
 }
 
-export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, tabs = false, limit = 6, onSelect, onOpen, selected = null, selectedSub = null, startDay = 25, transferIn = false, incomeBase = null, shareLimit = 0 }) {
+export function SpendingCard({ transactions, categories, wallets = [], today = new Date(), landscape = false, tabs = false, limit = 6, onSelect, onOpen, selected = null, selectedSub = null, startDay = 25, transferIn = false, incomeBase = null, shareLimit = 0, header = null }) {
   // Hover re-renders this card with the same props, so the totals are kept between hovers.
   const parentSummary = useMemo(() => expenseBreakdown(transactions, categories, today, startDay), [transactions, categories, today, startDay]);
   const incomeSummary = useMemo(() => expenseBreakdown(transactions, categories, today, startDay, "INCOME"), [transactions, categories, today, startDay]);
@@ -727,6 +727,7 @@ export function SpendingCard({ transactions, categories, wallets = [], today = n
         )}
       </header>
       <div className="spend-inner">
+        {header}
         <div className="spend-body">
           {resetState ? (
             <Button

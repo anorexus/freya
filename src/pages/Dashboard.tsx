@@ -16,8 +16,8 @@ const LibraryDashboard = RawDashboard as (props: {
   onSync?: () => void;
   syncDisabled?: boolean;
   notice?: { title: string; detail: string } | null;
-  onSeeMore?: () => void;
-  onShowAll?: (filter: TxFilter) => void;
+  onSeeMore?: (month: number) => void;
+  onShowAll?: (filter: TxFilter, month: number) => void;
   onSave?: (draft: LibraryDraft) => Promise<boolean> | boolean;
   onDelete?: (id: string) => void;
   onInstallment?: (row: LibraryRow, months: Array<InstallmentMonth>, ids: Array<string> | undefined, purchase: Array<LibraryRow>) => Promise<void>;
@@ -64,7 +64,7 @@ export type LibraryDraft = {
 
 export type TxFilter = { category: string; person: string };
 
-export function Dashboard({ onMenu = () => {}, onSeeMore, onShowAll }: { onMenu?: () => void; onSeeMore?: () => void; onShowAll?: (filter: TxFilter) => void }) {
+export function Dashboard({ onMenu = () => {}, onSeeMore, onShowAll }: { onMenu?: () => void; onSeeMore?: (month: number) => void; onShowAll?: (filter: TxFilter, month: number) => void }) {
   const ledger = useLedger();
   const summary = issueSummary(ledger.issues);
   const notice = ledger.authError

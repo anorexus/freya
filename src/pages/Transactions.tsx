@@ -4,7 +4,7 @@ import { Transactions as LibraryTransactions } from "../../library/src/component
 import { installmentInputs, planCredit, libraryRows, saveDraft, walletsFrom } from './Dashboard';
 import type { InstallmentMonth, LibraryDraft, LibraryRow, TxFilter } from './Dashboard';
 
-export function Transactions({ onMenu = () => {}, initialWallet = "all", initialFilter = null }: { onMenu?: () => void; initialWallet?: string; initialFilter?: TxFilter | null }) {
+export function Transactions({ onMenu = () => {}, initialWallet = "all", initialFilter = null, initialMonth = null, onBack = null }: { onMenu?: () => void; initialWallet?: string; initialFilter?: TxFilter | null; initialMonth?: number | null; onBack?: ((how?: { still?: boolean }) => void) | null }) {
   const ledger = useLedger();
 
   return (
@@ -25,6 +25,8 @@ export function Transactions({ onMenu = () => {}, initialWallet = "all", initial
       beneficiaries={ledger.beneficiaries}
       initialWallet={initialWallet}
       initialFilter={initialFilter}
+      initialMonth={initialMonth}
+      onBack={onBack}
     />
   );
 }

@@ -1,11 +1,15 @@
 /**
- * FREYA PRICES: saves one price per day for each asset held, for the chart on the Investments page.
- * Runs inside the Freya Ledger. Reads `Investment_Assets`, writes only the `Prices` tab.
- * First time: run setUpPrices once. It fills the past year and then runs every night.
+ * FREYA PRICES: saves one price per day for each asset, held or sold, for the chart on the Investments page.
+ * Runs inside the Freya Ledger. Reads `Investment_Assets` and `Investment_Trades`, writes only the `Prices` tab.
+ * First time: run setUpPrices once. It fills the days since the first trade and then runs every night.
  */
 
 /** Yahoo symbols, priced in dollars. A new coin needs a line here; without one, only today's sheet price is saved. */
-const PRICE_COINS = { BTC: 'BTC-USD', ETH: 'ETH-USD', HYPE: 'HYPE32196-USD', SOL: 'SOL-USD', DOGE: 'DOGE-USD' };
+const PRICE_COINS = { BTC: 'BTC-USD', ETH: 'ETH-USD', HYPE: 'HYPE32196-USD', SOL: 'SOL-USD', DOGE: 'DOGE-USD', USDT: 'USDT-USD' };
+
+/** Gold in rupiah per gram: PAXG is a coin worth one troy ounce. 0.98715 is GoPay's price against the world price, as in the note on `gold-gopay`. */
+const PRICE_GOLD = 'PAXG-USD';
+const PRICE_GOLD_RATE = 0.98715 / 31.1034768;
 
 function setUpPrices() {
   ScriptApp.getProjectTriggers().forEach(function (trigger) {
@@ -15,7 +19,7 @@ function setUpPrices() {
   updatePrices();
 }
 
-/** Each run reads the whole past year again, so a missed night fills itself in. */
+/** Each run reads everything since the first trade again, so a missed night fills itself in. */
 function updatePrices() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName('Prices');
@@ -25,9 +29,11 @@ function updatePrices() {
   });
 
   const failed = [];
-  heldAssets_(ss).forEach(function (asset) {
+  tradedAssets_(ss).forEach(function (asset) {
+    // A sold asset needs no new prices once its last day is saved.
+    if (!asset.held && saved[asset.last + '|' + asset.name]) { return; }
     try {
-      const points = pastPrices_(asset).filter(function (point) { return point[1] > 0; });
+      const points = pastPrices_(asset).filter(function (point) { return point[1] > 0 && (asset.held || point[0] <= asset.last); });
       points.forEach(function (point) { saved[point[0] + '|' + asset.name] = [point[0], asset.name, point[1]]; });
       // Saved after each asset, so one that hangs or is refused cannot lose the others.
       savePrices_(sheet, saved);
@@ -54,39 +60,69 @@ function savePrices_(sheet, saved) {
   SpreadsheetApp.flush();
 }
 
-/** One entry per asset with units, even when two apps hold it. */
-function heldAssets_(ss) {
-  const values = ss.getSheetByName('Investment_Assets').getDataRange().getValues();
-  const at = function (name) { return values[0].indexOf(name); };
+/** One entry per asset ever held, even when two apps held it, with the days of its first and last trade. */
+function tradedAssets_(ss) {
+  const byPosition = {};
   const byName = {};
-  values.slice(1).forEach(function (row) {
-    if (!(Number(row[at('units')]) > 0)) { return; }
-    const name = String(row[at('asset')]);
-    byName[name] = { name: name, category: row[at('category')], app: row[at('app')], price: Number(row[at('price')]) };
+  sheetRows_(ss, 'Investment_Assets').forEach(function (row) {
+    const name = String(row.asset);
+    const asset = byName[name] || (byName[name] = { name: name, category: row.category, app: row.app, price: 0, held: false, first: '', last: '' });
+    if (Number(row.units) > 0) {
+      asset.held = true;
+      asset.price = Number(row.price);
+    }
+    byPosition[row.position_id] = asset;
   });
-  return Object.keys(byName).map(function (name) { return byName[name]; });
+  sheetRows_(ss, 'Investment_Trades').forEach(function (row) {
+    const asset = byPosition[row.position_id];
+    // Dividends and swap results move no units, so they do not count as days held.
+    if (!asset || !Number(row.units)) { return; }
+    const day = priceDay_(row.date);
+    if (!asset.first || day < asset.first) { asset.first = day; }
+    if (day > asset.last) { asset.last = day; }
+  });
+  return Object.keys(byName).map(function (name) { return byName[name]; }).filter(function (asset) { return asset.first; });
+}
+
+/** The rows of a tab as objects, keyed by header. */
+function sheetRows_(ss, tab) {
+  const values = ss.getSheetByName(tab).getDataRange().getValues();
+  return values.slice(1).map(function (row) {
+    const entry = {};
+    values[0].forEach(function (header, i) { entry[header] = row[i]; });
+    return entry;
+  });
 }
 
 /** [day, rupiah per unit] pairs. The last price of a day wins. */
 function pastPrices_(asset) {
-  if (asset.category === 'Crypto' && PRICE_COINS[asset.name]) {
-    const rates = yahooPrices_('IDR=X');
-    let at = 0;
-    return yahooPrices_(PRICE_COINS[asset.name]).map(function (point) {
-      // Currencies do not trade on weekends, so those days use the last rate before them.
-      while (at + 1 < rates.length && rates[at + 1][0] <= point[0]) { at += 1; }
-      return [point[0], point[1] * rates[at][1]];
-    });
+  if (asset.category === 'Crypto' && PRICE_COINS[asset.name]) { return rupiahPrices_(PRICE_COINS[asset.name], asset.first); }
+  if (asset.category === 'Gold') {
+    return rupiahPrices_(PRICE_GOLD, asset.first).map(function (point) { return [point[0], point[1] * PRICE_GOLD_RATE]; });
   }
-  // Stockbit holds only Indonesian shares, which Yahoo prices in rupiah.
-  if (asset.category === 'Stocks' && asset.app === 'Stockbit') { return yahooPrices_(asset.name + '.JK'); }
+  // Stockbit holds only Indonesian shares, which Yahoo prices in rupiah. Pluang holds American ones.
+  if (asset.category === 'Stocks' && asset.app === 'Stockbit') { return yahooPrices_(asset.name + '.JK', asset.first); }
+  if (asset.category === 'Stocks' && asset.app === 'Pluang') { return rupiahPrices_(asset.name, asset.first); }
   // No history source: keep the price the ledger shows today. For a mutual fund, that is the NAV typed in the sheet.
-  return [[priceDay_(new Date()), asset.price]];
+  return asset.held ? [[priceDay_(new Date()), asset.price]] : [];
 }
 
-/** The past year of daily closing prices, oldest first. Days without a price are left out. */
-function yahooPrices_(symbol) {
-  const result = priceJson_('https://query1.finance.yahoo.com/v8/finance/chart/' + symbol + '?range=1y&interval=1d').chart.result[0];
+/** Dollar prices turned into rupiah at each day's rate. */
+function rupiahPrices_(symbol, first) {
+  const rates = yahooPrices_('IDR=X', first);
+  let at = 0;
+  return yahooPrices_(symbol, first).map(function (point) {
+    // Currencies do not trade on weekends, so those days use the last rate before them.
+    while (at + 1 < rates.length && rates[at + 1][0] <= point[0]) { at += 1; }
+    return [point[0], point[1] * rates[at][1]];
+  });
+}
+
+/** Daily closing prices since a week before `first`, so a first day without trading still has one. Oldest first. Days without a price are left out. */
+function yahooPrices_(symbol, first) {
+  const from = Math.floor(new Date(first + 'T00:00:00Z').getTime() / 1000) - 7 * 86400;
+  const to = Math.floor(Date.now() / 1000);
+  const result = priceJson_('https://query1.finance.yahoo.com/v8/finance/chart/' + symbol + '?period1=' + from + '&period2=' + to + '&interval=1d').chart.result[0];
   const closes = result.indicators.quote[0].close;
   return result.timestamp
     .map(function (time, i) { return [priceDay_(new Date(time * 1000)), closes[i]]; })

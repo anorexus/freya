@@ -98,40 +98,40 @@ export function tradeAmount(trade: InvestmentTrade): number {
   return Math.abs(trade.costChange - trade.gain);
 }
 
-export type InvestmentPoint = { date: string; value: number; paid: number; made: number };
+/** `paid` is money put in minus money taken out. It goes below zero once more came out than went in. */
+export type InvestmentPoint = { date: string; value: number; paid: number };
 
 const DAY = 86_400_000;
 const dayKey = (time: number) => new Date(time).toISOString().slice(0, 10);
 
 /**
- * Value and cost for each day up to `today`, from the units held that day. `days` steps back from today.
+ * Value and money put in for each day up to `today`. `days` steps back from today.
+ * A coin sold for another coin leaves `paid` as it was, whatever the sale made or lost.
  * The last point is the value the sheet shows now. A position with no price yet counts at its cost.
  */
 export function investmentSeries({ trades, prices }: Investments, positions: Array<Investment>, today: string, days: number): Array<InvestmentPoint> {
   const end = Date.parse(today);
-  const points = Array.from({ length: days + 1 }, (_, index) => ({ date: dayKey(end - (days - index) * DAY), value: 0, paid: 0, made: 0 }));
+  const points = Array.from({ length: days + 1 }, (_, index) => ({ date: dayKey(end - (days - index) * DAY), value: 0, paid: 0 }));
   for (const position of positions) {
     const mine = trades.filter((trade) => trade.id === position.id);
     const quotes = prices.get(position.asset) ?? [];
     let units = 0;
     let cost = 0;
-    let made = 0;
+    let paid = 0;
     let trade = 0;
     let quote = 0;
     for (const point of points) {
       for (; mine[trade]?.date <= point.date; trade += 1) {
         units += mine[trade].units;
         cost += mine[trade].costChange;
-        // The swap row books a year of exchange results on one day, so it is left out of the change over a range.
-        if (mine[trade].type !== "SWAP") {made += mine[trade].gain;}
+        paid += mine[trade].costChange - mine[trade].gain;
       }
       while (quotes[quote]?.date <= point.date) {quote += 1;}
-      point.made += made;
+      point.paid += paid;
       const last = point === points.at(-1);
       // Sums of units leave a tiny rest after a full sale, which the sheet rounds away too.
       if (last ? !position.units : units < 5e-8) {continue;}
       point.value += last ? position.value : quote ? units * quotes[quote - 1].price : cost;
-      point.paid += last ? position.cost : cost;
     }
   }
   return points;
@@ -141,7 +141,7 @@ export function investmentSeries({ trades, prices }: Investments, positions: Arr
 export function seriesChange(points: Array<InvestmentPoint>): { change: number; percent: number | null } {
   const first = points[0];
   const last = points[points.length - 1];
-  const change = Math.round(last.value - last.paid - (first.value - first.paid) + last.made - first.made);
+  const change = Math.round(last.value - last.paid - (first.value - first.paid));
   const base = first.value + Math.max(0, last.paid - first.paid);
   return { change, percent: base > 0 ? (change / base) * 100 : null };
 }
@@ -186,7 +186,7 @@ if (first.units !== 0.023 || first.value !== 1000 || first.gainHeld !== 0 || fir
 }
 if (check.trades.map(tradeAmount).join() !== "40,28") {throw new Error("investments: a sale's amount is its cost plus its gain");}
 const line = investmentSeries(check, [second], "2026-01-05", 4);
-if (line.map((point) => point.value).join() !== "0,40,60,30,50" || line.map((point) => point.paid).join() !== "0,40,40,20,20") {
-  throw new Error("investments: a day is its units at the last price, at cost before any price, and the sheet value today");
+if (line.map((point) => point.value).join() !== "0,40,60,30,50" || line.map((point) => point.paid).join() !== "0,40,40,12,12") {
+  throw new Error("investments: a day is its units at the last price, at cost before any price, the sheet value today, and a sale takes out its money");
 }
 if (seriesChange(line.slice(1)).change !== 38) {throw new Error("investments: money added is not a gain, a sale's gain is");}

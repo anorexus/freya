@@ -3,6 +3,7 @@ import { arrowLeft, savings as investIcon, scopeSvg } from "../assets/iconograph
 import { investmentSeries, seriesChange, tradeAmount } from "../../../src/data/investments.ts";
 import { formatRupiah, formatSignedRupiah } from "../money.js";
 import { startSwipeBack } from "../swipeBack.js";
+import { assetMark } from "./assetMark.js";
 import { Button, buttonIcons } from "./Button.jsx";
 import { CopyAmount } from "./CopyAmount.jsx";
 import { Pill } from "./Pill.jsx";
@@ -10,9 +11,10 @@ import { columns, Legend, segment } from "./TrendCardV4.jsx";
 import "./Dashboard.css";
 import "./Accounts.css";
 import "./Planner.css";
+import "./TransactionListCard.css";
 import "./InvestmentsPage.css";
 
-const TYPES = [
+export const TYPES = [
   { id: "Stocks", color: "var(--blue-60)" },
   { id: "Crypto", color: "var(--purple-40)" },
   { id: "Mutual funds", color: "var(--orange-80)" },
@@ -86,8 +88,10 @@ function EmptyChart({ note }) {
   );
 }
 
-/** Value as the green line of the net worth card, the cost of what is held as the thin grey one. */
-function PriceChart({ points }) {
+/** Value as the green line of the net worth card, money put in minus money taken out as the thin grey one. */
+function PriceChart({ points: series }) {
+  // Once more came out than went in, none of the capital is left in, so the line rests at zero.
+  const points = series.map((point) => ({ ...point, invested: Math.max(0, point.paid) }));
   const uid = useId().replaceAll(":", "");
   const ref = useRef(null);
   const drag = useRef(false);
@@ -103,7 +107,7 @@ function PriceChart({ points }) {
   }, []);
   const width = Math.max(size.width, 240);
   const height = Math.max(size.height, 1);
-  const levels = points.flatMap((point) => [point.value, point.paid]);
+  const levels = points.flatMap((point) => [point.value, point.invested]);
   const low = Math.min(...levels);
   const high = Math.max(...levels);
   const pad = Math.max(high - low, 1) * 0.18;
@@ -114,13 +118,13 @@ function PriceChart({ points }) {
     return (left + right) / 2;
   };
   const value = columns(points.map((point) => ({ y: yOf(point.value) })), slot, height);
-  const paid = columns(points.map((point) => ({ y: yOf(point.paid) })), slot, height);
+  const paid = columns(points.map((point) => ({ y: yOf(point.invested) })), slot, height);
   const last = points.length - 1;
-  const paidEnd = yOf(points[last].paid);
+  const paidEnd = yOf(points[last].invested);
   const ticks = Math.min(last, width < 500 && last !== 7 ? 4 : 6);
   const active = hover === null ? null : points[Math.min(hover, last)];
   const before = hover ? points[hover - 1] : null;
-  const step = active && before ? active.value - active.paid - before.value + before.paid + active.made - before.made : null;
+  const step = active && before ? active.value - active.paid - before.value + before.paid : null;
 
   function pointAt(clientX) {
     const box = ref.current.getBoundingClientRect();
@@ -176,7 +180,7 @@ function PriceChart({ points }) {
             <path d={value.area} fill={`url(#${uid}-dots)`} mask={`url(#${uid}-mask)`} />
             <path className="inv-paid" d={paid.stroke} />
             <path className="st4-stroke" d={value.stroke} stroke={`url(#${uid}-stroke)`} />
-            <text className="inv-paid-label" x={width - 4} y={points[last].value >= points[last].paid ? Math.min(paidEnd + 16, height - 4) : Math.max(paidEnd - 8, 12)} textAnchor="end">Invested</text>
+            <text className="inv-paid-label" x={width - 4} y={points[last].value >= points[last].invested ? Math.min(paidEnd + 16, height - 4) : Math.max(paidEnd - 8, 12)} textAnchor="end">Invested</text>
           </svg>
           {active ? (
             <span aria-live="polite">
@@ -189,7 +193,7 @@ function PriceChart({ points }) {
                 <span className="st4-pop">
                   <span className="st4-when">{dayLabel(active.date, { day: "numeric", month: "short", year: "numeric" })}</span>
                   <span className="st4-pop-row"><span className="st4-swatch" style={{ background: "var(--fill-positive)" }} /><span>Value</span><CopyAmount>{formatRupiah(active.value)}</CopyAmount></span>
-                  <span className="st4-pop-row"><span className="st4-swatch" style={{ background: "var(--neutral-60)" }} /><span>Invested</span><CopyAmount>{formatRupiah(active.paid)}</CopyAmount></span>
+                  <span className="st4-pop-row"><span className="st4-swatch" style={{ background: "var(--neutral-60)" }} /><span>Invested</span><CopyAmount>{formatRupiah(active.invested)}</CopyAmount></span>
                   {step === null ? null : <span className={step < 0 ? "st4-pop-change is-down" : "st4-pop-change"}><CopyAmount>{formatSignedRupiah(step)}</CopyAmount><span>that day</span></span>}
                 </span>
               </span>
@@ -228,6 +232,15 @@ function Fact({ label, children }) {
 
 const TRADE_NAMES = { BUY: "Buy", SELL: "Sell", DIVIDEND: "Dividend", MOVE_IN: "Moved in", MOVE_OUT: "Moved out", SWAP: "Swap result" };
 
+/** The icon container of the transaction list, in the logo's color. An asset without a logo gets its category's color. */
+export function AssetMark({ row }) {
+  const uid = useId().replaceAll(":", "");
+  const logo = assetMark(row.asset);
+  if (logo) {return <span className="tx-mark inv-mark" style={{ "--tx": logo.color }}><img src={logo.url} alt="" draggable={false} /></span>;}
+  const color = TYPES.find((type) => type.id === row.category)?.color ?? "var(--typography-body)";
+  return <span className="tx-mark inv-mark" style={{ "--tx": color, color }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: scopeSvg(investIcon.replaceAll("#E8E8E8", "currentColor").replaceAll('stop-color="white"', 'stop-color="currentColor"'), uid) }} />;
+}
+
 /** A row that unfolds into the trades of its position, newest first. */
 function AssetRow({ row, trades, children }) {
   const uid = useId().replaceAll(":", "");
@@ -237,6 +250,7 @@ function AssetRow({ row, trades, children }) {
     <li className={open ? "inv-asset is-open" : "inv-asset"}>
       {/* The button's click bubbles up here, so the whole row toggles once. */}
       <div className="inv-asset-head" onClick={() => setOpen((on) => !on)}>
+        <AssetMark row={row} />
         <span className="acct-copy">
           <button type="button" className="acct-name inv-toggle" aria-expanded={open} aria-controls={`${uid}-history`}>
             {row.asset}
@@ -288,9 +302,9 @@ function HoldingRow({ row, trades }) {
 }
 
 /** `investments` comes from the ledger's investment tabs, which the app never writes. */
-export function InvestmentsPage({ investments, onBack, syncedLabel, onSync, syncDisabled = false }) {
+export function InvestmentsPage({ investments, initialTab = "All", onBack, syncedLabel, onSync, syncDisabled = false }) {
   const uid = useId().replaceAll(":", "");
-  const [tab, setTab] = useState("All");
+  const [tab, setTab] = useState(initialTab);
   const [range, setRange] = useState("1M");
   const tabsRef = useRef(null);
   const rangesRef = useRef(null);
@@ -331,7 +345,6 @@ export function InvestmentsPage({ investments, onBack, syncedLabel, onSync, sync
               <span dangerouslySetInnerHTML={{ __html: scopeSvg(arrowLeft, `${uid}-back`) }} />
             </button>
           ) : null}
-          <span className="dash-title-icon" dangerouslySetInnerHTML={{ __html: scopeSvg(investIcon, uid) }} />
           Investments
         </h1>
         <div className="dash-actions">
@@ -367,16 +380,18 @@ export function InvestmentsPage({ investments, onBack, syncedLabel, onSync, sync
                         </Pill>
                       )}
                     </div>
-                    {moved ? (
-                      <p className={moved.change < 0 ? "st4-change is-down" : "st4-change"}>
-                        <span>Changes</span>
-                        <CopyAmount>{formatSignedRupiah(moved.change)}</CopyAmount>
+                    <div className="inv-changes">
+                      {moved ? (
+                        <p className={moved.change < 0 ? "st4-change is-down" : "st4-change"}>
+                          <span>Changes</span>
+                          <CopyAmount>{formatSignedRupiah(moved.change)}</CopyAmount>
+                        </p>
+                      ) : null}
+                      <p className={gain < 0 ? "st4-change is-down" : "st4-change"}>
+                        <span>Total gain</span>
+                        <CopyAmount>{formatSignedRupiah(gain)}</CopyAmount>
                       </p>
-                    ) : null}
-                    <p className={gain < 0 ? "st4-change is-down" : "st4-change"}>
-                      <span>Total gain</span>
-                      <CopyAmount>{formatSignedRupiah(gain)}</CopyAmount>
-                    </p>
+                    </div>
                     <dl className="inv-facts inv-split">
                       <Fact label="On holdings"><Gain amount={gainHeld} /></Fact>
                       <Fact label="From sales"><Gain amount={gainSold} /></Fact>

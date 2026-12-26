@@ -222,10 +222,10 @@
   }
 }
 
-/* Mobile: week strip or full month, 7 columns (Figma 753:21264). */
+/* Mobile: week strip or full month, 7 columns (Figma 884:26441). */
 .cal-well.is-compact .cal-weekday {
   height: 32px;
-  padding: 8px 12px;
+  padding: 8px 0;
 }
 
 .cal-well.is-compact .cal-row {
@@ -235,49 +235,159 @@
   border-radius: 0;
 }
 
+/* Same height for every day: date bar, logo slot, then amounts at the bottom. */
 .cal-well.is-compact .cal-day {
-  height: auto;
-  min-height: 72px;
-  padding: 4px;
+  --cal-day-fill: var(--background-primary);
+  isolation: isolate;
+  gap: 8px;
+  height: 98px;
+  padding: 0 0 8px;
+  overflow: hidden;
+  border: 1px solid var(--fill-quinary);
   border-radius: 8px;
+  background: var(--cal-day-fill);
+  transition: border-color var(--duration) var(--ease), background-color var(--duration) var(--ease);
 }
 
-.cal-well.is-compact .cal-day + .cal-day::before {
-  content: none;
+.cal-well.is-compact .cal-day:is(.is-upcoming, .is-outside) {
+  --cal-day-fill: var(--background-secondary);
+  border-color: transparent;
 }
 
-.cal-well.is-compact .cal-day.is-today,
 .cal-well.is-compact .cal-day.is-selected {
-  outline: 1px solid var(--fill-quinary, #2f2f31);
+  --cal-day-fill: var(--background-secondary);
+  border-color: var(--typography-title);
+}
+
+/* Gradients cannot transition, so they sit on layers that fade. */
+.cal-well.is-compact .cal-day::before,
+.cal-well.is-compact .cal-num::before,
+.cal-well.is-compact .cal-num::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: auto;
+  opacity: 0;
+  transition: opacity var(--duration) var(--ease);
+}
+
+.cal-well.is-compact .cal-day::before {
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.04));
+}
+
+.cal-well.is-compact .cal-num::before {
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.16));
+}
+
+.cal-well.is-compact .cal-num::after {
+  background: linear-gradient(to bottom, var(--neutral-0), var(--neutral-50));
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.72);
+}
+
+.cal-well.is-compact .cal-day.is-selected::before,
+.cal-well.is-compact .cal-day.is-today .cal-num::before,
+.cal-well.is-compact .cal-day.is-selected .cal-num::after {
+  opacity: 1;
 }
 
 .cal-well.is-compact .cal-date {
+  flex: none;
   flex-direction: column;
   gap: 8px;
 }
 
-.cal-well.is-compact .cal-bill {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 11px;
-  line-height: 16px;
-  text-overflow: ellipsis;
+.cal-well.is-compact .cal-day .cal-num {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 24px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--typography-title);
+  font-family: var(--type-numeric-s-family);
+  font-size: var(--type-numeric-s-size);
+  font-weight: var(--type-numeric-s-weight);
+  line-height: var(--type-numeric-s-line);
+  transition: color var(--duration) var(--ease);
+}
+
+.cal-well.is-compact .cal-day:is(.is-upcoming, .is-outside) .cal-num {
+  color: var(--typography-tertiary);
+}
+
+.cal-well.is-compact .cal-day.is-selected .cal-num {
+  color: var(--typography-inverted);
 }
 
 .cal-well.is-compact .cal-amounts {
-  flex: none;
-  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
 }
 
 .cal-well.is-compact .cal-amounts span {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
+  font-family: var(--type-numeric-xs-family);
+  font-size: var(--type-numeric-xs-size);
+  font-weight: var(--type-numeric-xs-weight);
+  line-height: var(--type-numeric-xs-line);
   text-align: center;
 }
 
 .cal-well.is-compact .cal-grip {
   padding-top: 8px;
+}
+
+.cal-subs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 16px;
+}
+
+/* The ring takes the day's own fill, so overlapping marks read as cut out. */
+.cal-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 50%;
+  outline: 1px solid var(--cal-day-fill);
+  background: var(--cal-day-fill);
+  color: var(--typography-title);
+  font-family: var(--liq-font-ui);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.cal-sub + .cal-sub {
+  margin-left: -8px;
+}
+
+.cal-sub img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cal-sub.is-more {
+  width: auto;
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-well.is-compact :is(.cal-day, .cal-num),
+  .cal-well.is-compact :is(.cal-day, .cal-num)::before,
+  .cal-well.is-compact .cal-num::after {
+    transition: none;
+  }
 }
 
 .cal-more-glyph {
@@ -300,129 +410,6 @@
   padding: 0;
   list-style: none;
 }
-
-
-/* Figma: in-month days are outlined; days from the neighbouring months sit filled and dim, no outline. */
-.cal-well.is-compact .cal-day {
-  outline: 1px solid var(--fill-quinary, #2f2f31);
-  outline-offset: -1px;
-}
-
-.cal-well.is-compact .cal-day.is-outside {
-  outline: 0;
-  background: var(--background-secondary, #0e0e10);
-}
-
-.cal-well.is-compact .cal-day.is-outside .cal-num {
-  background: var(--background-secondary, #0e0e10);
-  color: var(--typography-tertiary, #5d5d5f);
-}
-
-.cal-well.is-compact .cal-date {
-  align-items: center;
-}
-
-.cal-subs {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 16px;
-}
-
-.cal-sub {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  overflow: hidden;
-  border: 1px solid var(--background-primary, #18181a);
-  border-radius: 50%;
-  background: var(--fill-quinary, #2f2f31);
-  color: var(--typography-title, #e8e8e8);
-  font-family: var(--liq-font-ui);
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 1;
-  box-sizing: border-box;
-}
-
-.cal-sub + .cal-sub {
-  margin-left: -8px;
-}
-
-.cal-sub img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.cal-sub.is-more {
-  width: auto;
-  min-width: 16px;
-  padding: 0 3px;
-  border-radius: 8px;
-}
-
-/* Same height for every day: date, logo slot, then amounts pinned to the bottom. */
-.cal-well.is-compact .cal-day {
-  height: 104px;
-  min-height: 0;
-  gap: 0;
-}
-
-.cal-well.is-compact .cal-date {
-  flex: none;
-  gap: 8px;
-}
-
-.cal-well.is-compact .cal-subs {
-  flex: none;
-  width: 100%;
-}
-
-.cal-well.is-compact .cal-amounts {
-  flex: 1 1 auto;
-  justify-content: flex-end;
-  gap: 0;
-}
-
-/* Logo mark: 16x16 image, 1px outline and fill in the well's background. */
-.cal-sub {
-  border: 0;
-  outline: 1px solid var(--background-primary, #18181a);
-  background: var(--background-primary, #18181a);
-}
-
-.cal-sub img {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.cal-subs {
-  height: 20px;
-}
-
-.cal-sub {
-  width: 20px;
-  height: 20px;
-  font-size: 11px;
-}
-
-.cal-sub + .cal-sub {
-  margin-left: -10px;
-}
-
-.cal-sub.is-more {
-  width: auto;
-  min-width: 20px;
-  border-radius: 10px;
-}
-
-
-
 
 /* Day sheet reuses the details card (at2); only the desktop height differs. */
 @media (width >= 1024px) {
